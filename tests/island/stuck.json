@@ -1,0 +1,13 @@
+[
+  {"first":"@noon.js"},
+  {"first":"@app.js"},
+  {"note":"The island cannot be made: the page is shown all the same, says so, and a touch asks the app to open it anew."},
+  {"first":"console.error = () => {}; addEventListener('DOMContentLoaded', () => { makePictures = () => { throw new Error('no memory left'); }; })"},
+  {"until":"!document.getElementById('again').hidden"},
+  {"wait":200},
+  {"picture":"34-could-not-begin"},
+  {"eval":"app.said.map((m) => m.type).join()","expect":"there"},
+  {"tap":"#again"},
+  {"wait":100},
+  {"eval":"app.said.map((m) => m.type).join()","expect":"there,restart"}
+]

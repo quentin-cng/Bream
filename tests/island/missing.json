@@ -1,0 +1,15 @@
+[
+  {"first":"@noon.js"},
+  {"first":"(() => { const Real = Image, src = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src'); let lost = 4; window.Image = function () { const image = new Real(); Object.defineProperty(image, 'src', { get() { return src.get.call(image); }, set(value) { if (value.endsWith('/grove.webp') && lost-- > 0) setTimeout(() => image.onerror(), 5); else src.set.call(image, value); } }); return image; }; })()"},
+  {"wait":1000},
+  {"eval":"JSON.stringify([again.hidden, typeof window.bream])","expect":"[true,\"undefined\"]"},
+  {"wait":1800},
+  {"eval":"JSON.stringify([again.hidden, typeof window.bream])","expect":"[false,\"undefined\"]"},
+  {"picture":"32-asks-to-try-again"},
+  {"tap":[201,693]},
+  {"wait":300},
+  {"eval":"again.hidden","expect":true},
+  {"until":"title.classList.contains(\"gone\")"},
+  {"eval":"JSON.stringify([again.hidden, S.pieces.length, title.classList.contains(\"gone\")])","expect":"[true,3,true]"},
+  {"picture":"33-here-after-all"}
+]

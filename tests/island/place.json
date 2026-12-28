@@ -1,0 +1,10 @@
+[
+  {"first":"@noon.js"},
+  {"until":"title.className === 'gone'"},
+  {"drag":[[53,800],[60,640],[296,503],[107,503],[296,409]],"ms":2200,"stop":450,"picture":"02-drag"},
+  {"wait":60},
+  {"picture":"03-landing"},
+  {"wait":1000},
+  {"picture":"04-dropped"},
+  {"eval":"JSON.stringify(bream.state.pieces.map(p => [p.id, p.x, p.y, p.paint]))","expect":"[[\"grove\",0,0,1500],[\"garden\",0,1,2000],[\"pond\",1,1,2000],[\"house\",1,0,0]]"}
+]

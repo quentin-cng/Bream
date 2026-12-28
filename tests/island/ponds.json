@@ -1,0 +1,16 @@
+[
+  {"first": "@noon.js"},
+  {"until": "title.className === 'gone'"},
+  {"note": "Five and eight ponds whose falls all differ: at rest nothing may be painted anew for each picture"},
+  {"eval": "window.canvases = 0; { const old = document.createElement.bind(document); document.createElement = (name) => { if (name === 'canvas') canvases += 1; return old(name); }; } window.isle = (cells, ponds) => begin({ ...fresh(), seen: true, walked: 1, pieces: painted(cells.split(' ').map((s) => [ponds.split(' ').includes(s) ? 'pond' : 'grove', +s.split(',')[0], +s.split(',')[1]])) }); window.falling = () => [...streams.values()].filter((s) => s.now && s.flow === 1); window.different = () => new Set(falling().map((s) => s.now.slope.toFixed(2) + (s.now.side < 0))).size; 1"},
+  {"eval": "isle('0,0 0,1 1,1 1,0 2,1 2,2 2,3', '0,1 1,1 2,1 2,2 2,3'); 1"},
+  {"until": "falling().length === 5"},
+  {"wait": 700},
+  {"eval": "(async () => { canvases = 0; const from = bream.drawn; await new Promise((go) => setTimeout(go, 2000)); return `${different()} different falls, ${canvases} canvases, ${bream.drawn - from > 30 ? 'it runs' : `only ${bream.drawn - from} pictures in two seconds`}`; })()", "expect": "5 different falls, 0 canvases, it runs"},
+  {"picture": "five-ponds"},
+  {"eval": "isle('0,0 0,1 1,1 1,0 1,2 2,2 2,3 3,2 2,1 3,3 4,3 4,4 4,5 5,5 6,5 6,6', '2,3 3,3 4,3 4,4 4,5 5,5 6,5 6,6'); 1"},
+  {"until": "falling().length === 8"},
+  {"wait": 700},
+  {"eval": "(async () => { canvases = 0; const from = bream.drawn; await new Promise((go) => setTimeout(go, 2000)); return `${different()} different falls, ${canvases} canvases, ${bream.drawn - from > 30 ? 'it runs' : `only ${bream.drawn - from} pictures in two seconds`}`; })()", "expect": "8 different falls, 0 canvases, it runs"},
+  {"picture": "eight-ponds"}
+]

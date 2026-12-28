@@ -1,0 +1,14 @@
+[
+  {"first":"@noon.js"},
+  {"until":"greeted === 1"},
+  {"eval":"window.written = []; const write = ctx.fillText; ctx.fillText = function (text, ...at) { written.push(text); write.call(this, text, ...at); }; window.drawnPapers = []; const sheetOf = window.paper; window.paper = (g, x, y, w, ...more) => { if (g === ctx) drawnPapers.push([x, y, w]); sheetOf(g, x, y, w, ...more); }; window.island = (today, paint, bank = 0) => { begin({ ...fresh(), seen: true, walked: today, bank, day: { key: Clock.day(), phone: 0, finger: today }, order: 4, pieces: [...painted([['grove',0,0],['garden',0,1],['pond',1,1]]), ...(paint === null ? [] : [{ id: 'phare', x: 1, y: 0, paint, order: 3 }])] }); wake(); return new Promise((go) => setTimeout(() => { written.length = 0; drawnPapers.length = 0; setTimeout(() => go([...new Set(written)].filter((t) => /\\d/.test(t) && !/^\\d\\u00a0(000|500)$/.test(t)).sort().join(' | ').replace(/\\u00a0/g, ' ')), 200); }, 700)); }; 1"},
+  {"note":"Every step is shown: what is walked and what is spare rounded down to whole ones, what is missing up."},
+  {"eval":"island(7868.6, 1000.4)","expect":"7 868 pas | Encore 6 500 pas"},
+  {"eval":"island(7868, null, 1437.6)","expect":"1 437 | 7 868 pas"},
+  {"note":"Paint is poured in parts of a step: a hair short of a whole one is that one."},
+  {"eval":"island(2429.9999999999995, 2429.9999999999995)","expect":"2 430 pas | Encore 5 070 pas"},
+  {"eval":"island(7, null, 1429.9999999999998)","expect":"1 430 | 7 pas"},
+  {"note":"The papers keep their width while a number of as many figures counts."},
+  {"eval":"window.widths = () => [...new Set(drawnPapers.map(([x, y, w]) => Math.round(w * 10)))].sort().join(); island(1111, 6389).then(() => { window.narrow = [counterPill().w, widths()]; return island(8888, 1612); }).then(() => JSON.stringify([counterPill().w === narrow[0], widths() === narrow[1] || [narrow[1], widths()]]))","expect":"[true,true]"},
+  {"picture":"exact"}
+]

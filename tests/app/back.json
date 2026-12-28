@@ -1,0 +1,36 @@
+[
+  {"note":"Opened again: what came in since the last time is said once, under the island. After days away one is welcomed, and nobody is told how long it was."},
+  {"first":"@clock.js"},
+  {"first":"@back.js"},
+  {"sees":[" Camille","Peindre le phare"]}, {"wait":1500},
+  {"eval":"document.body.innerText.includes('depuis la dernière fois') || document.body.innerText.includes('Te revoilà')","expect":false},
+  {"until":"kept().shots.length && kept().opened === '2026-12-26'"},
+
+  {"note":"The next day at half past five in the afternoon."},
+  {"eval":"later(20)","expect":20},
+  {"until":"!window.gone"}, {"sees":["pas","depuis la dernière fois"]}, {"wait":500}, {"picture":"01-came"},
+  {"eval":"document.body.innerText.includes('Te revoilà')","expect":false},
+  {"until":"!document.body.innerText.includes('depuis la dernière fois')"}, {"sees":["Peindre le phare","encore"]}, {"wait":500}, {"picture":"02-and-then"},
+
+  {"note":"Put away for a moment it says nothing, after two hours it does."},
+  {"eval":"aside(true); aside(false)","expect":false}, {"wait":600},
+  {"eval":"document.body.innerText.includes('depuis la dernière fois')","expect":false},
+
+  {"note":"Five days without the app. The lighthouse is painted meanwhile, and that is told as always."},
+  {"eval":"later(120)","expect":120},
+  {"until":"!window.gone"}, {"sees":["Te revoilà","Rien n’est perdu","sont pour ton île"]}, {"wait":300}, {"picture":"03-back"},
+  {"eval":"document.body.innerText.includes('depuis la dernière fois')","expect":false},
+  {"sees":["Le phare est peint","Choisir la suite"]}, {"wait":700}, {"picture":"04-painted-meanwhile"},
+  {"tap":"=Plus tard"}, {"wait":900}, {"sees":["Te revoilà","Marcher"]}, {"picture":"05-welcome"},
+  {"size":[320,568]}, {"wait":600}, {"picture":"06-small"}, {"size":[402,874]},
+
+  {"note":"Opened once more: said is said."},
+  {"eval":"later(0.1)","expect":0.1},
+  {"until":"!window.gone"}, {"sees":[" Camille","Marcher"]}, {"wait":900},
+  {"eval":"document.body.innerText.includes('Te revoilà')","expect":false},
+
+  {"note":"For whoever wants no numbers there is none in it."},
+  {"tap":"=Profil"}, {"wait":700}, {"drag":[[200,700],[200,320]]}, {"wait":700}, {"tap":"[aria-label=\"Sans les nombres\"]"}, {"until":"kept().gentle"},
+  {"eval":"later(100)","expect":100},
+  {"until":"!window.gone"}, {"sees":["Te revoilà","tous tes pas sont pour ton île"]}, {"wait":600}, {"picture":"07-gentle"}
+]

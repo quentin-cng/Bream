@@ -1,0 +1,14 @@
+[
+  {"note":"A slow network: the title alone for a second, then a bar that fills, then the island."},
+  {"first":"@noon.js"},
+  {"first":"(() => { const Real = Image, src = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'src'); let n = 0; window.Image = function () { const image = new Real(); Object.defineProperty(image, 'src', { get() { return src.get.call(image); }, set(value) { n += 1; setTimeout(() => src.set.call(image, value), n * 20); } }); return image; }; })()"},
+  {"wait":300},
+  {"eval":"typeof window.bream === 'undefined' && (performance.now() > 950 || getComputedStyle(bar).opacity === '0')","expect":true},
+  {"until":"getComputedStyle(bar).opacity === '1'"},
+  {"eval":"(() => { const part = bar.firstElementChild.getBoundingClientRect().width / 145; return loadedNow > 20 && loadedNow < wanted.length && Math.abs(part - loadedNow / (wanted.length + 1)) < 0.03 ? 'part of the way' : `${loadedNow} of ${wanted.length}, drawn ${part.toFixed(2)}`; })()","expect":"part of the way"},
+  {"picture":"40-slow"},
+  {"until":"title.className === 'gone'"},
+  {"eval":"JSON.stringify([loadedNow === wanted.length + 1, getComputedStyle(bar).display, S.pieces.length])","expect":"[true,\"none\",3]"},
+  {"wait":700},
+  {"picture":"41-slow-there"}
+]

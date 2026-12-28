@@ -1,0 +1,16 @@
+[
+  {"first":"@noon.js"},
+  {"until":"title.className === 'gone'"},
+  {"drag":[[53,800],[60,640],[296,409]],"ms":500,"stop":100},
+  {"wait":900},
+  {"drag":[[354,702],[354,702]],"ms":400,"stop":0,"picture":"05-walk-a"},
+  {"drag":[[354,702],[354,702]],"ms":350,"stop":0,"picture":"05-walk-b"},
+  {"drag":[[354,702],[354,702]],"ms":420,"stop":0,"picture":"05-walk-c"},
+  {"drag":[[354,702],[354,702]],"ms":380,"stop":0,"picture":"05-walk-d"},
+  {"eval":"JSON.stringify([bream.state.walked|0, bream.state.pieces[3].paint|0])"},
+  {"drag":[[354,702],[354,702]],"ms":1700,"stop":0,"picture":"06-peint"},
+  {"wait":2000},
+  {"picture":"07-finished"},
+  {"eval":"bream.state.pieces[3].paint","expect":3000},
+  {"eval":"new Promise(go => { const a = bream.drawn; setTimeout(() => go(bream.drawn - a), 3000); })"}
+]

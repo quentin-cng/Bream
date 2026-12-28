@@ -1,0 +1,70 @@
+#!/usr/bin/env node
+// Draws the land for every island a player can build, all 19 places and every set of them that hangs together, and says which fail:
+//   node tests/island/shapes.mjs [--all]
+// None may throw, and every one has rock under it: a save whose land cannot be drawn would lock the player out. There are few enough such sets
+// to check each one every time, so --all changes nothing. They are shared out over the processor's cores but two.
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { isMainThread, parentPort, Worker, workerData } from 'node:worker_threads';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+const places = [];
+for (let sum = 0; sum <= 12; sum += 1) for (let x = 0; x <= sum; x += 1) if (Math.abs(2 * x - sum) <= 1) places.push({ x, y: sum - x });
+const cellsOf = (set) => places.filter((_, i) => set & (1 << i));
+
+// Each worker: draws the land of the sets it is given.
+async function check(sets) {
+  await import(path.join(here, '../../modules/bream-island/game/land.js'));
+  const { Land } = globalThis;
+  const { lawn, parts } = JSON.parse(fs.readFileSync(path.join(here, '../../docs/design/2026-12-25-island/kit/kit.json'), 'utf8'));
+  const nothing = new Proxy({}, { get: () => () => {}, set: () => true });
+  Land.prepare({ lawn: { ...lawn, width: 9, height: 9 }, parts: parts.map((part) => ({ ...part, width: 9, height: 9 })) }, () => ({ image: null, ctx: nothing }));
+
+  let slowest = 0;
+  const failed = [];
+  for (const set of sets) {
+    const cells = cellsOf(set);
+    const start = performance.now();
+    try {
+      const form = Land.shape(cells);
+      const { left, right, front, tip } = form.bounds;
+      if (![left, right, front, tip].every(Number.isFinite) || tip < front + 0.2 || !cells.every(({ x, y }) => form.depth(x - y, x + y) > 0.5)) throw new Error('land missing');
+      const strands = Land.ways(cells.map((cell) => ({ ...cell, way: [0, 0.35] })));
+      const { earth, stones } = Land.paving(strands, form);
+      if (![...earth, ...stones].every(({ x, y }) => form.inside(x, y) > 0)) throw new Error('a way leaves the land');
+      Land.wild(form, cells, strands); Land.loose(form);
+      if (![-0.3, 0, 0.3].every((dx) => Number.isFinite(form.under((left + right) / 2 + dx)))) throw new Error('no rock in the middle');
+    } catch (error) { failed.push({ set, message: error.message }); }
+    slowest = Math.max(slowest, performance.now() - start);
+  }
+  return { slowest, failed };
+}
+
+async function all() {
+  const beside = places.map((a) => places.reduce((mask, b, i) => mask | (Math.abs(a.x - b.x) + Math.abs(a.y - b.y) === 1 ? 1 << i : 0), 0));
+  const together = (set) => {
+    let seen = set & -set;
+    for (let grew = true; grew;) { grew = false; beside.forEach((near, i) => { if (seen & (1 << i) && near & set & ~seen) { seen |= near & set; grew = true; } }); }
+    return seen === set;
+  };
+  const sets = [];
+  for (let set = 1; set < 1 << places.length; set += 1) if (together(set)) sets.push(set);
+
+  const cores = Math.max(1, os.availableParallelism() - 2);
+  const done = await Promise.all(Array.from({ length: cores }, (_, n) => new Promise((resolve, reject) => {
+    // Every worker takes every so many-th set, so that each gets small and large ones.
+    const worker = new Worker(new URL(import.meta.url), { workerData: sets.filter((_, i) => i % cores === n) });
+    worker.on('message', resolve);
+    worker.on('error', reject);
+    worker.on('exit', (code) => reject(new Error(`a worker stopped with ${code}`))); // does nothing once it has answered
+  })));
+  const failed = done.flatMap((one) => one.failed).sort((a, b) => a.set - b.set);
+  const slowest = Math.max(...done.map((one) => one.slowest));
+  for (const { set, message } of failed.slice(0, 10)) console.log(`${cellsOf(set).map(({ x, y }) => `${x},${y}`).join(' ')}: ${message}`);
+  console.log(`${sets.length} islands, ${failed.length} fail; the slowest took ${slowest.toFixed(0)} ms`);
+  process.exit(failed.length ? 1 : 0);
+}
+
+if (isMainThread) await all(); else parentPort.postMessage(await check(workerData));

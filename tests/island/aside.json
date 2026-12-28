@@ -1,0 +1,22 @@
+[
+  {"first":"@noon.js"},
+  {"until":"title.className === 'gone'"},
+  {"eval":"begin({ ...fresh(), seen: true, walked: 4700, order: 3, pieces: painted([['grove',0,0],['garden',0,1],['pond',1,1]]) }); wake(); window.sides = () => S.pieces.filter((p) => ['garden', 'pond'].includes(p.id)).map((p) => p._aside).join(); 1"},
+  {"wait":900},
+  {"note":"The hedgehog and the heron stand at their first place while they can be seen there."},
+  {"eval":"sides()","expect":"0,0"},
+  {"picture":"16-before"},
+  {"note":"A house set down before them hides that place: they hop to the second one."},
+  {"eval":"S.pieces.push({ id: 'maison-3', x: 1, y: 2, paint: KIND['maison-3'].steps, order: 3 }, { id: 'phare', x: 2, y: 2, paint: KIND.phare.steps, order: 4 }); S.order = 5; frameIsland(); wake(); 1"},
+  {"strip":"16-stepping-aside","ms":1100,"frames":6},
+  {"wait":900},
+  {"eval":"sides()","expect":"1,1"},
+  {"eval":"[['garden', 'pomme'], ['pond', 'gustave']].map(([id, name]) => { const p = S.pieces.find((one) => one.id === id); const [, u, v, , aside] = KIND[id].who[0]; const { high } = window.PEOPLE[name]; return hiddenAt(p, u, v, high) - hiddenAt(p, ...aside, high) > 0.2; }).join()","expect":"true,true"},
+  {"picture":"16-aside"},
+  {"note":"A new start of the game finds them there at once, and nothing of it is saved."},
+  {"eval":"save(); localStorage.getItem('bream-island-own').includes('_aside')","expect":false},
+  {"note":"When the houses go they come back."},
+  {"eval":"S.pieces.splice(3, 2); frameIsland(); wake(); 1"},
+  {"wait":1600},
+  {"eval":"sides()","expect":"0,0"}
+]

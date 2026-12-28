@@ -1,0 +1,11 @@
+[
+  {"note":"The island of the version that is on the real iPhone since 26 December 2026 is taken over whole, and of the steps in Health only those are added that it had not counted."},
+  {"first":"@noon.js"},
+  {"first":"@old-save-linked.js"},
+  {"first":"@app.js"},
+  {"until":"greeted === 1"},
+  {"wait":2500},
+  {"eval":"S.pieces.map((p) => [p.id, p.x, p.y, p.paint, ...p.who].join(' ')).join(', ')","expect":"grove 0 0 1500 zephyr, garden 0 1 2000 pomme, pond 1 1 2000 gustave, prairie 1 0 1000 flocon"},
+  {"eval":"JSON.stringify([S.bank, S.book, S.linked, S.order, S.seen])","expect":"[5000,{\"since\":1798239600000,\"counted\":6000},true,4,true]"},
+  {"picture":"old-save-linked"}
+]

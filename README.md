@@ -1,46 +1,84 @@
 # Bream
 
-Prototype Expo SDK 57 / React Native 0.86 d'un jeu de marche et de construction d'île. L'île est rendue uniquement en 2D isométrique avec Skia ; le renderer 3D et son commutateur ont été retirés.
+Version 0.2, décembre 2026 : l’île et l’app réunies. Le premier prototype, la 0.1, reste dans l’historique.
 
-L'état du joueur et les objets placés sont enregistrés localement (sauvegarde versionnée). Sur Android, Health Connect peut fournir les pas du jour ; le premier relevé réel sert de référence sans crédit rétroactif. iOS utilise encore les données de démonstration : HealthKit, comptes, backend et achats ne sont pas intégrés.
+**Tu marches, ton île grandit.** Bream est une app de marche, en français, pour des adultes qui veulent bouger plus. Au milieu de la barre, un bouton ouvre une petite île qui flotte : tu y poses des dessins à l’encre, tes vrais pas les peignent à l’aquarelle, et quelqu’un vient y habiter.
 
-## Démarrage
+| Accueil | Marcher | L’île |
+|---|---|---|
+| ![L’accueil : l’île, les pas du jour et le bouton Marcher](docs/pictures/accueil.webp) | ![Une marche en cours : le moulin se peint avec les pas](docs/pictures/marche.webp) | ![L’île en plein écran, un moulin à moitié peint et les dessins à poser](docs/pictures/ile.webp) |
+
+Ce qu’il y a : l’accueil (objectif, série, semaine), « Marcher » (une marche enregistrée qui peint devant toi, avec ou sans le chemin), un plan de huit semaines, Progrès (jour, semaine, mois, année, records, succès), le poids pour qui veut le suivre, Amis (montrer son île en image, visiter celle d’un ami), des rappels, le Profil et le jeu de l’île. Sur iPhone, un widget montre les pas du jour et l’île, et une marche se suit sur l’écran verrouillé. Les pas viennent d’Apple Santé sur iPhone, de Santé Connect sur Android. Dans le navigateur, les journées sont inventées et marquées « Exemple ». Il n’y a ni compte, ni serveur, ni achat : tout reste sur le téléphone.
+
+## Démarrer
+
+Il faut [Node 24](https://nodejs.org). Une fois :
 
 ```sh
 npm ci
-npm run typecheck
-npm test
 ```
 
-Les modules natifs Skia et Health Connect exigent une **development build** : Expo Go n'est pas un environnement de test suffisant pour cette application.
+Puis une commande, selon l’endroit :
 
-Pour installer la build Android sur un téléphone connecté en USB (débogage USB activé) :
+| Où | Commande | Il faut en plus |
+|---|---|---|
+| Simulateur iPhone | `npm run ios` | un Mac, Xcode, CocoaPods (`brew install cocoapods`) |
+| Android | `npm run android` | Android Studio (SDK et JDK 17) ; un émulateur déjà créé, que la commande lance, ou un téléphone en débogage USB |
+| Navigateur | `npm run web` | rien de plus ; ouvre l’adresse affichée |
+
+La première construction iPhone ou Android est longue. Plusieurs simulateurs ou émulateurs ? Avec `-- --device` derrière la commande, tu choisis dans une liste. Au premier démarrage, l’app demande à lire tes pas : autorise tout (sur iPhone, « Autoriser » ne s’allume qu’après tes choix).
+
+**Peindre sans marcher.** Glisse d’abord un dessin sur l’île. Tant qu’aucun pas n’est compté, l’app propose « Essayer avec le doigt » ; sinon, c’est « Marcher au doigt », vers le bas de Profil, sous « Pour essayer ». Garde ensuite le doigt sur « Marcher », le bouton aux bottes de l’île (le grand bouton vert de l’accueil, lui, enregistre une vraie marche). Dans le navigateur il n’y a pas de vraie Santé : « Relier Apple Santé » y donne des journées d’exemple.
+
+**Ce qui surprend, sans gravité :**
+
+- `npm ci` annonce une vingtaine d’avis de sécurité. Ils touchent les outils d’Expo qui construisent l’app ; aucun des paquets en cause n’est dans l’app elle-même.
+- Android s’ouvre parfois sur un écran rouge, « Unable to load script » : l’app n’a pas encore trouvé son serveur. Ferme-la et rouvre-la ; « RELOAD » laisse une page blanche.
+- `npm run ios` change une ligne de `ios/Podfile.lock` : une empreinte où Expo met le chemin de ton dossier.
+- Le simulateur d’iOS 27 écrit beaucoup d’erreurs dans le terminal (`com.apple…`, « 'WEBP' … err=-50 »). Toutes les images s’affichent.
+
+Sur un vrai iPhone : ouvre `ios/Bream.xcworkspace` dans Xcode, onglet *Signing & Capabilities*, choisis ton équipe pour les deux cibles, Bream et BreamWidget (aucune n’est écrite dans le projet). Si Xcode répond que `com.bream.app` est déjà pris, remplace ce nom par un autre partout dans `ios/`, `modules/` et `app.json`. Ne lance jamais `expo prebuild` : `ios/` et `android/` sont tenus à la main.
+
+## Tests
 
 ```sh
-npx expo run:android --device
+npm run typecheck      # les types
+npm test               # les règles et l’app
+npm run test:island    # la page de l’île (sur Mac, avec Chrome et ImageMagick)
+npm run test:app       # tous les écrans dans le navigateur (après « npm run web » une fois)
 ```
 
-La suppression de GL/Three de ce projet nécessite une nouvelle development build pour refléter la liste actuelle des modules natifs. Après cette installation, les changements JavaScript seuls ne demandent pas de rebuild natif. Arrêter l'ancien serveur Metro, puis lancer :
+`node tests/island/all.mjs --safari` rejoue la page avec le moteur de Safari, et `node tests/island/all.mjs state shapes` seulement ces deux-là. `node tests/app/all.mjs` prend les mêmes mots.
 
-```sh
-npx expo start --clear --host lan
-```
+## Comment les morceaux se parlent
 
-Le Mac et le téléphone doivent être sur le même réseau. En USB, `adb reverse tcp:8081 tcp:8081` et `npx expo start --clear --localhost --port 8081` évitent de dépendre du Wi-Fi. Ouvrir ensuite l'application Bream installée, et non Expo Go. Une modification de dépendance native, de permission ou de config plugin nécessite une nouvelle build.
+1. L’île est une seule page web, en JavaScript simple sur un canvas : `modules/bream-island/game/`.
+2. Tout le reste est une app Expo en TypeScript : `src/`.
+3. Sur téléphone la page s’affiche dans une vue native (`modules/bream-island`), dans le navigateur dans un cadre (`src/game/IslandView.web.tsx`).
+4. L’app parle à la page par `window.fromApp(message)`, la page répond par des messages (`src/game/answerIsland.ts`).
+5. Seule la page écrit l’île ; l’app garde le dernier résumé qu’elle en a reçu.
+6. Les pas viennent de `src/health/` : Apple Santé, Santé Connect, ou les exemples du navigateur.
+7. Chaque pas compte une fois et une seule : `modules/bream-island/game/steps.js`.
+8. Les règles (objectif, série, semaine) sont des fonctions pures dans `src/rules/`, avec leurs tests.
+9. L’app a sa sauvegarde (`src/keep/`), l’île la sienne : les anciennes doivent toujours se relire.
+10. La marche passe par `src/walk/` et `modules/bream-walk`, les rappels et le partage par `modules/bream-phone`.
+11. Le widget et la carte d’une marche sont dans `ios/BreamWidget` ; l’app leur donne ses nombres et ses mots (`src/phone/outside.ts`).
 
-Sur iOS, utiliser `npx expo run:ios` après installation d'une version de Xcode et de CocoaPods compatibles avec SDK 57. La production des bundles JavaScript ne valide pas à elle seule la compilation native ni les gestes sur appareil.
+## Par rapport à la première version
 
-## Vérifications
+| Resté | Nouveau | Retiré |
+|---|---|---|
+| l’idée : marcher fait grandir une île ; le nom ; la barre à cinq places, l’île au milieu ; les projets iOS et Android ; Santé Connect | l’île, ses dessins et ses habitants ; Apple Santé ; « Marcher », le plan, Progrès, le poids, les images entre amis, les rappels, le widget ; la version du navigateur | le plateau isométrique, l’énergie, la boutique, les nombres d’exemple sur téléphone |
 
-```sh
-npm run typecheck
-npm test
-npx expo-doctor
-npx expo install --check
-npx expo export --platform android
-npx expo export --platform ios
-```
+## Licences
 
-Les dossiers natifs `android/` et `ios/` sont actuellement présents. Si le projet est construit directement depuis eux, les changements de `app.json` ne s'y propagent pas automatiquement : utiliser un workflow de prebuild contrôlé ou mettre à jour les fichiers natifs correspondants avant de reconstruire.
+| Quoi | Licence |
+|---|---|
+| Figtree (l’app) | SIL Open Font License 1.1, `assets/fonts/OFL-Figtree.txt` |
+| Caprasimo (l’île) | SIL Open Font License 1.1, `modules/bream-island/game/fonts/OFL.txt` |
+| Phosphor Icons (les signes) | MIT, texte dans `src/look/icons.ts` |
+| jsQR 1.4.0 (lire une carte) | Apache 2.0, texte dans `modules/bream-island/game/jsqr.js` |
+| Expo, React, React Native, React Native Web, react-native-svg, react-native-safe-area-context, react-native-health-connect | MIT |
+| TypeScript | Apache 2.0 |
 
-Voir [les notes Health Connect](docs/health-connect-android.md) et [le monde isométrique](docs/isometric-prototype.md) pour les tests ciblés.
+Les dessins ont été faits pour Bream.
