@@ -1,0 +1,7 @@
+{
+  "name": "bream-walk",
+  "version": "0.1.0",
+  "private": true,
+  "description": "A recorded walk: step sensor, place, and one workout into Apple Health",
+  "license": "UNLICENSED"
+}
