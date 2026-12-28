@@ -1,3 +1,5 @@
 <resources>
   <string name="app_name">Bream</string>
+  <string name="privacy_title">Tes pas restent à toi</string>
+  <string name="privacy_text">Bream lit dans Santé Connect tes pas, ta distance, tes étages, ton énergie et tes minutes d’exercice, aussi ceux d’avant Bream, pour te les montrer et peindre ton île. Ton poids, seulement si tu le suis.\n\nIl y ajoute le poids que tu saisis et tes marches d’une minute ou plus (heure et durée), rien d’autre. Il n’envoie rien\u00A0: pas de compte, pas de serveur, pas de publicité.\n\nTu peux retirer l’accès à tout moment dans Santé Connect, sous «\u00A0Autorisations des applications\u00A0».</string>
 </resources>

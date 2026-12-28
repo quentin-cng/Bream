@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What Google's backup and a move to a new phone leave behind (Android 12 and newer; backup_rules.xml is for older ones).
+     files/private/ holds what Health says of the walker (weight, height, year of birth) and the walks: never into the cloud, and along to
+     a new phone, from one hand to the other. history.json, the copy of Health's days, lies in the cache, which Android never saves; its
+     lines hold should it ever be moved. The island and the rest of the app's save go both ways. -->
+<data-extraction-rules>
+  <cloud-backup>
+    <exclude domain="file" path="private/"/>
+    <exclude domain="file" path="history.json"/>
+    <exclude domain="file" path="history.json.new"/>
+  </cloud-backup>
+  <device-transfer>
+    <exclude domain="file" path="history.json"/>
+    <exclude domain="file" path="history.json.new"/>
+  </device-transfer>
+</data-extraction-rules>

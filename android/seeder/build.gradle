@@ -1,0 +1,33 @@
+// A small app of its own that writes a walking history into Health Connect of the emulator, as another app's steps, for
+// tools/studio/droid.mjs. It is not part of Bream and is built in the debug variant only.
+apply plugin: "com.android.application"
+apply plugin: "org.jetbrains.kotlin.android"
+
+android {
+    namespace "com.bream.seeder"
+    compileSdk rootProject.ext.compileSdkVersion
+    buildToolsVersion rootProject.ext.buildToolsVersion
+    defaultConfig {
+        applicationId "com.bream.seeder"
+        minSdk 34 // Health Connect is part of Android there
+        targetSdk rootProject.ext.targetSdkVersion
+        versionCode 1
+        versionName "1.0"
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    kotlinOptions {
+        jvmTarget = "17"
+    }
+}
+
+androidComponents {
+    beforeVariants(selector().withBuildType("release")) { it.enable = false }
+}
+
+dependencies {
+    implementation "androidx.health.connect:connect-client:1.1.0"
+    implementation "org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2"
+}

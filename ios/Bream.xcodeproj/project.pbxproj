@@ -11,10 +11,49 @@
 		3E461D99554A48A4959DE609 /* SplashScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = AA286B85B6C04FC6940260E9 /* SplashScreen.storyboard */; };
 		541A787A0216B09305CFC741 /* ExpoModulesProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = EDD343D66CCC2403A94BBC61 /* ExpoModulesProvider.swift */; };
 		A1EEEA6793831E5606B9527B /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = CF852247F7AE4E45900525FF /* PrivacyInfo.xcprivacy */; };
+		B1DE70000000000000000002 /* BreamWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1DE70000000000000000001 /* BreamWidget.swift */; };
+		B1DE70000000000000000004 /* Day.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1DE70000000000000000003 /* Day.swift */; };
+		B1DE70000000000000000006 /* Steps.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1DE70000000000000000005 /* Steps.swift */; };
+		B1DE70000000000000000008 /* WalkCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1DE70000000000000000007 /* WalkCard.swift */; };
+		B1DE7000000000000000000A /* BreamWalkAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1DE70000000000000000009 /* BreamWalkAttributes.swift */; };
+		B1DE7000000000000000000B /* Figtree-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = BF164000C0DE0000000000B2 /* Figtree-Regular.ttf */; };
+		B1DE7000000000000000000C /* Figtree-Medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = BF164010C0DE0000000000B2 /* Figtree-Medium.ttf */; };
+		B1DE7000000000000000000D /* Figtree-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = BF164020C0DE0000000000B2 /* Figtree-SemiBold.ttf */; };
+		B1DE7000000000000000000E /* Figtree-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = BF164030C0DE0000000000B2 /* Figtree-Bold.ttf */; };
+		B1DE70000000000000000010 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = B1DE7000000000000000000F /* Assets.xcassets */; };
+		B1DE70000000000000000014 /* BreamWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = B1DE70000000000000000013 /* BreamWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		BB2F792D24A3F905000567C9 /* Expo.plist in Resources */ = {isa = PBXBuildFile; fileRef = BB2F792C24A3F905000567C9 /* Expo.plist */; };
+		BF164000C0DE0000000000A1 /* Figtree-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = BF164000C0DE0000000000B2 /* Figtree-Regular.ttf */; };
+		BF164010C0DE0000000000A1 /* Figtree-Medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = BF164010C0DE0000000000B2 /* Figtree-Medium.ttf */; };
+		BF164020C0DE0000000000A1 /* Figtree-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = BF164020C0DE0000000000B2 /* Figtree-SemiBold.ttf */; };
+		BF164030C0DE0000000000A1 /* Figtree-Bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = BF164030C0DE0000000000B2 /* Figtree-Bold.ttf */; };
 		E97F0EE5CC1C721CBFD826B0 /* libPods-Bream.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 829A1069ED75F0903E67CB5C /* libPods-Bream.a */; };
 		F11748422D0307B40044C1D9 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = F11748412D0307B40044C1D9 /* AppDelegate.swift */; };
 /* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		B1DE7000000000000000001C /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 83CBB9F71A601CBA00E9B192 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = B1DE70000000000000000017;
+			remoteInfo = BreamWidget;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		B1DE70000000000000000015 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				B1DE70000000000000000014 /* BreamWidget.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
 		13B07F961A680F5B00A75B9A /* Bream.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Bream.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -23,7 +62,20 @@
 		2AAAD7FB1BF5B457AAC50A7D /* Pods-Bream.debug.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Bream.debug.xcconfig"; path = "Target Support Files/Pods-Bream/Pods-Bream.debug.xcconfig"; sourceTree = "<group>"; };
 		829A1069ED75F0903E67CB5C /* libPods-Bream.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = "libPods-Bream.a"; sourceTree = BUILT_PRODUCTS_DIR; };
 		AA286B85B6C04FC6940260E9 /* SplashScreen.storyboard */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = file.storyboard; name = SplashScreen.storyboard; path = Bream/SplashScreen.storyboard; sourceTree = "<group>"; };
+		B1DE70000000000000000001 /* BreamWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BreamWidget.swift; sourceTree = "<group>"; };
+		B1DE70000000000000000003 /* Day.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Day.swift; sourceTree = "<group>"; };
+		B1DE70000000000000000005 /* Steps.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Steps.swift; sourceTree = "<group>"; };
+		B1DE70000000000000000007 /* WalkCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WalkCard.swift; sourceTree = "<group>"; };
+		B1DE70000000000000000009 /* BreamWalkAttributes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BreamWalkAttributes.swift; sourceTree = "<group>"; };
+		B1DE7000000000000000000F /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		B1DE70000000000000000011 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		B1DE70000000000000000012 /* BreamWidget.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = BreamWidget.entitlements; sourceTree = "<group>"; };
+		B1DE70000000000000000013 /* BreamWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = BreamWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		BB2F792C24A3F905000567C9 /* Expo.plist */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = text.plist.xml; path = Expo.plist; sourceTree = "<group>"; };
+		BF164000C0DE0000000000B2 /* Figtree-Regular.ttf */ = {isa = PBXFileReference; includeInIndex = 1; path = "Figtree-Regular.ttf"; sourceTree = "<group>"; };
+		BF164010C0DE0000000000B2 /* Figtree-Medium.ttf */ = {isa = PBXFileReference; includeInIndex = 1; path = "Figtree-Medium.ttf"; sourceTree = "<group>"; };
+		BF164020C0DE0000000000B2 /* Figtree-SemiBold.ttf */ = {isa = PBXFileReference; includeInIndex = 1; path = "Figtree-SemiBold.ttf"; sourceTree = "<group>"; };
+		BF164030C0DE0000000000B2 /* Figtree-Bold.ttf */ = {isa = PBXFileReference; includeInIndex = 1; path = "Figtree-Bold.ttf"; sourceTree = "<group>"; };
 		CF852247F7AE4E45900525FF /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; includeInIndex = 1; name = PrivacyInfo.xcprivacy; path = Bream/PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		E8E403E59D55A06133718A24 /* Pods-Bream.release.xcconfig */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = text.xcconfig; name = "Pods-Bream.release.xcconfig"; path = "Target Support Files/Pods-Bream/Pods-Bream.release.xcconfig"; sourceTree = "<group>"; };
 		ED297162215061F000B7C4FE /* JavaScriptCore.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = JavaScriptCore.framework; path = System/Library/Frameworks/JavaScriptCore.framework; sourceTree = SDKROOT; };
@@ -41,6 +93,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		B1DE70000000000000000019 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -54,6 +113,7 @@
 				13B07FB61A68108700A75B9A /* Info.plist */,
 				AA286B85B6C04FC6940260E9 /* SplashScreen.storyboard */,
 				CF852247F7AE4E45900525FF /* PrivacyInfo.xcprivacy */,
+				5073B1E27E393D4A080A9681 /* Fonts */,
 			);
 			name = Bream;
 			sourceTree = "<group>";
@@ -77,6 +137,18 @@
 			name = Frameworks;
 			sourceTree = "<group>";
 		};
+		5073B1E27E393D4A080A9681 /* Fonts */ = {
+			isa = PBXGroup;
+			children = (
+				BF164000C0DE0000000000B2 /* Figtree-Regular.ttf */,
+				BF164010C0DE0000000000B2 /* Figtree-Medium.ttf */,
+				BF164020C0DE0000000000B2 /* Figtree-SemiBold.ttf */,
+				BF164030C0DE0000000000B2 /* Figtree-Bold.ttf */,
+			);
+			name = Fonts;
+			path = ../assets/fonts;
+			sourceTree = "<group>";
+		};
 		832341AE1AAA6A7D00B99B32 /* Libraries */ = {
 			isa = PBXGroup;
 			children = (
@@ -88,6 +160,7 @@
 			isa = PBXGroup;
 			children = (
 				13B07FAE1A68108700A75B9A /* Bream */,
+				B1DE70000000000000000016 /* BreamWidget */,
 				832341AE1AAA6A7D00B99B32 /* Libraries */,
 				83CBBA001A601CBA00E9B192 /* Products */,
 				2D16E6871FA4F8E400B85C8A /* Frameworks */,
@@ -103,6 +176,7 @@
 			isa = PBXGroup;
 			children = (
 				13B07F961A680F5B00A75B9A /* Bream.app */,
+				B1DE70000000000000000013 /* BreamWidget.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -121,6 +195,21 @@
 				EDD343D66CCC2403A94BBC61 /* ExpoModulesProvider.swift */,
 			);
 			name = Bream;
+			sourceTree = "<group>";
+		};
+		B1DE70000000000000000016 /* BreamWidget */ = {
+			isa = PBXGroup;
+			children = (
+				B1DE70000000000000000001 /* BreamWidget.swift */,
+				B1DE70000000000000000003 /* Day.swift */,
+				B1DE70000000000000000005 /* Steps.swift */,
+				B1DE70000000000000000007 /* WalkCard.swift */,
+				B1DE70000000000000000009 /* BreamWalkAttributes.swift */,
+				B1DE7000000000000000000F /* Assets.xcassets */,
+				B1DE70000000000000000011 /* Info.plist */,
+				B1DE70000000000000000012 /* BreamWidget.entitlements */,
+			);
+			path = BreamWidget;
 			sourceTree = "<group>";
 		};
 		BB2F792B24A3F905000567C9 /* Supporting */ = {
@@ -144,6 +233,7 @@
 				13B07F871A680F5B00A75B9A /* Sources */,
 				13B07F8C1A680F5B00A75B9A /* Frameworks */,
 				13B07F8E1A680F5B00A75B9A /* Resources */,
+				B1DE70000000000000000015 /* Embed Foundation Extensions */,
 				00DD1BFF1BD5951E006B06BC /* Bundle React Native code and images */,
 				800E24972A6A228C8D4807E9 /* [CP] Copy Pods Resources */,
 				9415744D9CFCAECE848BC980 /* [CP] Embed Pods Frameworks */,
@@ -151,11 +241,29 @@
 			buildRules = (
 			);
 			dependencies = (
+				B1DE7000000000000000001B /* PBXTargetDependency */,
 			);
 			name = Bream;
 			productName = Bream;
 			productReference = 13B07F961A680F5B00A75B9A /* Bream.app */;
 			productType = "com.apple.product-type.application";
+		};
+		B1DE70000000000000000017 /* BreamWidget */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B1DE7000000000000000001F /* Build configuration list for PBXNativeTarget "BreamWidget" */;
+			buildPhases = (
+				B1DE70000000000000000018 /* Sources */,
+				B1DE70000000000000000019 /* Frameworks */,
+				B1DE7000000000000000001A /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = BreamWidget;
+			productName = BreamWidget;
+			productReference = B1DE70000000000000000013 /* BreamWidget.appex */;
+			productType = "com.apple.product-type.app-extension";
 		};
 /* End PBXNativeTarget section */
 
@@ -166,7 +274,13 @@
 				LastUpgradeCheck = 1130;
 				TargetAttributes = {
 					13B07F861A680F5B00A75B9A = {
+						DevelopmentTeam = "";
 						LastSwiftMigration = 1250;
+						ProvisioningStyle = Automatic;
+					};
+					B1DE70000000000000000017 = {
+						DevelopmentTeam = "";
+						ProvisioningStyle = Automatic;
 					};
 				};
 			};
@@ -184,6 +298,7 @@
 			projectRoot = "";
 			targets = (
 				13B07F861A680F5B00A75B9A /* Bream */,
+				B1DE70000000000000000017 /* BreamWidget */,
 			);
 		};
 /* End PBXProject section */
@@ -197,6 +312,22 @@
 				13B07FBF1A68108700A75B9A /* Images.xcassets in Resources */,
 				3E461D99554A48A4959DE609 /* SplashScreen.storyboard in Resources */,
 				A1EEEA6793831E5606B9527B /* PrivacyInfo.xcprivacy in Resources */,
+				BF164000C0DE0000000000A1 /* Figtree-Regular.ttf in Resources */,
+				BF164010C0DE0000000000A1 /* Figtree-Medium.ttf in Resources */,
+				BF164020C0DE0000000000A1 /* Figtree-SemiBold.ttf in Resources */,
+				BF164030C0DE0000000000A1 /* Figtree-Bold.ttf in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B1DE7000000000000000001A /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B1DE70000000000000000010 /* Assets.xcassets in Resources */,
+				B1DE7000000000000000000B /* Figtree-Regular.ttf in Resources */,
+				B1DE7000000000000000000C /* Figtree-Medium.ttf in Resources */,
+				B1DE7000000000000000000D /* Figtree-SemiBold.ttf in Resources */,
+				B1DE7000000000000000000E /* Figtree-Bold.ttf in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -218,7 +349,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "if [[ -f \"$PODS_ROOT/../.xcode.env\" ]]; then\n  source \"$PODS_ROOT/../.xcode.env\"\nfi\nif [[ -f \"$PODS_ROOT/../.xcode.env.local\" ]]; then\n  source \"$PODS_ROOT/../.xcode.env.local\"\nfi\n\n# The project root by default is one level up from the ios directory\nexport PROJECT_ROOT=\"$PROJECT_DIR\"/..\n\nif [[ \"$CONFIGURATION\" = *Debug* ]]; then\n  export SKIP_BUNDLING=1\nfi\nif [[ -z \"$ENTRY_FILE\" ]]; then\n  # Set the entry JS file using the bundler's entry resolution.\n  export ENTRY_FILE=\"$(\"$NODE_BINARY\" -e \"require('expo/scripts/resolveAppEntry')\" \"$PROJECT_ROOT\" ios absolute | tail -n 1)\"\nfi\n\nif [[ -z \"$CLI_PATH\" ]]; then\n  # Use Expo CLI\n  export CLI_PATH=\"$(\"$NODE_BINARY\" --print \"require.resolve('@expo/cli', { paths: [require.resolve('expo/package.json')] })\")\"\nfi\nif [[ -z \"$BUNDLE_COMMAND\" ]]; then\n  # Default Expo CLI command for bundling\n  export BUNDLE_COMMAND=\"export:embed\"\nfi\n\n# Source .xcode.env.updates if it exists to allow\n# SKIP_BUNDLING to be unset if needed\nif [[ -f \"$PODS_ROOT/../.xcode.env.updates\" ]]; then\n  source \"$PODS_ROOT/../.xcode.env.updates\"\nfi\n# Source local changes to allow overrides\n# if needed\nif [[ -f \"$PODS_ROOT/../.xcode.env.local\" ]]; then\n  source \"$PODS_ROOT/../.xcode.env.local\"\nfi\n\n`\"$NODE_BINARY\" --print \"require('path').dirname(require.resolve('react-native/package.json')) + '/scripts/react-native-xcode.sh'\"`\n\n";
+			shellScript = "if [[ -f \"$PODS_ROOT/../.xcode.env\" ]]; then\n  source \"$PODS_ROOT/../.xcode.env\"\nfi\nif [[ -f \"$PODS_ROOT/../.xcode.env.local\" ]]; then\n  source \"$PODS_ROOT/../.xcode.env.local\"\nfi\n\n# The project root by default is one level up from the ios directory\nexport PROJECT_ROOT=\"$PROJECT_DIR\"/..\n\nif [[ \"$CONFIGURATION\" = *Debug* ]]; then\n  export SKIP_BUNDLING=1\nfi\nif [[ -z \"$ENTRY_FILE\" ]]; then\n  # Set the entry JS file using the bundler's entry resolution.\n  export ENTRY_FILE=\"$(\"$NODE_BINARY\" -e \"require('expo/scripts/resolveAppEntry')\" \"$PROJECT_ROOT\" ios absolute | tail -n 1)\"\nfi\n\nif [[ -z \"$CLI_PATH\" ]]; then\n  # Use Expo CLI\n  export CLI_PATH=\"$(\"$NODE_BINARY\" --print \"require.resolve('@expo/cli', { paths: [require.resolve('expo/package.json')] })\")\"\nfi\nif [[ -z \"$BUNDLE_COMMAND\" ]]; then\n  # Default Expo CLI command for bundling\n  export BUNDLE_COMMAND=\"export:embed\"\nfi\n\n# Source .xcode.env.updates if it exists to allow\n# SKIP_BUNDLING to be unset if needed\nif [[ -f \"$PODS_ROOT/../.xcode.env.updates\" ]]; then\n  source \"$PODS_ROOT/../.xcode.env.updates\"\nfi\n# Source local changes to allow overrides\n# if needed\nif [[ -f \"$PODS_ROOT/../.xcode.env.local\" ]]; then\n  source \"$PODS_ROOT/../.xcode.env.local\"\nfi\n\nREACT_NATIVE_XCODE_SCRIPT=\"$(\"$NODE_BINARY\" --print \"require('path').dirname(require.resolve('react-native/package.json')) + '/scripts/react-native-xcode.sh'\")\"\n/bin/bash \"$REACT_NATIVE_XCODE_SCRIPT\"\n\n";
 		};
 		08A4A3CD28434E44B6B9DE2E /* [CP] Check Pods Manifest.lock */ = {
 			isa = PBXShellScriptBuildPhase;
@@ -249,6 +380,7 @@
 			);
 			inputPaths = (
 				"${PODS_ROOT}/Target Support Files/Pods-Bream/Pods-Bream-resources.sh",
+				"${PODS_ROOT}/../../modules/bream-island/game",
 				"${PODS_CONFIGURATION_BUILD_DIR}/EXConstants/EXConstants.bundle",
 				"${PODS_CONFIGURATION_BUILD_DIR}/EXConstants/ExpoConstants_privacy.bundle",
 				"${PODS_CONFIGURATION_BUILD_DIR}/ExpoFileSystem/ExpoFileSystem_privacy.bundle",
@@ -259,6 +391,7 @@
 			);
 			name = "[CP] Copy Pods Resources";
 			outputPaths = (
+				"${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/game",
 				"${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/EXConstants.bundle",
 				"${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/ExpoConstants_privacy.bundle",
 				"${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/ExpoFileSystem_privacy.bundle",
@@ -340,7 +473,27 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		B1DE70000000000000000018 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B1DE70000000000000000002 /* BreamWidget.swift in Sources */,
+				B1DE70000000000000000004 /* Day.swift in Sources */,
+				B1DE70000000000000000006 /* Steps.swift in Sources */,
+				B1DE70000000000000000008 /* WalkCard.swift in Sources */,
+				B1DE7000000000000000000A /* BreamWalkAttributes.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		B1DE7000000000000000001B /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = B1DE70000000000000000017 /* BreamWidget */;
+			targetProxy = B1DE7000000000000000001C /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
 		13B07F941A680F5B00A75B9A /* Debug */ = {
@@ -350,7 +503,10 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGN_ENTITLEMENTS = Bream/Bream.entitlements;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
 				ENABLE_BITCODE = NO;
 				GCC_PREPROCESSOR_DEFINITIONS = (
 					"$(inherited)",
@@ -387,7 +543,10 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				CLANG_ENABLE_MODULES = YES;
 				CODE_SIGN_ENTITLEMENTS = Bream/Bream.entitlements;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
 				INFOPLIST_FILE = Bream/Info.plist;
 				IPHONEOS_DEPLOYMENT_TARGET = 16.4;
 				LD_RUNPATH_SEARCH_PATHS = (
@@ -547,6 +706,59 @@
 			};
 			name = Release;
 		};
+		B1DE7000000000000000001D /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = BreamWidget/BreamWidget.entitlements;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				INFOPLIST_FILE = BreamWidget/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.4;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				OTHER_SWIFT_FLAGS = "$(inherited) -D EXPO_CONFIGURATION_DEBUG";
+				PRODUCT_BUNDLE_IDENTIFIER = com.bream.app.widget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		B1DE7000000000000000001E /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = BreamWidget/BreamWidget.entitlements;
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				INFOPLIST_FILE = BreamWidget/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.4;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				OTHER_SWIFT_FLAGS = "$(inherited) -D EXPO_CONFIGURATION_RELEASE";
+				PRODUCT_BUNDLE_IDENTIFIER = com.bream.app.widget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -564,6 +776,15 @@
 			buildConfigurations = (
 				83CBBA201A601CBA00E9B192 /* Debug */,
 				83CBBA211A601CBA00E9B192 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		B1DE7000000000000000001F /* Build configuration list for PBXNativeTarget "BreamWidget" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B1DE7000000000000000001D /* Debug */,
+				B1DE7000000000000000001E /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

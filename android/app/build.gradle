@@ -81,6 +81,22 @@ def enableMinifyInReleaseBuilds = (findProperty('android.enableMinifyInReleaseBu
  */
 def jscFlavor = 'io.github.react-native-community:jsc-android:2026004.+'
 
+// The app's letters and its icon are taken from where they are, at build time: no second copy in Git. React Native finds a font in
+// assets/fonts by the name of its file, which is the name src/look/theme.ts gives it.
+def made = layout.buildDirectory.dir("bream").get().asFile
+def copyLooks = tasks.register("copyLooks", Sync) {
+    from("${projectRoot}/assets/fonts") {
+        include "Figtree-*.ttf"
+        into "assets/fonts"
+    }
+    from("${projectRoot}/ios/Bream/Images.xcassets/AppIcon.appiconset/App-Icon-1024x1024@1x.png") {
+        into "res/drawable-nodpi"
+        rename { "bream_icon.png" }
+    }
+    into made
+}
+preBuild.dependsOn(copyLooks)
+
 android {
     ndkVersion rootProject.ext.ndkVersion
 
@@ -88,12 +104,18 @@ android {
     compileSdk rootProject.ext.compileSdkVersion
 
     namespace 'com.bream.app'
+    sourceSets {
+        main {
+            assets.srcDir(new File(made, "assets"))
+            res.srcDir(new File(made, "res"))
+        }
+    }
     defaultConfig {
         applicationId 'com.bream.app'
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
-        versionName "0.1.0"
+        versionCode 2
+        versionName "0.2.0"
 
         buildConfigField "String", "REACT_NATIVE_RELEASE_LEVEL", "\"${findProperty('reactNativeReleaseLevel') ?: 'stable'}\""
     }

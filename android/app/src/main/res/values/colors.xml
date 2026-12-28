@@ -1,4 +1,6 @@
 <resources>
-  <color name="splashscreen_background">#FFFFFF</color>
-  <color name="colorPrimary">#023c69</color>
+  <!-- white (also behind the app while it starts) and ink: src/look/theme.ts. -->
+  <color name="ink">#1c211e</color>
+  <color name="page">#ffffff</color>
+  <color name="icon_sky">#7fabdc</color>
 </resources>
