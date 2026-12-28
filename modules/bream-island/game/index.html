@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#6d9fd0">
+<title>Bream</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; }
+  body {
+    position: fixed; inset: 0; background: #7fabdc; touch-action: none;
+    -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent;
+  }
+  /* game.js measures the phone and writes here: --top and --bottom, what it keeps for itself; --large, its text size, 1 to 1.35; --dusk, 0 to 1. */
+  #phone {
+    position: absolute; inset: 0; overflow: hidden; --top: 0px; --bottom: 0px; --large: 1; --dusk: 0; --ink: #3a2718;
+    color: var(--ink); font: calc(17px * var(--large))/1.2 Caprasimo, ui-rounded, system-ui, sans-serif;
+  }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; display: block; }
+  body.shell { background: none; } /* the app shines through, where the page is clear */
+  /* On a computer: a phone in the middle. */
+  @media (min-width: 500px) and (hover: hover) {
+    body { background: #2c2018; }
+    #phone { inset: auto; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 390px; height: min(844px, calc(100% - 24px)); border-radius: 28px; }
+  }
+  #title {
+    position: absolute; left: 50%; top: 12%; width: min(62%, 250px, 62vh); translate: -50% 0;
+    pointer-events: none; transition: opacity .45s, transform .45s ease-in, visibility 0s .45s; animation: title .7s cubic-bezier(.3, 1.5, .6, 1) both;
+  }
+  .app #title { animation: none; } /* the launch screen has it already, in the same place: ios/Bream/SplashScreen.storyboard */
+  #title.gone { opacity: 0; visibility: hidden; transform: translateY(-44px) scale(.94); }
+  @keyframes title { from { opacity: 0; scale: .8; } }
+  .shell #title { animation: none; transition: opacity .4s, transform .5s cubic-bezier(.3, 1.5, .6, 1); }
+  .shell #title.gone { transition: opacity .45s, transform .45s ease-in, visibility 0s .45s; }
+  /* Pictures that come slowly, as by the private link: after a second a bar below the title says how far they are. In the app they are there at once. */
+  #bar { left: 50%; top: calc(12% + 160px); width: 150px; height: 16px; translate: -50% 0; overflow: hidden; border-radius: 9px; animation: bar .3s 1s both; }
+  #bar i { display: block; height: 100%; background: #f3b04f; transform: scaleX(var(--come, 0)); transform-origin: 0 0; }
+  #title.gone ~ #bar, .app #bar { display: none; }
+  @keyframes bar { from { opacity: 0; } }
+
+  button { margin: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: inherit; touch-action: manipulation; cursor: pointer; }
+  button:focus:not(:focus-visible) { outline: 0; }
+  button:focus-visible { outline: 3px solid #fff; outline-offset: 1px; }
+  [hidden] { display: none !important; }
+
+  /* Cream paper, ink outline, hard ink shadow, as on the canvas. In the evening all of it takes the same shade as there. */
+  .paper { position: absolute; box-sizing: border-box; border: 2.5px solid var(--ink); border-radius: 18px; background: #fff9ec; box-shadow: 0 3.5px var(--ink); isolation: isolate; }
+  .paper::after { content: ''; position: absolute; inset: -1.5px; border-radius: inherit; background: rgb(236, 210, 196); mix-blend-mode: multiply; opacity: var(--dusk); pointer-events: none; }
+  .key {
+    display: block; width: 100%; min-height: 48px; padding: 6px 14px; box-sizing: border-box; border: 2.5px solid var(--ink); border-radius: 15px;
+    background: #f9e6b5; box-shadow: 0 3.5px var(--ink); text-align: center; transition: translate .08s, box-shadow .08s;
+  }
+  .key:active { translate: 0 3px; box-shadow: 0 .5px var(--ink); }
+  .key.first { background: #f3b04f; }
+  .key.gone { background: #f0b397; }
+
+  #dots { right: 12px; top: calc(var(--top) + 10px); width: 40px; height: 40px; border-radius: 50%; opacity: 0; visibility: hidden; transition: opacity .25s, visibility .25s, translate .08s, box-shadow .08s; }
+  #title.gone ~ #dots { opacity: 1; visibility: visible; }
+  .alone #title.gone ~ #dots, .alone #ask { opacity: 0; visibility: hidden; }
+  #dots:active, #dots[aria-expanded=true] { translate: 0 3px; box-shadow: 0 .5px var(--ink); }
+  #dots::before { content: ''; position: absolute; inset: -9px; } /* as large as a finger */
+  #dots i { position: absolute; top: 50%; width: 5.2px; height: 5.2px; margin: -2.6px; border-radius: 50%; background: var(--ink); left: 50%; }
+  #dots i:nth-child(1) { translate: -8px 0; }
+  #dots i:nth-child(3) { translate: 8px 0; }
+  /* In the new app it is the way back: a cross drawn in ink (menu.js). */
+  #dots svg { position: absolute; inset: 0; width: 22px; height: 22px; margin: auto; fill: none; stroke: var(--ink); stroke-width: 3.4; stroke-linecap: round; }
+
+  #menu {
+    right: 12px; top: calc(var(--top) + 62px); width: max-content; min-width: 236px; padding: 8px 10px 12px; white-space: nowrap; transform-origin: calc(100% - 20px) -8px;
+    opacity: 0; scale: .94; visibility: hidden; transition: opacity .12s ease-out, scale .12s ease-out, visibility .12s;
+  }
+  #menu.open { opacity: 1; scale: 1; visibility: visible; transition: opacity .18s cubic-bezier(.23, 1, .32, 1), scale .18s cubic-bezier(.23, 1, .32, 1), visibility 0s; }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; min-height: 46px; padding: 0 6px; }
+  .row b { font-weight: inherit; font-size: .88em; padding: 5px 11px; border: 2.5px solid var(--ink); border-radius: 12px; background: #f3b04f; }
+  .row.done b { padding: 5px 0; border-color: transparent; background: none; color: #56722a; }
+  .switch { flex: none; position: relative; width: 49px; height: 25px; border: 2.5px solid var(--ink); border-radius: 15px; background: #e4d6b8; transition: background .15s; }
+  .switch::before { content: ''; position: absolute; left: 0; top: 0; width: 20px; height: 20px; border: 2.5px solid var(--ink); border-radius: 50%; background: #fff6e3; transition: translate .15s cubic-bezier(.23, 1, .32, 1); }
+  [aria-checked=true] .switch { background: #7fa544; }
+  [aria-checked=true] .switch::before { translate: 24px 0; }
+  #menu h2 { margin: 6px 6px 0; padding-top: 10px; border-top: 2px dashed rgba(58, 39, 24, .3); font: inherit; font-size: .82em; color: #7a5d40; }
+  #menu [hidden] + h2 { border: 0; padding: 0; }
+  #menu .key { margin-top: 8px; }
+
+  #ask { left: 12px; right: 12px; bottom: calc(var(--bottom) + 132px); max-width: 420px; margin: 0 auto; padding: 13px 14px 4px; text-align: center; animation: ask .3s cubic-bezier(.23, 1, .32, 1); }
+  @keyframes ask { from { opacity: 0; translate: 0 14px; } }
+  #ask p { margin: 0 0 11px; text-wrap: balance; }
+  #ask small { display: block; margin: 3px 0 0; font-size: .82em; color: #7a5d40; }
+  #ask .plain { width: 100%; min-height: 44px; margin-top: 4px; text-align: center; font-size: .88em; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 3px; }
+  #ask .key:disabled { opacity: .55; }
+
+  #again { left: 50%; bottom: 18%; translate: -50% 0; padding: 14px 22px; white-space: nowrap; }
+  #safe { position: fixed; visibility: hidden; padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
+  #letters { position: fixed; visibility: hidden; width: 1em; height: 1em; } /* so that a change of the text size is seen */
+  @supports (font: -apple-system-body) { #letters { font: -apple-system-body; } }
+  @media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation-duration: .01s !important; transition-duration: .01s !important; } }
+</style>
+</head>
+<body>
+<div id="phone">
+  <canvas id="game" aria-label="Ton île"></canvas>
+  <img id="title" src="assets/title.webp" alt="Bream">
+  <div id="bar" class="paper"><i></i></div>
+  <section id="ask" class="paper" hidden>
+    <p><span></span><small></small></p>
+    <button class="key first"></button>
+    <button class="plain">Essayer avec le doigt</button>
+  </section>
+  <button id="dots" class="paper" aria-label="Menu" aria-controls="menu" aria-expanded="false"><i></i><i></i><i></i></button>
+  <section id="menu" class="paper" aria-label="Menu" inert>
+    <button id="health" class="row">Apple Santé <b>Relier</b></button>
+    <h2>Pour essayer</h2>
+    <button id="finger" class="row" role="switch">Marcher au doigt<i class="switch"></i></button>
+    <button id="evening" class="row" role="switch">Soir<i class="switch"></i></button>
+    <button id="big" class="row" role="switch">Grande île<i class="switch"></i></button>
+    <button id="renew" class="key">Recommencer</button>
+    <button id="keep" class="key">Garder mon île</button>
+    <button id="erase" class="key gone">Tout effacer</button>
+  </section>
+  <button id="again" class="paper" hidden>Touche pour réessayer</button>
+</div>
+<div id="safe"></div>
+<div id="letters"></div>
+<script src="assets/manifest.js"></script>
+<script src="pieces.js"></script>
+<script src="fonts/letters.js"></script>
+<script src="phone.js"></script>
+<script src="steps.js"></script>
+<script src="clock.js"></script>
+<script src="land.js"></script>
+<script src="air.js"></script>
+<script src="water.js"></script>
+<script src="legs.js"></script>
+<script src="paper.js"></script>
+<script src="menu.js"></script>
+<script src="portrait.js"></script>
+<script src="game.js"></script>
+<script src="read.js"></script>
+</body>
+</html>

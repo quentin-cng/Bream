@@ -1,0 +1,10 @@
+{
+  "platforms": ["apple", "android"],
+  "apple": {
+    "podspecPath": "BreamIsland.podspec",
+    "modules": ["BreamIslandModule"]
+  },
+  "android": {
+    "modules": ["com.bream.island.BreamIslandModule"]
+  }
+}
