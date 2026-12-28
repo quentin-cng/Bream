@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#cfe4f8">
+<title>Bream</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; }
+  body { background: #ffffff; -webkit-tap-highlight-color: transparent; }
+  #root { display: flex; height: 100%; }
+  /* On a computer: a phone in the middle. */
+  body.desk { display: flex; align-items: center; justify-content: center; background: #dfe8e2; }
+  body.desk iframe { width: 100%; height: 100%; border: 0; }
+  @media (min-width: 500px) and (hover: hover) {
+    body.desk iframe { width: 402px; height: min(874px, calc(100% - 24px)); border-radius: 44px; }
+  }
+</style>
+</head>
+<body>
+<script>
+  // On a computer's wide window the app runs in a frame of a phone's size, so that it measures a phone and not the window. Out here it is not
+  // started: what follows on this page falls into a template, scripts too. The page still ends loading, which a site that frames it waits for.
+  if (window.name !== 'bream-phone' && matchMedia('(min-width: 500px) and (hover: hover)').matches) {
+    document.body.className = 'desk';
+    document.write('<iframe name="bream-phone" title="Bream" src="./index.html"></iframe><template>');
+  }
+</script>
+<div id="root"></div>
+</body>
+</html>

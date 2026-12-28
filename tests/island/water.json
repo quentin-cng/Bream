@@ -1,0 +1,17 @@
+[
+  {"first":"@noon.js"},
+  {"until":"title.className === 'gone'"},
+  {"eval":"showIsland('own'); const places = '00 10 01 11 21 12 22 32 23 33 43 34 44'.split(' '); window.pond = (at) => { begin({ ...fresh(), seen: true, pieces: places.map((s, i) => { const id = s === at ? 'pond' : 'grove'; return { id, x: +s[0], y: +s[1], paint: KIND[id].steps, order: i }; }) }); const water = outlet(S.pieces.find((p) => p.id === 'pond'), ground.form); return water ? (water.side > 0 ? 'right' : 'left') : 'none'; }; ['32', '23', '21', '43', '34', '44'].map(pond).join(' ')","expect":"none none none right left right"},
+  {"eval":"window.overFall = () => { const { cover, now } = [...streams.values()][0]; const k = cover.canvas.width / cover.w; const rows = cover.canvas.getContext('2d').getImageData(Math.round((now.x * U - cover.x) * k), Math.round((now.y * U - cover.y + 0.3 * U) * k), 1, Math.round(0.9 * U * k)).data; let most = 0; for (let i = 3; i < rows.length; i += 4) most = Math.max(most, rows[i]); return most; }; pond('43')"},
+  {"wait":2400},
+  {"eval":"overFall()","expect":0},
+  {"picture":"50-fall-right"},
+  {"eval":"pond('34')"},
+  {"wait":2400},
+  {"eval":"overFall()","expect":0},
+  {"picture":"51-fall-left"},
+  {"eval":"pond('44')"},
+  {"wait":2400},
+  {"eval":"overFall()","expect":0},
+  {"picture":"52-fall-in-front"}
+]

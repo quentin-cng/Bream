@@ -1,0 +1,21 @@
+[
+  {"first":"@noon.js"},
+  {"first":"Object.defineProperty(window, 'localStorage', { get() { throw new DOMException('refused', 'SecurityError'); } })"},
+  {"until":"title.className === 'gone'"},
+  {"eval":"(() => { try { return typeof localStorage; } catch { return 'refused'; } })()","expect":"refused"},
+  {"drag":[[53,800],[60,640],[296,409]],"ms":500,"stop":100},
+  {"wait":900},
+  {"tap":"#dots"},
+  {"wait":300},
+  {"tap":"#big"},
+  {"wait":900},
+  {"eval":"JSON.stringify([shown, S.pieces.length])","expect":"[\"big\",11]"},
+  {"tap":"#big"},
+  {"wait":900},
+  {"eval":"JSON.stringify([shown, S.pieces.length])","expect":"[\"own\",4]"},
+  {"tap":"#renew"},
+  {"wait":200},
+  {"tap":"#erase"},
+  {"wait":700},
+  {"eval":"JSON.stringify([shown, S.pieces.length])","expect":"[\"own\",3]"}
+]

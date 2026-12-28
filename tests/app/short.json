@@ -1,0 +1,11 @@
+[
+  {"note": "A walk that ends a few steps before its drawing is whole says that the next steps finish it, once: beside the bar, or in the head where nothing else is to be told."},
+  {"first": "@clock.js"},
+  {"first": "@windmill.js"},
+  {"sees": [" Camille", "Peindre le moulin"]}, {"wait": 900},
+  {"tap": "=Marcher"}, {"sees": ["Librement"]}, {"wait": 500}, {"tap": "=Librement"}, {"tap": "=C’est parti"}, {"sees": ["En marche"]}, {"wait": 6000},
+  {"tap": "=Terminer"}, {"sees": ["Bravo, Camille", "Le moulin", "encore", "Tes prochains pas le finiront."]}, {"wait": 1500}, {"picture": "01-first"},
+  {"eval": "document.body.innerText.split('prochains pas').length - 1", "expect": 1},
+  {"eval": "(() => { const [, missing] = document.body.innerText.replace(/\\s/g, ' ').match(/encore ([\\d ]+) pas/); return Number(missing.replace(/ /g, '')) <= 500; })()", "expect": true},
+  {"size": [320, 568]}, {"wait": 900}, {"picture": "02-first-320"}
+]

@@ -1,0 +1,10 @@
+[
+  {"note":"An island saved on 26 December 2026 comes back whole: what stands on it, who lives there, the paint that is left, the steps that are counted."},
+  {"first":"@old-save.js"},
+  {"until":"title.className === 'gone'"},
+  {"eval":"S.pieces.map((p) => [p.id, p.x, p.y, p.paint, ...p.who].join(' ')).join(', ')","expect":"grove 0 0 1500 zephyr, garden 0 1 2000 pomme, pond 1 1 2000 gustave, house 1 0 3000 leonie"},
+  {"eval":"JSON.stringify([S.bank, S.walked, S.order, S.linked, S.book, S.finger])","expect":"[4347.6,7347.600000000007,4,true,{\"since\":1798239600000,\"counted\":0},true]"},
+  {"picture":"old-save"},
+  {"note":"And what the game writes now holds it all again."},
+  {"eval":"save(); JSON.parse(localStorage.getItem('bream-island-own')).pieces.map((p) => p.id + p.x + p.y + p.paint).join()","expect":"grove001500,garden012000,pond112000,house103000"}
+]

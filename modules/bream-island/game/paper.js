@@ -1,0 +1,424 @@
+// What lies over the island on paper: words in bubbles, the hand of cards, the counter, the button that walks, the stamp on a painted drawing.
+// The menu and the paper that asks for Apple Health are in menu.js.
+'use strict';
+
+const HINT = '#F9E6B5'; // yellow paper: something to do
+let large = 1; // the phone's text size against the usual one, 1 to 1.35
+
+// Adds a rounded box to the path.
+function box(g, x, y, w, h, r) {
+  g.moveTo(x + r, y);
+  g.arcTo(x + w, y, x + w, y + h, r);
+  g.arcTo(x + w, y + h, x, y + h, r);
+  g.arcTo(x, y + h, x, y, r);
+  g.arcTo(x, y, x + w, y, r);
+  g.closePath();
+}
+const round = (g, ...where) => { g.beginPath(); box(g, ...where); };
+
+// The paper things take a lighter shade of the evening than the island, so they stay easy to read: as a colour, or laid over a picture.
+const DIM = [236, 210, 196];
+const tone = (hex) => `rgb(${DIM.map((v, i) => Math.round(parseInt(hex.slice(1 + 2 * i, 3 + 2 * i), 16) * lerp(1, v / 255, dusk))).join()})`;
+function shade(x, y, w, h, r, colour = `rgb(${DIM})`) {
+  if (dusk <= 0) return;
+  const alpha = ctx.globalAlpha;
+  ctx.globalCompositeOperation = 'multiply';
+  ctx.globalAlpha = alpha * dusk;
+  ctx.fillStyle = colour;
+  round(ctx, x, y, w, h, r);
+  ctx.fill();
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.globalAlpha = alpha;
+}
+
+// Cream paper, ink outline, hard ink shadow.
+function paper(g, x, y, w, h, r, fill, shadow = 3.5) {
+  g.fillStyle = INK;
+  round(g, x, y + shadow, w, h, r);
+  g.fill();
+  g.fillStyle = fill;
+  round(g, x, y, w, h, r);
+  g.fill();
+  g.lineWidth = 2.5;
+  g.strokeStyle = INK;
+  g.stroke();
+}
+
+function words(g, text, x, y, size, colour = INK, align = 'center') {
+  g.font = `${size}px ${FONT}`;
+  g.textAlign = align;
+  g.textBaseline = 'alphabetic';
+  g.fillStyle = colour;
+  g.fillText(text, x, y + size * window.LETTERS.drop);
+}
+
+const textWidth = (text, size) => { ctx.font = `${size}px ${FONT}`; return ctx.measureText(text).width; };
+
+// A paper with a number is as wide as that many figures can get, so it does not tremble while the number counts.
+let widest = ''; // the widest figure of this lettering
+const roomFor = (text, size) => textWidth(text.replace(/\d/g, widest ||= [...'0123456789'].sort((a, b) => textWidth(b, 100) - textWidth(a, 100))[0]), size);
+
+const bubbleWide = (text, room = textWidth) => room(text, 16 * large) + 28;
+
+// A little paper whose tail ends at (x, tip): below it, or above it when it hangs under something.
+function bubble(text, x, tip, { fill = PAPER, alpha = 1, under = false, room = textWidth } = {}) {
+  if (alpha <= 0) return;
+  const size = 16 * large;
+  const h = Math.round(2 * size);
+  const w = bubbleWide(text, room);
+  const left = clamp(x - w / 2, 12, width - w - 12);
+  const top = under ? tip + 9 : tip - h - 9;
+  const tail = clamp(x, left + 24, left + w - 24);
+  const edge = under ? top + 1.6 : top + h - 1.6; // the tail grows out of the paper and covers its line
+  const old = ctx.globalAlpha;
+  ctx.globalAlpha = old * alpha;
+  paper(ctx, left, top, w, h, 16, tone(fill));
+  ctx.beginPath();
+  ctx.moveTo(tail - 7.5, edge); ctx.lineTo(tail, tip); ctx.lineTo(tail + 7.5, edge);
+  ctx.fillStyle = tone(fill); ctx.fill();
+  ctx.lineWidth = 2.5; ctx.lineJoin = 'round'; ctx.strokeStyle = INK; ctx.stroke();
+  words(ctx, text, left + w / 2, top + h / 2, size);
+  ctx.globalAlpha = old;
+}
+const hint = (text, x, tip, more) => bubble(text, x, tip, { fill: HINT, ...more });
+
+// Comes within 0.18 s and goes again before `ms` are over.
+const passing = (since, ms) => clamp(since / 180) * clamp((ms - since) / 240);
+
+// ---------------------------------------------------------------- the hand of cards
+
+const cards = window.PIECES.map(() => ({ out: 0, press: 0 })); // how far each is gone, for its drawing is under way, and how far pressed: 0 to 1
+let shows = null; // the card that was tapped shows what to do with it: { card, at }
+let cycle = null; // since when the first card may show it by itself
+
+function cardSize() {
+  const w = CARDS.length > 4 ? Math.min(92, (width - 12 - 4 * 8) / 4.35) : Math.min(88, (width - 24 - 3 * 8) / 4);
+  return { w, h: 108 };
+}
+
+const handRoom = () => Math.max(0, CARDS.length * cardSize().w + (CARDS.length - 1) * 8 - (width - 24));
+
+function cardRect(i) {
+  const { w, h } = cardSize();
+  const total = CARDS.length * w + (CARDS.length - 1) * 8;
+  const x0 = total <= width - 24 ? (width - total) / 2 : 12 - hand.scroll;
+  return { x: x0 + i * (w + 8), y: height - safe.bottom - h - 12, w, h };
+}
+
+const cardFaces = {};
+// A card is kept as a picture. It shows the painting, which is what the walking will bring.
+function cardFace(kind) {
+  const { w, h } = cardSize();
+  const size = 16 * Math.min(large, 1.15);
+  const key = `${w} ${dpr} ${size} ${figures}`;
+  let face = cardFaces[kind.id];
+  if (face?.key === key) return face;
+  const [c, g] = make((w + 6) * dpr, (h + 10) * dpr);
+  g.scale(dpr, dpr);
+  g.translate(3, 2);
+  paper(g, 0, 0, w, h, 16, PAPER);
+  const well = { x: 6, y: 6, w: w - 12, h: h - 36 };
+  g.imageSmoothingQuality = 'high';
+  g.save();
+  round(g, well.x, well.y, well.w, well.h, 10);
+  g.clip();
+  const ground = IMG['card-ground'];
+  const cut = Math.min(ground.width / well.w, ground.height / well.h); // of the square meadow, more of the sky left out than of the grass
+  g.drawImage(ground, (ground.width - well.w * cut) / 2, (ground.height - well.h * cut) * 0.75, well.w * cut, well.h * cut, well.x, well.y, well.w, well.h);
+  g.restore();
+  round(g, well.x, well.y, well.w, well.h, 10);
+  g.lineWidth = 1.5;
+  g.strokeStyle = 'rgba(58,39,24,0.55)';
+  g.stroke();
+  g.save();
+  // As large as it can be, standing on that lawn; its top may reach over the frame. Small things are drawn larger than they are.
+  const [bx, by, bw, bh] = kind.box;
+  const side = Math.min((well.w - 3) / bw, (well.h + 1) / bh, Math.max(well.w * 1.9, (0.8 * well.w) / Math.max(bw, bh)));
+  g.beginPath();
+  g.rect(well.x + 1, 2, well.w - 2, well.y + well.h - 3);
+  g.clip();
+  g.drawImage(IMG[kind.art], well.x + well.w / 2 - (bx + bw / 2) * side, well.y + well.h - 4 - (by + bh) * side, side, side);
+  g.restore();
+  // What it takes to paint it: so many steps, or one to three pairs of boots.
+  g.translate(w / 2, h - 16);
+  if (figures) {
+    const text = count(kind.steps);
+    g.font = `${size}px ${FONT}`;
+    const wide = g.measureText(text).width + 25;
+    g.scale(Math.min(1, (w - 11) / wide), Math.min(1, (w - 11) / wide)); // on the narrowest phones
+    g.drawImage(IMG['icon-steps'], -wide / 2 - 1, -12, 23, 23);
+    words(g, text, -wide / 2 + 25, 0, size, INK, 'left');
+  } else {
+    const pairs = kind.steps > 4500 ? 3 : kind.steps > 2000 ? 2 : 1;
+    const apart = Math.min(24, (w - 31) / 2);
+    for (let i = 0; i < pairs; i += 1) g.drawImage(IMG['icon-steps'], (i - (pairs - 1) / 2) * apart - 11.5, -12, 23, 23);
+  }
+  free(face?.canvas);
+  face = { key, canvas: c };
+  cardFaces[kind.id] = face;
+  return face;
+}
+
+// Beyond its ends the hand follows the finger less and less.
+function pulled(scroll) {
+  const end = clamp(scroll, 0, handRoom());
+  const over = Math.abs(scroll - end);
+  return end + (Math.sign(scroll - end) * over * 402 * 0.55) / (402 + 0.55 * over);
+}
+
+// The other way round: how far the finger has pulled when the hand is seen there.
+function stretched(scroll) {
+  const end = clamp(scroll, 0, handRoom());
+  const over = Math.abs(scroll - end);
+  return end + (Math.sign(scroll - end) * over * 402) / (0.55 * (402 - over));
+}
+
+// A tapped card shows what to do with it, whole.
+function tapCard(card) {
+  shows = { card, at: now() };
+  const r = cardRect(card);
+  const off = Math.min(0, r.x - 12) + Math.max(0, r.x + r.w - (width - 12));
+  if (off) hand.back = { end: clamp(hand.scroll + off, 0, handRoom()), off: -off, speed: 0, at: now() };
+}
+
+function moveHand(t, dt) {
+  CARDS.forEach(({ id }, i) => {
+    const card = cards[i];
+    const out = (drag?.kind === 'card' && drag.id === id) || flights.some((f) => !f.piece && f.id === id);
+    card.out = clamp(card.out + (out ? dt / 0.08 : -dt / 0.12));
+    card.press = clamp(card.press + (touch?.mode === 'card' && touch.card === i ? dt / 0.1 : -dt / 0.15));
+  });
+  if (touch?.mode === 'card' || touch?.mode === 'scroll') return;
+  // It rolls on after the finger, slower and slower; past its end it comes back like a spring.
+  const { back } = hand;
+  if (back) {
+    const s = (t - back.at) / 1000;
+    const off = spring(back.off, back.speed, s);
+    hand.scroll = back.end + off;
+    if (s > 0.6 || (s > 0.1 && Math.abs(off) < 0.4)) Object.assign(hand, { scroll: back.end, back: null });
+    return;
+  }
+  hand.scroll += hand.speed * dt;
+  hand.speed *= 0.998 ** (dt * 1000);
+  if (Math.abs(hand.speed) < 20) hand.speed = 0;
+  const end = clamp(hand.scroll, 0, handRoom());
+  if (end !== hand.scroll) Object.assign(hand, { back: { end, off: hand.scroll - end, speed: hand.speed, at: t }, speed: 0 });
+}
+const handMoves = () => Boolean(hand.speed || hand.back) || cards.some((card) => card.out % 1 || card.press % 1);
+
+// What a card is for, shown by the card itself: it hops, and its drawing goes to a free place. The first one does it every three seconds until a
+// drawing has been placed, any other when it is tapped. { card, since: ms, once } or null.
+function demo(t) {
+  if (drag || spots || flights.length || glide || party || greeted < 1) { cycle = null; return null; }
+  cycle ??= t;
+  if (shows && t - shows.at < 2300) return { card: shows.card, since: t - shows.at, once: true };
+  shows = null;
+  return S.seen || hand.scroll > 4 ? null : { card: 0, since: (t - cycle) % 3000 };
+}
+
+const DEMO = { from: 350, ms: 1900 }; // when its drawing goes, and how long that is to be seen
+function hopOf({ since, once }) {
+  if (quiet.matches) return 0;
+  if (once) return -12 * Math.sin(Math.PI * clamp(since / 450));
+  const k = since / 650;
+  return k > 1 ? 0 : -Math.abs(Math.sin(k * 2 * Math.PI)) * (k < 0.5 ? 12 : 5);
+}
+
+function drawDemo({ card, since, once }, t) {
+  const r = cardRect(card);
+  const k = (since - DEMO.from) / DEMO.ms;
+  const [cell] = freePlaces(S.pieces).sort((a, b) => Math.abs(toScreen(worldOf(a)).x - width / 2) - Math.abs(toScreen(worldOf(b)).x - width / 2));
+  if (cell && k > 0 && k < 1) {
+    const there = toScreen(worldOf(cell));
+    const go = ease(clamp(k / 0.55));
+    const fade = 0.75 * clamp((1 - k) * 4);
+    ctx.globalAlpha = fade * clamp(k * 4 - 1);
+    drawPiece(ctx, [paperOf(cell), 0, 0, 1, 1], there.x, there.y, cam.z * SHEET);
+    ctx.globalAlpha = fade * clamp(k * 6);
+    drawPiece(ctx, inkOf(CARDS[card].id), lerp(r.x + r.w / 2, there.x, go), lerp(r.y + 48, there.y - 14 * cam.z, go) - Math.sin(go * Math.PI) * 20, lerp(0.38, cam.z, go));
+    ctx.globalAlpha = 1;
+  }
+  // The words step back while the drawing is on its way.
+  const says = once ? passing(since, 1400) : 1 - clamp(k * 8) * clamp((1 - k) * 6);
+  hint(cell ? 'Glisse-moi' : 'L’île est pleine', r.x + r.w / 2, r.y + 1 + hopOf({ since, once }), { alpha: says });
+}
+
+// While nobody sees them the cards are made ready, one in a picture, so that none is made while the hand comes up.
+function readyCard() {
+  const next = CARDS.find((kind) => !cardFaces[kind.id]);
+  if (next) cardFace(next);
+}
+
+// low: how much of it is still below the screen.
+function drawHand(t, low = 0) {
+  const show = low ? null : demo(t);
+  CARDS.forEach((kind, i) => {
+    const r = cardRect(i);
+    if (r.x > width || r.x + r.w < 0) return;
+    const { out, press } = cards[i];
+    const face = cardFace(kind).canvas;
+    const k = 1 - 0.04 * ease(press);
+    ctx.save();
+    ctx.globalAlpha = 1 - 0.55 * out;
+    ctx.translate(r.x + r.w / 2, r.y + r.h / 2 + 2 * press + (show?.card === i ? hopOf(show) : 0) + low * (height - handTop()));
+    ctx.scale(k, k);
+    ctx.drawImage(face, -r.w / 2 - 3, -r.h / 2 - 2, face.width / dpr, face.height / dpr);
+    shade(-r.w / 2, -r.h / 2, r.w, r.h + 3, 16);
+    shade(-r.w / 2 + 6, -r.h / 2 + 6, r.w - 12, r.h - 36, 10, 'rgb(215,205,225)'); // in the picture it is evening too
+    ctx.restore();
+  });
+  if (show) drawDemo(show, t);
+}
+
+// ---------------------------------------------------------------- the button that walks
+
+const byFinger = () => shown === 'big' || !Phone.inApp || Boolean(S.finger);
+const walkButton = () => ({ x: width - 49, y: handTop() - 48, r: 37 });
+// It is there only when it does something: a drawing waits for steps, or some have been walked.
+const walkShows = () => greeted > 0 && byFinger() && (drawings().length > 0 || S.walked > 0);
+let walkSince = null; // when it began to appear
+
+function drawWalk(t) {
+  if (!walkShows()) { walkSince = null; return; }
+  walkSince ??= t;
+  const there = clamp((t - walkSince) / 300);
+  const b = walkButton();
+  const press = walking ? 3 : 0;
+  ctx.globalAlpha = there;
+  ctx.fillStyle = INK;
+  ctx.beginPath(); ctx.arc(b.x, b.y + 4, b.r, 0, 7); ctx.fill();
+  ctx.fillStyle = tone(walking ? HINT : PAPER);
+  ctx.beginPath(); ctx.arc(b.x, b.y + press, b.r, 0, 7); ctx.fill();
+  ctx.lineWidth = 2.5; ctx.strokeStyle = INK; ctx.stroke();
+  ctx.drawImage(IMG['icon-steps'], b.x - 20, b.y - 33 + press, 40, 40);
+  words(ctx, 'Marcher', b.x, b.y + 14 + press, 13);
+  ctx.globalAlpha = 1;
+  // Until the first walk: a drawing is waiting, and this button wants holding.
+  if (there === 1 && S.walked < 200 && !walking && !pour && !drag && !party && drawings().length) hint('Garde appuyé', b.x, b.y - b.r - 5 + (quiet.matches ? 0 : 2.5 * Math.sin(t / 240)));
+}
+
+// ---------------------------------------------------------------- the counter, and the steps that wait
+
+let figures = true; // false: no number stands on the island, as « Sans les nombres » in the app asks when one enters
+let counted = 0; // 1: the counter is all there
+let spared = 0; // 1: so is the paper beside it
+let pillsWide = 0; // the words of both papers at size 1, five figures each
+// As large as the phone's text, but both papers fit beside the three dots.
+const pillSize = () => Math.min(18 * large, (width - 191) / (pillsWide ||= roomFor('88\u00a0888 pas88\u00a0888', 100) / 100));
+const pillAt = (x, w) => ({ x, y: safe.top + 12, w, h: Math.round(pillSize() + 18) });
+// Every step is shown, as the app beside the island does: what is walked and spare rounded down, what is missing up, so that they add up.
+const HAIR = 1e-6; // paint is poured in parts of a step: this much off a whole one is that one
+const counterText = () => `${count(Math.floor(tally + HAIR))} pas`;
+const counterPill = () => pillAt(12, roomFor(counterText(), pillSize()) + 61);
+// Steps that no drawing has taken yet.
+const spare = () => (drawings().length || party ? 0 : Math.floor(S.bank + HAIR));
+let spareText = '';
+const sparePill = () => { const first = counterPill(); return pillAt(first.x + first.w + 8, roomFor(spareText, pillSize()) + 46); };
+
+function paintDrop(x, y, r) {
+  ctx.beginPath();
+  ctx.moveTo(x, y - 1.75 * r);
+  ctx.bezierCurveTo(x + 0.35 * r, y - 1.05 * r, x + r, y - 0.55 * r, x + r, y + 0.08 * r);
+  ctx.arc(x, y + 0.08 * r, r, 0, Math.PI);
+  ctx.bezierCurveTo(x - r, y - 0.55 * r, x - 0.35 * r, y - 1.05 * r, x, y - 1.75 * r);
+  ctx.closePath();
+  ctx.fillStyle = tone('#5C9BCB'); ctx.fill();
+  ctx.lineWidth = 2.2; ctx.lineJoin = 'round'; ctx.strokeStyle = INK; ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(x, y + 0.08 * r, 0.56 * r, 0.62 * Math.PI, 0.98 * Math.PI);
+  ctx.lineWidth = 1.8; ctx.lineCap = 'round'; ctx.strokeStyle = tone('#E8F4FB'); ctx.stroke();
+}
+
+function drawCounter() {
+  if (counted > 0) {
+    const p = counterPill();
+    ctx.globalAlpha = counted;
+    paper(ctx, p.x, p.y, p.w, p.h, 18, tone(PAPER));
+    ctx.drawImage(IMG['icon-steps'], p.x + 10, p.y + p.h / 2 - 15, 30, 30);
+    words(ctx, counterText(), p.x + 45, p.y + p.h / 2, pillSize(), INK, 'left');
+  }
+  if (spared > 0) {
+    const p = sparePill();
+    ctx.globalAlpha = spared;
+    paper(ctx, p.x, p.y, p.w, p.h, 18, tone(PAPER));
+    paintDrop(p.x + 20, p.y + p.h / 2 + 3, 7.5);
+    words(ctx, spareText, p.x + 34, p.y + p.h / 2, pillSize(), INK, 'left');
+  }
+  ctx.globalAlpha = 1;
+}
+
+// What a pill under the finger has to say.
+function tapPill(p) {
+  const inside = (r) => p.x >= r.x - 4 && p.x <= r.x + r.w + 4 && p.y >= r.y - 6 && p.y <= r.y + r.h + 8;
+  if (spared > 0.5 && inside(sparePill())) { tellSpare(); return true; }
+  if (counted > 0.5 && inside(counterPill())) { say('Tes pas d’aujourd’hui', 2000, () => under(counterPill())); return true; }
+  return false;
+}
+const under = (r) => ({ x: r.x + r.w / 2, y: r.y + r.h + 5, under: true });
+const tellSpare = (wait) => say('Pour ton prochain dessin', 3000, () => under(sparePill()), wait);
+
+// ---------------------------------------------------------------- one thing said in passing
+
+let said = null; // { text, at, ms, where: () => { x, y, under } }
+function say(text, ms, where, wait = 0) { said = { text, at: now() + wait, ms, where }; }
+function hush() { if (said) said.ms = Math.min(said.ms, now() - said.at + 200); } // it goes softly
+function drawSaid(t) {
+  if (!said) return;
+  if (t - said.at > said.ms || drag) { said = null; return; }
+  const { x, y, under: below } = said.where();
+  hint(said.text, x, y, { alpha: passing(t - said.at, said.ms), under: below });
+}
+
+// ---------------------------------------------------------------- at the drawings
+
+const topOf = (piece, at = toScreen(worldOf(piece))) => at.y + (KIND[piece.id].box[1] - MID) * SIDE * cam.z;
+const middleOf = (piece, at = toScreen(worldOf(piece))) => at.x + (KIND[piece.id].box[0] + KIND[piece.id].box[2] / 2 - 0.5) * SIDE * cam.z;
+
+// « Encore 1 800 pas » over the drawing that is being painted.
+let label = null; // { piece, at: since when }
+function drawLabel(t) {
+  const next = drawings()[0];
+  if (!next || !figures || drag || party || lifted(next) || landing?.piece === next || greeted <= 0) { label = null; return; }
+  if (label?.piece !== next) label = { piece: next, at: t };
+  const come = clamp((t - label.at) / 180);
+  const left = Math.ceil(KIND[next.id].steps - next.paint - HAIR);
+  bubble(`Encore\u00a0${count(left)} pas`, middleOf(next), clamp(topOf(next) + 1, safe.top + 108, handTop() - 19) + 6 * (1 - ease(come)), { alpha: come, room: roomFor });
+}
+
+// A painted drawing gets its stamp, and who has moved in is named.
+const STAMP = 1300;
+const WELCOME = [1250, 3700];
+function drawStamps(t) {
+  for (const { piece, at: since, fresh: newcomers } of stamps) {
+    const k = (t - since) / STAMP;
+    if (k < 1) {
+      const scale = quiet.matches || k >= 0.146 ? 1 : lerp(2.1, 1, ease(k / 0.146));
+      ctx.save();
+      ctx.translate(clamp(middleOf(piece), 92, width - 92), Math.max(topOf(piece) - 24, safe.top + 96));
+      ctx.rotate(-0.12);
+      ctx.scale(scale, scale);
+      ctx.globalAlpha = clamp(Math.min(k * 9, (1 - k) * 6));
+      round(ctx, -76, -29, 152, 58, 12);
+      ctx.fillStyle = tone('#FFF6E3');
+      ctx.fill();
+      ctx.lineWidth = 4.5;
+      ctx.strokeStyle = tone('#A44A30');
+      ctx.stroke();
+      round(ctx, -69.5, -22.5, 139, 45, 8);
+      ctx.lineWidth = 1.6;
+      ctx.stroke();
+      words(ctx, 'Peint\u202f!', 0, 1, 31, tone('#A44A30'));
+      ctx.restore();
+    }
+    const [from, to] = WELCOME;
+    if (t - since > from && newcomers.length && !lifted(piece) && !drag) {
+      const i = piece.who.indexOf(newcomers[0]);
+      const [, u, v] = KIND[piece.id].who[i] || [];
+      if (!u) continue;
+      const at = standing(piece, t);
+      const { high } = window.PEOPLE[newcomers[0]];
+      const names = newcomers.map((name, n) => { const says = window.PEOPLE[name].name; return n ? says.replace(/^L(?=[ae] )/, 'l') : says; });
+      bubble(`${names.join(' et ')} ${names.length > 1 ? 'emménagent' : 'emménage'}`, at.x + (u - 0.5) * SIDE * cam.z, at.y + ((v - MID) * SIDE - high - 5) * cam.z, { alpha: passing(t - since - from, to - from) });
+    }
+  }
+}

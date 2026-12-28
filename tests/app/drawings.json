@@ -1,0 +1,30 @@
+[
+  {"note": "Tes dessins and the challenge of the week, on Camille’s island on Wednesday 13 January 2027 at noon: the row in Profil, the page, both sheets, the way onto the island and back, and the card of the week’s challenge. The day is fixed, so that the week always asks the same."},
+  {"first": "(()=>{const R=Date;const shift=new R(2027,0,13,12).getTime()-R.now();window.Date=class extends R{constructor(...a){if(a.length)super(...a);else super(R.now()+shift)}static now(){return R.now()+shift}}})()"},
+  {"first": "@windmill.js"},
+  {"first": "if(!localStorage.getItem('older')){localStorage.setItem('older','1');const k=JSON.parse(localStorage.getItem('bream-app-keep'));localStorage.setItem('bream-app-keep',JSON.stringify({...k,first:'2026-12-01'}))}"},
+  {"sees": [" Camille", "Peindre le moulin"]}, {"wait": 900},
+
+  {"tap": "=Profil"}, {"sees": ["Tes dessins", "4 sur 19"]}, {"wait": 700}, {"picture": "01-row"},
+  {"tap": "[aria-label=\"Le potager\"]"}, {"sees": ["Pomme y habite", "Depuis aujourd’hui", "Aller sur l’île"]}, {"wait": 500}, {"picture": "02-sheet-from-row"},
+  {"tap": [201, 40]}, {"wait": 700},
+
+  {"tap": "[aria-label=\"Tes dessins, 4 sur 19\"]"},
+  {"sees": ["En ce moment", "encore", "Peints", "Léonie y habite"]}, {"wait": 800}, {"picture": "03-page"},
+  {"tap": "[aria-label^=\"La maison,\"]"}, {"sees": ["Léonie y habite", "Aller sur l’île"]}, {"wait": 500}, {"picture": "04-sheet-painted"},
+  {"tap": [201, 40]}, {"wait": 700},
+  {"tap": "[aria-label^=\"Le moulin, encore\"]"}, {"sees": ["Basile viendra y habiter", "Moins d’une de tes journées"]}, {"wait": 500}, {"picture": "05-sheet-now"},
+  {"tap": [201, 40]}, {"wait": 700},
+  {"eval": "document.querySelector('[aria-label^=\"La prairie\"]').scrollIntoView({block: 'center'}); 1"}, {"wait": 500}, {"sees": "À peindre"}, {"picture": "06-to-come"},
+  {"tap": "[aria-label^=\"La prairie\"]"}, {"sees": ["Flocon viendra y habiter", "1 000 pas", "de tes journées"]}, {"wait": 500}, {"picture": "07-sheet-to-come"},
+  {"tap": "=Aller sur l’île"}, {"wait": 3500}, {"picture": "08-island"},
+  {"tap": "[aria-label=Revenir]"}, {"sees": ["Tes dessins", "Ma marche"]}, {"wait": 1500}, {"picture": "09-back"},
+  {"tap": "[aria-label^=\"Tes dessins,\"]"}, {"sees": ["Peints"]}, {"wait": 700},
+  {"tap": "=Retour"}, {"sees": ["Ma marche"]}, {"wait": 700},
+
+  {"tap": "=Accueil"}, {"wait": 900},
+  {"eval": "document.querySelector('[aria-label^=\"Le défi\"]').scrollIntoView({block: 'center'}); 1"}, {"wait": 1300},
+  {"sees": ["Le défi de la semaine", "pas dans la semaine", "sur 45 000", "réussi"]}, {"picture": "10-challenge"},
+  {"eval": "JSON.parse(localStorage.getItem('bream-app-keep')).finds.length > 0", "expect": true},
+  {"eval": "document.querySelector('[aria-label^=\"Le défi\"]').closest('[role=button]')", "expect": null}
+]

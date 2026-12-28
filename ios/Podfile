@@ -4,6 +4,13 @@ require File.join(File.dirname(`node --print "require.resolve('react-native/pack
 require 'json'
 podfile_properties = JSON.parse(File.read(File.join(__dir__, 'Podfile.properties.json'))) rescue {}
 
+# Expo Constants 57 leaves this path unquoted; support project folders with spaces.
+constants_package = `node --print "require.resolve('expo-constants/package.json')"`.strip
+constants_script = File.join(File.dirname(constants_package), 'scripts/get-app-config-ios.sh')
+constants_source = File.read(constants_script)
+quoted_constants_source = constants_source.sub('basename $PROJECT_DIR', 'basename "$PROJECT_DIR"')
+File.write(constants_script, quoted_constants_source) if quoted_constants_source != constants_source
+
 def ccache_enabled?(podfile_properties)
   # Environment variable takes precedence
   return ENV['USE_CCACHE'] == '1' if ENV['USE_CCACHE']
@@ -63,5 +70,15 @@ target 'Bream' do
       :mac_catalyst_enabled => false,
       :ccache_enabled => ccache_enabled?(podfile_properties),
     )
+
+    # Passing a filename to bash avoids a second shell splitting the project path.
+    installer.pods_project.targets.select { |target| target.name == 'EXConstants' }.each do |target|
+      target.shell_script_build_phases.each do |phase|
+        phase.shell_script = phase.shell_script.sub(
+          'bash -l -c "$PODS_TARGET_SRCROOT/../scripts/get-app-config-ios.sh"',
+          'bash -l "$PODS_TARGET_SRCROOT/../scripts/get-app-config-ios.sh"'
+        )
+      end
+    end
   end
 end

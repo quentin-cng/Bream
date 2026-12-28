@@ -1,0 +1,8 @@
+[
+  {"first":"@noon.js"},
+  {"wait":700},
+  {"picture":"00-title"},
+  {"wait":2600},
+  {"picture":"01-first"},
+  {"eval":"JSON.stringify([bream.state.pieces.map(p=>[p.id,p.x,p.y]), bream.card(0), bream.walk()])"}
+]

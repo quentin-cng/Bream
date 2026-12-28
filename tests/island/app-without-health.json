@@ -1,0 +1,15 @@
+[
+  {"first":"@noon.js"},
+  {"first":"window.APP = { status: 'none' }"},
+  {"first":"@app.js"},
+  {"until":"greeted === 1"},
+  {"wait":100},
+  {"drag":[[143,800],[170,650],[296,409]],"ms":600,"stop":200},
+  {"wait":1100},
+  {"note":"No Health on this device: the finger is all there is, and nobody is asked."},
+  {"eval":"(() => { const a = document.getElementById('ask'); return a.hidden ? 'no paper' : [...a.querySelectorAll('span, small, button')].map((e) => e.textContent).filter(Boolean).join(' / '); })() + walkShows()","expect":"no papertrue"},
+  {"tap":"#dots"},
+  {"wait":300},
+  {"eval":"['health', 'finger'].map((id) => document.getElementById(id).hidden).join()","expect":"true,true"},
+  {"picture":"68-app-without-health"}
+]

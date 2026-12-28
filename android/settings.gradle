@@ -36,4 +36,5 @@ rootProject.name = 'Bream'
 expoAutolinking.useExpoVersionCatalog()
 
 include ':app'
+include ':seeder' // writes test steps into Health Connect, for tools/studio/droid.mjs
 includeBuild(expoAutolinking.reactNativeGradlePlugin)

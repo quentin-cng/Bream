@@ -1,0 +1,7 @@
+{
+  "name": "bream-health",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Read-only Apple Health step totals for Bream",
+  "license": "UNLICENSED"
+}

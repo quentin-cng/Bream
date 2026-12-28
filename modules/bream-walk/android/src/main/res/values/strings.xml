@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="walk_channel">Marche en cours</string>
+  <string name="walk_steps">%1$s\u00A0pas</string>
+  <string name="walk_on">En marche</string>
+  <string name="walk_paused">En pause</string>
+  <string name="walk_pause">Pause</string>
+  <string name="walk_resume">Reprendre</string>
+</resources>

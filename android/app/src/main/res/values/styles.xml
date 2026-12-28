@@ -1,11 +1,22 @@
-<resources xmlns:tools="http://schemas.android.com/tools">
-  <style name="AppTheme" parent="Theme.AppCompat.DayNight.NoActionBar">
+<resources>
+  <style name="AppTheme" parent="Theme.AppCompat.Light.NoActionBar">
     <item name="android:editTextBackground">@drawable/rn_edit_text_material</item>
-    <item name="colorPrimary">@color/colorPrimary</item>
+    <item name="android:textViewStyle">@style/Words</item>
+    <item name="colorPrimary">@color/ink</item>
+    <item name="android:windowBackground">@color/page</item>
     <item name="android:statusBarColor">@android:color/transparent</item>
     <item name="android:navigationBarColor">@android:color/transparent</item>
+    <item name="android:windowLightStatusBar">true</item>
+    <item name="android:windowLightNavigationBar" tools:targetApi="27" xmlns:tools="http://schemas.android.com/tools">true</item>
+    <item name="android:enforceNavigationBarContrast" tools:targetApi="29" xmlns:tools="http://schemas.android.com/tools">false</item>
   </style>
+  <!-- From Android 15 on a line also counts what a letter overhangs, the end of an « f » for example. React Native 0.86 measures without
+       it, so that such a line did not fit into its own width and lost its last word. -->
+  <style name="Words" parent="Widget.AppCompat.TextView">
+    <item name="android:useBoundsForWidth" tools:targetApi="35" xmlns:tools="http://schemas.android.com/tools">false</item>
+  </style>
+  <!-- The launch screen: plain white with the icon. Android 12 and later draws it itself (values-v31). -->
   <style name="Theme.App.SplashScreen" parent="AppTheme">
-    <item name="android:windowBackground">@drawable/splashscreen_logo</item>
+    <item name="android:windowBackground">@drawable/splash</item>
   </style>
 </resources>

@@ -2,7 +2,8 @@
   "expo": {
     "name": "Bream",
     "slug": "bream",
-    "version": "0.1.0",
+    "scheme": "bream",
+    "version": "0.2.0",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "assetBundlePatterns": [
@@ -10,11 +11,28 @@
     ],
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "com.bream.app"
+      "bundleIdentifier": "com.bream.app",
+      "entitlements": { "com.apple.developer.healthkit": true, "com.apple.security.application-groups": ["group.com.bream.app"] },
+      "infoPlist": {
+        "NSHealthShareUsageDescription": "Bream lit tes pas, ta distance, tes étages, tes minutes d’exercice et ton énergie, et ton poids seulement si tu le suis, pour te les montrer et peindre ton île. Bream n’envoie rien.",
+        "NSLocationWhenInUseUsageDescription": "Pour dessiner le chemin de ta marche. Il reste sur ton téléphone.",
+        "NSMotionUsageDescription": "Pour compter les pas et la distance de ta marche.",
+        "UIBackgroundModes": ["location"],
+        "NSSupportsLiveActivities": true,
+        "NSPhotoLibraryAddUsageDescription": "Pour enregistrer dans tes photos l’image de ton île, quand tu le demandes.",
+        "NSHealthUpdateUsageDescription": "Bream ajoute à Santé les pesées que tu saisis et les marches que tu gardes (heure, durée, distance), et rien d’autre."
+      }
     },
     "android": {
       "package": "com.bream.app",
-      "permissions": ["android.permission.health.READ_STEPS"]
+      "permissions": [
+        "android.permission.health.READ_STEPS",
+        "android.permission.health.READ_DISTANCE",
+        "android.permission.health.READ_FLOORS_CLIMBED",
+        "android.permission.health.READ_EXERCISE",
+        "android.permission.health.READ_ACTIVE_CALORIES_BURNED",
+        "android.permission.health.WRITE_EXERCISE"
+      ]
     },
     "plugins": [
       "react-native-health-connect",

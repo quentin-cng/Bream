@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- data_extraction_rules.xml for Android 11 and older, which does not tell the cloud from a move to a new phone: what may not go into
+     the cloud goes nowhere. -->
+<full-backup-content>
+  <exclude domain="file" path="private/"/>
+  <exclude domain="file" path="history.json"/>
+  <exclude domain="file" path="history.json.new"/>
+</full-backup-content>

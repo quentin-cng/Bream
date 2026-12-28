@@ -1,0 +1,15 @@
+[
+  {"first":"@noon.js"},
+  {"first":"localStorage.clear();"},
+  {"until":"greeted === 1"},
+  {"wait":400},
+  {"eval":"@touches.js"},
+  {"eval":"play(11, 25)","expect":"nothing wrong"},
+  {"eval":"play(222, 25)","expect":"nothing wrong"},
+  {"eval":"play(3333, 25)","expect":"nothing wrong"},
+  {"eval":"play(44444, 25)","expect":"nothing wrong"},
+  {"eval":"play(555555, 25)","expect":"nothing wrong"},
+  {"eval":"play(6666, 25)","expect":"nothing wrong"},
+  {"eval":"play(77, 25)","expect":"nothing wrong"},
+  {"eval":"play(8181, 25)","expect":"nothing wrong"}
+]

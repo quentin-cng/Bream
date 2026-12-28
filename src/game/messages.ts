@@ -1,0 +1,30 @@
+/** What the page of the island tells of itself. Only the page writes it. */
+export type IslandState = {
+  pieces: { id: string; x: number; y: number; paint: number; order: number }[]; // paint: steps it has had
+  bank: number; // steps that no drawing has had yet
+  walked: number; // all that the finger has walked
+  seen: boolean; // a drawing of one's own has been placed
+  linked: boolean; // Apple Health may be read
+  finger: boolean; // the button that walks is there although Health is linked
+  evening: boolean;
+  big: boolean; // the large island to look at is shown
+  book: { since: number; counted: number } | null; // modules/bream-island/game/steps.js
+  who: string[]; // who lives there
+  places: number; // free ones left
+};
+
+/** An island on a card that somebody sent. */
+type IslandCard = { pieces: { id: string; x: number; y: number; paint: number }[] };
+
+export type ToIsland =
+  | { type: 'enter'; numbers: boolean } // the whole game, with its numbers or without
+  // The island alone, between these points of the page. near: close by what is being painted. low: no small rock below it hangs down past that.
+  // again: a walk is over; the drawing of that order is framed and its colour climbs from that paint to what it is now.
+  | { type: 'show'; top: number; bottom: number; near?: boolean; low?: number; again?: { order: number; paint: number } }
+  | { type: 'leave' } // it cannot be seen: it stands still
+  | { type: 'link' }
+  | { type: 'try'; what: 'finger' | 'evening' | 'big'; on: boolean }
+  | { type: 'renew' }
+  | { type: 'visit'; island: IslandCard; title?: string } // title: on a paper at the top
+  | { type: 'home' }
+  | { type: 'read'; id: number; picture: string }; // picture: a data: address; the page looks for a card's code in it

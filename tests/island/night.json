@@ -1,0 +1,22 @@
+[
+  {"first":"@noon.js"},
+  {"first":"if (localStorage.getItem('bream-island-own')) outside(23)"},
+  {"first":"(() => { const look = () => { if (typeof arrived === 'undefined' || !arrived) requestAnimationFrame(look); else window.duskThen = dusk; }; requestAnimationFrame(look); })()"},
+  {"until":"greeted === 1"},
+  {"eval":"document.getElementById('safe').style.padding = '62px 0 34px'; begin({ ...fresh(), seen: true, walked: 12400, order: 8, pieces: painted([['grove',0,0],['house',1,0],['moulin',0,1],['pond',1,1],['maison-3',2,1],['garden',1,2]]) }); save(); setTimeout(() => location.reload(), 0); 1"},
+  {"wait":150},
+  {"note":"Opened at night, the game begins by day like the launch picture of the app, and evening falls while the island comes near."},
+  {"until":"typeof duskThen === 'number'"},
+  {"eval":"JSON.stringify([duskThen < 0.1, isEvening()])","expect":"[true,true]"},
+  {"strip":"15-opened-at-night","ms":3000,"frames":8},
+  {"until":"greeted === 1"},
+  {"eval":"dusk","expect":1},
+  {"wait":1500},
+  {"picture":"15-night"},
+  {"note":"The moon hangs on the right, but not in the smoke of a chimney."},
+  {"eval":"document.getElementById('safe').style.padding = '62px 0 34px'; dispatchEvent(new Event('resize')); begin({ ...fresh(), seen: true, walked: 12400, order: 8, pieces: painted([['grove',0,0],['garden',0,1],['pond',1,1],['house',1,0]]) }); 1"},
+  {"until":"!hangAgain && !glide"},
+  {"wait":1600},
+  {"eval":"JSON.stringify([hung.moon.aside, hung.moon.up])","expect":"[true,1]"},
+  {"picture":"15-night-smoke"}
+]

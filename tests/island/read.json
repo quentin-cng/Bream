@@ -1,0 +1,27 @@
+[
+  {"first":"@noon.js"},
+  {"first":"@app.js"},
+  {"until":"title.className === 'gone'"},
+  {"note":"The page takes read.js from index.html; while that line is not there, it is put in here."},
+  {"eval":"document.querySelector('script[src=\"read.js\"]') ? 1 : new Promise((done) => { const s = document.createElement('script'); s.src = 'read.js'; s.onload = () => done(1); document.head.append(s); })"},
+  {"eval":"@read.js"},
+
+  {"note":"A card as it was sent: what its code says, and the card cut out, 720 wide at most."},
+  {"eval":"ask('clean')","expect":"the card"},
+  {"eval":"cut()","expect":["data:image/jpeg;base64,", 720, 1080]},
+
+  {"note":"The card small, turned and grainy in the middle of a screenshot, 700 wide there: it is cut out no larger."},
+  {"eval":"ask('held')","expect":"the card"},
+  {"eval":"cut().then(([, w, h]) => Math.abs(w - 700) < 15 && Math.abs(h / w - 1.5) < 0.01)","expect":true},
+
+  {"note":"No card: the answer comes anyway, after about two seconds at the latest, and says nothing."},
+  {"eval":"ask('none')","expect":"nothing"},
+  {"eval":"JSON.stringify([took < 3500, answer.small])","expect":"[true,null]"},
+  {"eval":"took"},
+  {"eval":"ask('other')","expect":"nothing"},
+  {"eval":"ask('data:image/png;base64,AAAA')","expect":"nothing"},
+  {"eval":"ask('https://example.com/card.png')","expect":"nothing"},
+
+  {"note":"What the app says besides still arrives."},
+  {"eval":"fromApp({ type: 'health', status: 'asked' }); 1"}
+]

@@ -1,0 +1,14 @@
+[
+  {"desk": [1200, 900]},
+  {"first": "@clock.js"},
+  {"note": "Somebody who has a goal already: the first screen, not the first start (hello.json)."},
+  {"first": "localStorage.setItem('bream-app-keep', JSON.stringify({ v: 1, goals: [{ from: '2026-01-01', steps: 6000 }] }))"},
+  {"note": "The page ends loading out here too: what frames it (a site that shows it) waits for that. page.mjs itself waits for readyState complete."},
+  {"eval": "document.body.className", "expect": "desk"},
+  {"eval": "document.querySelectorAll('body > iframe').length", "expect": 1},
+  {"sees": ["Accueil", "Tu marches, ton île grandit."]},
+  {"picture": "1-app-on-a-computer"},
+  {"tap": "=Entrer sur ton île"},
+  {"wait": 5000},
+  {"picture": "2-island-on-a-computer"}
+]
