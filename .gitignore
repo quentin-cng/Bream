@@ -9,3 +9,7 @@ yarn-error.log*
 
 .env
 .env.*
+
+# What the tools write: builds, films, pictures
+tools/studio/out/
+.claude/worktrees/
