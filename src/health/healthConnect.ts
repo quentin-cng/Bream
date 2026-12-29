@@ -17,9 +17,10 @@ export type Beside = {
   healthHistory(): Promise<'none' | 'yes' | 'no'>;
   asked(what: 'history' | 'weight'): boolean;
   noteAsked(what: 'history' | 'weight'): void;
+  app?(): string; // what Health Connect calls the writer of Bream's own records
 };
 const ALONE: Beside = { healthHistory: async () => 'none', asked: () => false, noteAsked: () => {} };
-const APP = 'com.bream.app'; // what Health Connect calls the writer of Bream's own records
+const APP = 'com.bream.app'; // unless it is « Bream essai » (android/app/build.gradle)
 
 type App = {
   currentState: string | null;
@@ -237,7 +238,7 @@ export function healthConnect(library: Library, app: App, beside: Beside = ALONE
       try {
         if (!await weighs()) return false;
         const own = (await weighings(new Date(at), new Date(at + 1)))
-          .filter(({ time, metadata }) => Date.parse(time) === at && metadata?.dataOrigin === APP);
+          .filter(({ time, metadata }) => Date.parse(time) === at && metadata?.dataOrigin === (beside.app?.() ?? APP));
         if (!own.length) return false;
         await library.deleteRecordsByUuids('Weight', own.map(({ metadata }) => metadata!.id!), []);
         return true;

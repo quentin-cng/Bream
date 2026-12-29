@@ -26,6 +26,8 @@ Puis une commande, selon l’endroit :
 | Android | `npm run android` | Android Studio (SDK et JDK 17) ; un émulateur déjà créé, que la commande lance, ou un téléphone en débogage USB |
 | Navigateur | `npm run web` | rien de plus ; ouvre l’adresse affichée |
 
+**Une deuxième app Android pour essayer.** Dans `android`, `NODE_ENV=production ./gradlew :app:assembleRelease -Ptryout` construit « Bream essai » : elle s’installe à côté de Bream et a sa propre île.
+
 La première construction iPhone ou Android est longue. Plusieurs simulateurs ou émulateurs ? Avec `-- --device` derrière la commande, tu choisis dans une liste. Au premier démarrage, tu choisis un dessin, puis l’app demande à lire tes pas : autorise tout (sur iPhone, « Autoriser » ne s’allume qu’après tes choix).
 
 **Peindre sans marcher.** Il faut un dessin à peindre sur l’île : celui du premier démarrage, ou un autre que tu y glisses. Tant qu’aucun pas n’est compté, l’app propose « Essayer avec le doigt » ; sinon, c’est « Marcher au doigt », vers le bas de Profil, sous « Pour essayer ». Garde ensuite le doigt sur « Marcher », le bouton aux bottes de l’île (le grand bouton vert de l’accueil, lui, enregistre une vraie marche). Dans le navigateur il n’y a pas de vraie Santé : « Relier Apple Santé » y donne des journées d’exemple.
