@@ -257,7 +257,7 @@
   {"sees":["Accueil"]},
   {"wait":1200},
   {"tap":"=Profil"},
-  {"sees":["Ton prénom","Ma marche","Relier"]},
+  {"sees":["Ton prénom","Ma marche"]}, {"eval": "[...document.querySelectorAll('*')].findLast((e) => e.textContent === 'Relier').scrollIntoView({block: 'center'}); 1"}, {"wait": 400}, {"sees":"Relier"},
   {"wait":900},
   {"picture":"11-first-day"},
   {"eval":"[...document.querySelectorAll('[aria-label]')].map((e) => e.getAttribute('aria-label')).filter((l) => /^\\d.*(jours? de série|.*pas depuis .*|marches?)$/.test(l))","expect":[]},

@@ -1,0 +1,12 @@
+The sounds of Bream. All of them come from freesound.org and are under Creative Commons 0 1.0 (public domain):
+https://creativecommons.org/publicdomain/zero/1.0/
+Taken on 2026-12-29 from the site's listening copies (MP3, 128 kbit/s); cut, levelled, made mono, and the long ones closed to a loop.
+
+paint.mp3  normal paint strokes_1-2.aif, acrober            https://freesound.org/people/acrober/sounds/86113/
+done.mp3   Success Vibraphone Triad, Qvantor                https://freesound.org/people/Qvantor/sounds/878602/
+laid.mp3   object falling on grass, F3ather                 https://freesound.org/people/F3ather/sounds/711443/
+folk.mp3   UI Bubble Pop, Qvantor                           https://freesound.org/people/Qvantor/sounds/878245/
+find.mp3   Item Get, Qvantor                                https://freesound.org/people/Qvantor/sounds/878616/
+step.mp3   Hiking Boot Footsteps on Grass, Fission9         https://freesound.org/people/Fission9/sounds/521587/
+day.mp3    Loopable Early Morning English Countryside Ambience, Psykophobia   https://freesound.org/people/Psykophobia/sounds/641561/
+night.mp3  crickets.wav, Sclolex                            https://freesound.org/people/Sclolex/sounds/210540/

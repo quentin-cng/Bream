@@ -3,7 +3,7 @@ import { StyleSheet } from 'react-native';
 
 import { history } from '../health/history';
 import { openHealth } from '../health/open';
-import { keep } from '../keep';
+import { keep, useKeep } from '../keep';
 import { hearRead } from '../places/friends/read';
 import { brought } from '../rules/brought';
 import type { Room } from '../shell/room';
@@ -51,6 +51,10 @@ export function IslandPlace({ scene, room, onStands }: { scene: Scene; room: Roo
     return () => clearTimeout(later);
   }, [scene, room, strolls]);
 
+  const { sounds } = useKeep();
+  const tellSounds = useEffectEvent(() => speak({ type: 'sounds', on: sounds.on, air: sounds.air, steps: sounds.steps }));
+  useEffect(() => { tellSounds(); }, [sounds]);
+
   // The page asks by itself four times a minute. During a walk its drawing is painted before one's eyes.
   const walking = on && scene !== 'covered';
   const tellSteps = useEffectEvent(async () => {
@@ -73,7 +77,7 @@ export function IslandPlace({ scene, room, onStands }: { scene: Scene; room: Roo
     if (message.type === 'back') { shell.leave(); return; }
     if (message.type === 'openHealth') { openHealth(); return; } // on Android the view does it itself
     // The first thing a page asks, one that was loaded anew too: it does not know yet what is to be seen of it.
-    if (message.type === 'health') { onStands(false); place(); }
+    if (message.type === 'health') { onStands(false); tellSounds(); place(); }
     const answer = await answerIsland(message as never, source, history.learn);
     if (answer) view.current?.tell(answer);
     if (message.type === 'connect') void history.anew();

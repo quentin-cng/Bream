@@ -55,8 +55,14 @@
   {"eval":"touchOne('gustave')","expect":"gustave"},
   {"wait":1300},
   {"picture":"m5-narrow"},
-  {"note":"One touch in two they only hop, never twice in a row; the camera stays where it is."},
+  {"note":"One touch in two they only hop, never twice in a row; the camera comes close all the same, and goes back by itself."},
   {"until":"meeting === null && !glide"},
-  {"eval":"Math.random = () => 0.9; window.touched = () => { const { x, y } = on('gustave'); for (const type of ['pointerdown', 'pointerup']) canvas.dispatchEvent(new PointerEvent(type, { pointerId: 1, isPrimary: true, clientX: x, clientY: y, bubbles: true })); const said = Boolean(meeting && !meeting.left); if (said) meeting = null; return said; }; JSON.stringify([touched(), glide === null, touched(), touched(), touched()])","expect":"[false,true,true,false,true]"},
+  {"eval":"Math.random = () => 0.9; window.wide = cam.z; touchOne('gustave')","expect":"gustave"},
+  {"wait":1000},
+  {"picture":"m6-silent"},
+  {"eval":"JSON.stringify([cam.z > wide * 1.25, meeting.says])","expect":"[true,\"\"]"},
+  {"until":"meeting === null && !glide"},
+  {"eval":"Math.abs(cam.z - wide) < 0.01","expect":true},
+  {"eval":"window.touched = () => { const { x, y } = on('gustave'); for (const type of ['pointerdown', 'pointerup']) canvas.dispatchEvent(new PointerEvent(type, { pointerId: 1, isPrimary: true, clientX: x, clientY: y, bubbles: true })); const said = Boolean(meeting?.says); meeting = null; return said; }; JSON.stringify([touched(), touched(), touched(), touched()])","expect":"[true,false,true,false]"},
   {"eval":"S.hints.meet = 0; touched()","expect":true}
 ]

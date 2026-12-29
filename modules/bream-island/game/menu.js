@@ -231,9 +231,11 @@ const Menu = (() => {
   window.fromApp = (message) => {
     if (message.type === 'health') hearHealth(message.status);
     if (message.type === 'steps') hearSteps(message);
-    if (message.type === 'asleep') { stopReplay(); letGo(); save(); sendPictures(); }
-    if (message.type === 'awake') { lookOut(); read(); wake(); }
+    if (message.type === 'asleep') { Sound.sleep(true); stopReplay(); letGo(); save(); sendPictures(); }
+    if (message.type === 'awake') { Sound.sleep(false); lookOut(); read(); wake(); }
     if (message.type === 'leave') leave();
+    if (message.type === 'sounds') Sound.set(message);
+    if (message.type === 'sound') Sound.play(message.name);
     if (message.type === 'show') { showAlone(message); read(); }
     if (message.type === 'enter') { figures = message.numbers !== false; enter(); read(); }
     if (message.type === 'link') { if (status === null) toLink = true; else connect(); }

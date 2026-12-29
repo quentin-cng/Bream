@@ -151,6 +151,19 @@ export function Profile({ open }: { open: boolean }) {
         </Row>
       </Rows>
 
+      <Heading>{w.sounds}</Heading>
+      <Rows>
+        <Row first icon="paint-brush" colour={C.gold.sign} name={w.small} about={w.smallWhy}>
+          <Switch label={w.small} on={save.sounds.on} onChange={(on) => keep.set({ sounds: { ...save.sounds, on } })} />
+        </Row>
+        <Row icon="sun" colour={C.leaf} name={w.air} about={w.airWhy}>
+          <Switch label={w.air} on={save.sounds.air} onChange={(air) => keep.set({ sounds: { ...save.sounds, air } })} />
+        </Row>
+        <Row icon="footprints" colour={C.green} name={w.boots} about={w.bootsWhy}>
+          <Switch label={w.boots} on={save.sounds.steps} onChange={(steps) => keep.set({ sounds: { ...save.sounds, steps } })} />
+        </Row>
+      </Rows>
+
       <Heading>{w.settings}</Heading>
       <Rows>
         <Row

@@ -20,7 +20,7 @@ const { createKeep } = require('../src/keep/store.ts');
 const sample = fs.readFileSync(path.join(__dirname, 'keep/v1.json'), 'utf8');
 const today = '2027-02-01';
 // What came after version 1 was first kept: such a file gets these.
-const later = { shots: [], opened: null, finds: [], postcard: { steps: true }, cards: [],
+const later = { sounds: { on: true, air: true, steps: false }, shots: [], opened: null, finds: [], postcard: { steps: true }, cards: [],
   why: [], body: { born: null, cm: null }, weight: { on: false, aim: null, hidden: false }, weighings: [], plan: null };
 
 // Files as the store sees them, with a count of what was written.

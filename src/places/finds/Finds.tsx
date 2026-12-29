@@ -1,5 +1,7 @@
+import { useEffect } from 'react';
 import { ScrollView, StyleSheet, View } from 'react-native';
 
+import { speak } from '../../game/speak';
 import { useHistory } from '../../health/history';
 import { useKeep } from '../../keep';
 import { Heading, Press, Quiet } from '../../look/Press';
@@ -79,6 +81,7 @@ export function FindSheet({ id }: { id: string }) {
   const { finds } = useKeep();
   const { days } = useHistory();
   const day = finds.find((find) => find.id === id)?.day;
+  useEffect(() => speak({ type: 'sound', name: 'find' }), [id]);
   return (
     <View style={styles.sheet}>
       <View style={styles.large}><FindPicture id={id} size={140} /></View>

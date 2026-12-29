@@ -773,7 +773,7 @@ function celebrate(piece, newcomers, t) {
   stamps.push({ piece, at: t, fresh: newcomers });
   const at = worldOf(piece);
   puffs.push({ x: at.x, y: at.y, at: t + 190 }); // when the stamp comes down
-  setTimeout(() => Phone.feel('success'), 190);
+  setTimeout(() => { Phone.feel('success'); if (!Phone.away) Sound.play('done'); }, 190);
   if (!quiet.matches) frameIsland(framed, false, PARTY.near);
 }
 
@@ -872,7 +872,7 @@ function walkOn(t, dt) {
     const before = stride - 0;
     stride = (stride + dt / 1.1) % 1;
     // A foot comes down at each half of the stride: the cloud wells up round it.
-    if (walk > 0.5 && Math.floor(stride * 2) !== Math.floor(before * 2)) landed[stride < 0.5 ? 0 : 1] = t;
+    if (walk > 0.5 && Math.floor(stride * 2) !== Math.floor(before * 2)) { landed[stride < 0.5 ? 0 : 1] = t; if (strolls()) Sound.play('step'); }
     drift.clouds += 22 * walk * dt;
     drift.bank += 2 * strideLength() * (dt / 1.1) * walk;
   }
@@ -1192,12 +1192,12 @@ function feetOf(piece, name) {
 
 // ---------------------------------------------------------------- someone, close by
 
-// Whoever is touched says something: the camera comes close and goes back when it has been read, or at a touch elsewhere.
-let meeting = null; // { piece, name, says, at, ms: how long, left: the camera goes back and the paper fades }
+// The camera comes close to whoever is touched, who says something one time in two: it goes back when that has been read, or at a touch elsewhere.
+let meeting = null; // { piece, name, says: '' for nothing, at, ms: how long, left: the camera goes back and the paper fades }
 const spoken = {}; // how many things each has said since the page was opened
 const silent = new Set(); // who only hopped at the last touch
 
-// One touch in two, or nobody would dare to touch them: else they only hop. Never twice in a row, always the first time of all, and
+// One touch in two, or nobody would dare to touch them: else they only hop, close by. Never twice in a row, always the first time of all, and
 // always while the camera is with them.
 function talks(name) {
   const says = !S.hints.meet || silent.has(name) || (meeting && !meeting.left && meeting.name === name) || Math.random() < 0.5;
@@ -1207,14 +1207,14 @@ function talks(name) {
 
 function meet(piece, name = piece.who?.[0]) {
   const { day, evening } = window.TALK[name] || {};
-  if (!day || !finished(piece) || climbing(piece) || !feetOf(piece, name) || !talks(name)) { leaveFolk(); return; }
+  if (!day || !finished(piece) || climbing(piece) || !feetOf(piece, name)) { leaveFolk(); return; }
   const list = dusk > 0.5 ? [evening, ...day] : day;
   const first = dusk > 0.5 ? 0 : Number(Clock.day().slice(-2)); // not the same one every morning
-  const says = list[(first + (spoken[name] = (spoken[name] ?? -1) + 1)) % list.length];
+  const says = talks(name) ? list[(first + (spoken[name] = (spoken[name] ?? -1) + 1)) % list.length] : '';
   const near = meeting && !meeting.left && meeting.name === name;
-  meeting = { piece, name, says, at: now(), ms: 3000 + 45 * says.length, near };
+  meeting = { piece, name, says, at: now(), ms: (says ? 3000 : 2600) + 45 * says.length, near };
   hush();
-  if (!S.hints.meet) { S.hints.meet = 1; save(); }
+  if (says && !S.hints.meet) { S.hints.meet = 1; save(); }
   if (!near && !(stand > 0)) frameIsland(framed, false, 700);
   wake();
 }
@@ -1956,7 +1956,7 @@ function place(piece, cell, from, t) {
   landing = { piece, from, at: t };
   const at = worldOf(cell);
   puffs.push({ x: at.x, y: at.y, at: t + 130 });
-  setTimeout(() => Phone.feel('medium'), 130);
+  setTimeout(() => { Phone.feel('medium'); Sound.play('laid'); }, 130);
 }
 
 // The finger lets go; it was `speed` fast.
@@ -2169,7 +2169,7 @@ function up(e) {
   if (e.type !== 'pointercancel') {
     if (drag) drop(speedOf(touch));
     else if (touch.mode === 'card') tapCard(touch.card);
-    else if (touch.mode === 'hold') { touch.piece._poke = now(); if (!touch.hurries) meet(touch.piece, touch.who); }
+    else if (touch.mode === 'hold') { touch.piece._poke = now(); if (touch.who) Sound.play('folk'); if (!touch.hurries) meet(touch.piece, touch.who); }
   }
   letGo();
 }
@@ -2195,6 +2195,9 @@ let last = 0;
 let drawn = 0;
 let busyLast = true;
 
+// The game alone has its paint and its air to be heard; at the edge of a screen of the app it paints in silence.
+const sounds = () => { const here = !alone && !Phone.away && arrived; Sound.scene({ paint: here && !party && (Boolean(pour) || walking) && drawings().length > 0, air: here ? (isEvening() ? 'night' : 'day') : null }); };
+
 function wake() {
   calm = false;
   if (ground && !Phone.away) asked ||= requestAnimationFrame(frame);
@@ -2213,6 +2216,7 @@ function leave() {
   Menu.close();
   save();
   Phone.away = true;
+  sounds();
   cancelAnimationFrame(asked);
   asked = 0;
   tellIsland();
@@ -2279,6 +2283,7 @@ function update(t, dt) {
   if (meeting && t - meeting.at > meeting.ms) meeting = null;
   stamps = stamps.filter((s) => t - s.at < WELCOME[1]);
   walkOn(t, dt);
+  sounds();
   moveReplay(t);
   const all = alone ? 0 : 1;
   if (whole !== all) {

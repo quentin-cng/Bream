@@ -18,6 +18,7 @@ export type Save = {
   goals: Goal[]; // newest last
   rest: number; // rest days a week
   gentle: boolean;
+  sounds: { on: boolean; air: boolean; steps: boolean }; // the small ones, the air around the island, its boots on a walk
   reminder: { on: boolean; hour: number; minute: number };
   island: IslandState | null; // the last known state of the island
   shots: Shot[]; // of the island: one by day and one in the evening at most, the newest first
@@ -96,6 +97,7 @@ function repair(raw: Loose, today: string): Save {
   const postcard = object(raw.postcard) ? raw.postcard : {};
   const body = object(raw.body) ? raw.body : {};
   const weight = object(raw.weight) ? raw.weight : {};
+  const sounds = object(raw.sounds) ? raw.sounds : {};
   const first = day(raw.first) ?? today;
   const goals = list(raw.goals, goal);
   return {
@@ -106,6 +108,7 @@ function repair(raw: Loose, today: string): Save {
     goals,
     rest: whole(raw.rest, 0, 5, 2),
     gentle: truth(raw.gentle),
+    sounds: { ...sounds, on: truth(sounds.on, true), air: truth(sounds.air, true), steps: truth(sounds.steps) },
     reminder: { ...reminder, on: truth(reminder.on), hour: whole(reminder.hour, 0, 23, 18), minute: whole(reminder.minute, 0, 59, 0) },
     island: islandState(raw.island),
     shots: list(raw.shots, shot),

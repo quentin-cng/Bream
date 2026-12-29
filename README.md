@@ -8,7 +8,7 @@ Version 0.2, décembre 2026 : l’île et l’app réunies. Le premier prototype
 |---|---|---|
 | ![L’accueil : l’île, les pas du jour et le bouton pour partir en balade](docs/pictures/accueil.webp) | ![Une marche en cours : le moulin se peint avec les pas](docs/pictures/marche.webp) | ![L’île en plein écran, un moulin à moitié peint et les dessins à poser](docs/pictures/ile.webp) |
 
-Ce qu’il y a : un premier démarrage où tes pas du jour peignent un premier dessin, l’accueil (objectif, série, semaine), « Partir en balade » (une marche enregistrée qui peint devant toi, avec ou sans le chemin, pendant que l’île marche sur ses jambes), des habitants à qui parler, une trouvaille pour chaque défi de la semaine réussi, un plan de huit semaines, Progrès (jour, semaine, mois, année, records, succès), le poids pour qui veut le suivre, Amis (montrer son île en image, visiter celle d’un ami), des rappels, le Profil et le jeu de l’île. Sur iPhone, un widget montre les pas du jour et l’île, et une marche se suit sur l’écran verrouillé. Les pas viennent d’Apple Santé sur iPhone, de Santé Connect sur Android. Dans le navigateur, les journées sont inventées et marquées « Exemple ». Il n’y a ni compte, ni serveur, ni achat : tout reste sur le téléphone.
+Ce qu’il y a : un premier démarrage où tes pas du jour peignent un premier dessin, l’accueil (objectif, série, semaine), « Partir en balade » (une marche enregistrée qui peint devant toi, avec ou sans le chemin, pendant que l’île marche sur ses jambes), des habitants à qui parler, une trouvaille pour chaque défi de la semaine réussi, des sons que l’on coupe dans le Profil, un plan de huit semaines, Progrès (jour, semaine, mois, année, records, succès), le poids pour qui veut le suivre, Amis (montrer son île en image, visiter celle d’un ami), des rappels, le Profil et le jeu de l’île. Sur iPhone, un widget montre les pas du jour et l’île, et une marche se suit sur l’écran verrouillé. Les pas viennent d’Apple Santé sur iPhone, de Santé Connect sur Android. Dans le navigateur, les journées sont inventées et marquées « Exemple ». Il n’y a ni compte, ni serveur, ni achat : tout reste sur le téléphone.
 
 ## Démarrer
 
@@ -80,6 +80,7 @@ npm run test:app       # tous les écrans dans le navigateur (après « npm run 
 | Caprasimo (l’île) | SIL Open Font License 1.1, `modules/bream-island/game/fonts/OFL.txt` |
 | Phosphor Icons (les signes) | MIT, texte dans `src/look/icons.ts` |
 | jsQR 1.4.0 (lire une carte) | Apache 2.0, texte dans `modules/bream-island/game/jsqr.js` |
+| les sons de l’île (freesound.org) | CC0 1.0, liste dans `modules/bream-island/game/sounds/SOURCES.txt` |
 | Expo, React, React Native, React Native Web, react-native-svg, react-native-safe-area-context, react-native-health-connect | MIT |
 | TypeScript | Apache 2.0 |
 

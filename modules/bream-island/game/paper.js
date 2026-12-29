@@ -387,7 +387,7 @@ function linesOf(text, size, most) {
 }
 
 function drawMeeting(t) {
-  if (!meeting) return;
+  if (!meeting?.says) return;
   const { piece, name, says, at, ms, near } = meeting;
   const wait = near || quiet.matches ? 0 : 260; // the camera is on its way first
   const alpha = clamp((t - at - wait) / 180) * clamp((ms - (t - at)) / 200);

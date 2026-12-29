@@ -34,6 +34,7 @@ public final class BreamIslandView: ExpoView {
     let configuration = WKWebViewConfiguration()
     configuration.setURLSchemeHandler(files, forURLScheme: IslandFiles.scheme)
     configuration.dataDetectorTypes = []
+    configuration.mediaTypesRequiringUserActionForPlayback = [] // the island is entered by a touch of the app, not of the page
     configuration.preferences.isTextInteractionEnabled = false // no magnifier, no selection under a finger that holds
     web = IslandWeb(frame: .zero, configuration: configuration)
     super.init(appContext: appContext)
@@ -166,7 +167,7 @@ private final class IslandFiles: NSObject, WKURLSchemeHandler {
   static let scheme = "bream-island"
   static let start = URL(string: "\(scheme)://game/index.html")!
   private let folder = Bundle.main.bundleURL.appendingPathComponent("game", isDirectory: true).standardizedFileURL
-  private let kinds = ["html": "text/html", "js": "text/javascript", "webp": "image/webp", "txt": "text/plain", "ttf": "font/ttf"]
+  private let kinds = ["html": "text/html", "js": "text/javascript", "webp": "image/webp", "txt": "text/plain", "ttf": "font/ttf", "mp3": "audio/mpeg"]
 
   func webView(_ webView: WKWebView, start task: WKURLSchemeTask) {
     guard let url = task.request.url else { return task.didFailWithError(URLError(.badURL)) }

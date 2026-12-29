@@ -121,6 +121,7 @@ class BreamIslandView(context: Context, appContext: AppContext) : ExpoView(conte
       allowFileAccess = false
       allowContentAccess = false
       blockNetworkLoads = true
+      mediaPlaybackRequiresUserGesture = false // the island is entered by a touch of the app, not of the page
       textZoom = 100 // the page takes the phone's text size in its own measure: see fit()
       setSupportZoom(false)
     }

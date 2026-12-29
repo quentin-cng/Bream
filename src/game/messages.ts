@@ -24,6 +24,8 @@ export type ToIsland =
   | { type: 'show'; top: number; bottom: number; near?: boolean; walks?: boolean; low?: number; again?: { order: number; paint: number } }
   | { type: 'leave' } // it cannot be seen: it stands still
   | { type: 'link' }
+  | { type: 'sounds'; on: boolean; air: boolean; steps: boolean } // what one wants to hear of it: modules/bream-island/game/sound.js
+  | { type: 'sound'; name: 'find' } // one of the app itself, which has no player of its own
   | { type: 'lay'; id: string } // the first drawing, chosen in the first start
   | { type: 'try'; what: 'finger' | 'evening' | 'big'; on: boolean }
   | { type: 'renew' }
