@@ -12,9 +12,6 @@ export function dark(at: Date): boolean {
   return fromNoon < -half - 0.2 || fromNoon > half + 0.1;
 }
 
-/** Whether evening falls on that island: not before a drawing of one's own has been painted. A larger house counts from the start. */
-export const eveningOn = (pieces: IslandState['pieces'], at: Date, table: { id: string; steps: number; on?: string }[]): boolean =>
-  dark(at) && pieces.some((piece) => {
-    const kind = table.find(({ id }) => id === piece.id);
-    return kind !== undefined && piece.order >= 3 && (piece.paint > kind.steps - 0.5 || kind.on !== undefined);
-  });
+/** Whether evening falls on that island: not before a drawing of one's own has been placed, painted or not. */
+export const eveningOn = (pieces: IslandState['pieces'], at: Date, table: { id: string }[]): boolean =>
+  dark(at) && pieces.some((piece) => piece.order >= 3 && table.some(({ id }) => id === piece.id));

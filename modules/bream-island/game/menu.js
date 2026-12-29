@@ -3,7 +3,7 @@
 'use strict';
 
 const Menu = (() => {
-  const [phone, dots, menu, ask, health, renew, keep, erase] = ['phone', 'dots', 'menu', 'ask', 'health', 'renew', 'keep', 'erase'].map((id) => document.getElementById(id));
+  const [phone, dots, light, menu, ask, health, renew, keep, erase] = ['phone', 'dots', 'light', 'menu', 'ask', 'health', 'renew', 'keep', 'erase'].map((id) => document.getElementById(id));
 
   // ------------------------------------------------------------------ the menu
   let open = false;
@@ -37,6 +37,21 @@ const Menu = (() => {
     for (const name of ['aria-controls', 'aria-expanded']) dots.removeAttribute(name);
     dots.innerHTML = CROSS;
   }
+
+  // The button with the moon by day and the sun in the evening: what a touch brings. It goes before the clock until night or day comes outside.
+  const MOON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.6 14.6A8.4 8.4 0 0 1 9.4 4.4a8.4 8.4 0 1 0 10.2 10.2Z"/></svg>';
+  const SUN = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.6"/><path d="M12 2.2v1.9M12 19.9v1.9M2.2 12h1.9M19.9 12h1.9M5.1 5.1l1.3 1.3M17.6 17.6l1.3 1.3M5.1 18.9l1.3-1.3M17.6 6.4l1.3-1.3"/></svg>';
+  function lit(evening) {
+    light.innerHTML = evening ? SUN : MOON;
+    light.setAttribute('aria-label', evening ? 'Passer au jour' : 'Passer à la nuit');
+  }
+  lit(false);
+  light.addEventListener('click', () => {
+    Phone.feel('selection');
+    lookOut(); // else the next look takes this for a new day, and forgets it
+    chosen = !isEvening();
+    wake();
+  });
 
   function show(on) {
     if (on) { write(); sure(false); hush(); }
@@ -223,6 +238,7 @@ const Menu = (() => {
     if (message.type === 'enter') { figures = message.numbers !== false; enter(); read(); }
     if (message.type === 'link') { if (status === null) toLink = true; else connect(); }
     if (message.type === 'try') tryOut(message.what, message.on);
+    if (message.type === 'lay') layFirst(message.id);
     if (message.type === 'renew') startOver();
     if (message.type === 'visit') visit(message.island, message.title);
     if (message.type === 'home') goBack();
@@ -237,7 +253,7 @@ const Menu = (() => {
   }
 
   return {
-    begins, tend, write,
+    begins, tend, write, lit,
     get open() { return open; },
     close: () => { if (open) show(false); },
     besides: (on) => phone.classList.toggle('alone', on), // the island is alone behind a screen of the app: no button of the page is there

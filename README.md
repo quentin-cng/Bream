@@ -4,11 +4,11 @@ Version 0.2, décembre 2026 : l’île et l’app réunies. Le premier prototype
 
 **Tu marches, ton île grandit.** Bream est une app de marche, en français, pour des adultes qui veulent bouger plus. Au milieu de la barre, un bouton ouvre une petite île qui flotte : tu y poses des dessins à l’encre, tes vrais pas les peignent à l’aquarelle, et quelqu’un vient y habiter.
 
-| Accueil | Marcher | L’île |
+| Accueil | En balade | L’île |
 |---|---|---|
-| ![L’accueil : l’île, les pas du jour et le bouton Marcher](docs/pictures/accueil.webp) | ![Une marche en cours : le moulin se peint avec les pas](docs/pictures/marche.webp) | ![L’île en plein écran, un moulin à moitié peint et les dessins à poser](docs/pictures/ile.webp) |
+| ![L’accueil : l’île, les pas du jour et le bouton pour partir en balade](docs/pictures/accueil.webp) | ![Une marche en cours : le moulin se peint avec les pas](docs/pictures/marche.webp) | ![L’île en plein écran, un moulin à moitié peint et les dessins à poser](docs/pictures/ile.webp) |
 
-Ce qu’il y a : l’accueil (objectif, série, semaine), « Marcher » (une marche enregistrée qui peint devant toi, avec ou sans le chemin), un plan de huit semaines, Progrès (jour, semaine, mois, année, records, succès), le poids pour qui veut le suivre, Amis (montrer son île en image, visiter celle d’un ami), des rappels, le Profil et le jeu de l’île. Sur iPhone, un widget montre les pas du jour et l’île, et une marche se suit sur l’écran verrouillé. Les pas viennent d’Apple Santé sur iPhone, de Santé Connect sur Android. Dans le navigateur, les journées sont inventées et marquées « Exemple ». Il n’y a ni compte, ni serveur, ni achat : tout reste sur le téléphone.
+Ce qu’il y a : un premier démarrage où tes pas du jour peignent un premier dessin, l’accueil (objectif, série, semaine), « Partir en balade » (une marche enregistrée qui peint devant toi, avec ou sans le chemin), un plan de huit semaines, Progrès (jour, semaine, mois, année, records, succès), le poids pour qui veut le suivre, Amis (montrer son île en image, visiter celle d’un ami), des rappels, le Profil et le jeu de l’île. Sur iPhone, un widget montre les pas du jour et l’île, et une marche se suit sur l’écran verrouillé. Les pas viennent d’Apple Santé sur iPhone, de Santé Connect sur Android. Dans le navigateur, les journées sont inventées et marquées « Exemple ». Il n’y a ni compte, ni serveur, ni achat : tout reste sur le téléphone.
 
 ## Démarrer
 
@@ -26,9 +26,9 @@ Puis une commande, selon l’endroit :
 | Android | `npm run android` | Android Studio (SDK et JDK 17) ; un émulateur déjà créé, que la commande lance, ou un téléphone en débogage USB |
 | Navigateur | `npm run web` | rien de plus ; ouvre l’adresse affichée |
 
-La première construction iPhone ou Android est longue. Plusieurs simulateurs ou émulateurs ? Avec `-- --device` derrière la commande, tu choisis dans une liste. Au premier démarrage, l’app demande à lire tes pas : autorise tout (sur iPhone, « Autoriser » ne s’allume qu’après tes choix).
+La première construction iPhone ou Android est longue. Plusieurs simulateurs ou émulateurs ? Avec `-- --device` derrière la commande, tu choisis dans une liste. Au premier démarrage, tu choisis un dessin, puis l’app demande à lire tes pas : autorise tout (sur iPhone, « Autoriser » ne s’allume qu’après tes choix).
 
-**Peindre sans marcher.** Glisse d’abord un dessin sur l’île. Tant qu’aucun pas n’est compté, l’app propose « Essayer avec le doigt » ; sinon, c’est « Marcher au doigt », vers le bas de Profil, sous « Pour essayer ». Garde ensuite le doigt sur « Marcher », le bouton aux bottes de l’île (le grand bouton vert de l’accueil, lui, enregistre une vraie marche). Dans le navigateur il n’y a pas de vraie Santé : « Relier Apple Santé » y donne des journées d’exemple.
+**Peindre sans marcher.** Il faut un dessin à peindre sur l’île : celui du premier démarrage, ou un autre que tu y glisses. Tant qu’aucun pas n’est compté, l’app propose « Essayer avec le doigt » ; sinon, c’est « Marcher au doigt », vers le bas de Profil, sous « Pour essayer ». Garde ensuite le doigt sur « Marcher », le bouton aux bottes de l’île (le grand bouton vert de l’accueil, lui, enregistre une vraie marche). Dans le navigateur il n’y a pas de vraie Santé : « Relier Apple Santé » y donne des journées d’exemple.
 
 **Ce qui surprend, sans gravité :**
 

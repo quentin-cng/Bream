@@ -4,7 +4,7 @@
   {"first":"@friends.js"},
   {"note":"Nobody has sent anything yet."},
   {"tap":"=Amis"},
-  {"sees":["Montrer mon île","Îles d’amis","Ouvrir l’image d’un ami"]},
+  {"sees":["Montrer mon île","Visiter l’île d’un ami","t’envoie l’image","Ouvrir l’image d’un ami"]},
   {"until":"pictured()"},
   {"wait":1200},
   {"picture":"01-empty"},

@@ -49,14 +49,13 @@ export const wordsProfile = (health: string) => ({
   tryout: 'Pour essayer, sur cette version seulement',
   finger: 'Marcher au doigt',
   fingerWhy: 'Un bouton sur l’île donne des pas',
-  evening: 'Le soir sur l’île',
   big: 'Une grande île déjà peinte',
   again: 'Revoir le début',
   pages: {
     help: [
       ['footprints', 'Tes pas', 'Bream lit les pas que ton téléphone et ta montre ont comptés. Chaque pas compte une seule fois.'],
       ['house', 'Ton île', `Pose un dessin sur l’île et marche. Le nombre sous un dessin, ce sont les pas qu’il lui faut. Tes pas le peignent, un par un. Ceux qui restent vont en réserve pour le suivant${_}: rien ne se perd.`],
-      ['person-simple-walk', 'Marcher', 'Lance une marche pour voir ton dessin se peindre en direct. Sans elle, tous les pas de ta journée comptent aussi.'],
+      ['person-simple-walk', 'Partir en balade', 'Lance une marche pour voir ton dessin se peindre en direct. Sans elle, tous les pas de ta journée comptent aussi.'],
       ['target', 'Ton objectif', 'Bream le propose d’après ta marche. Tu le changes quand tu veux.'],
       ['fire', 'Ta série', 'Les jours où tu atteins ton objectif. Tes jours de repos ne la coupent pas.'],
       ['sneaker-move', 'Marche rapide', `Un bon pas, où tu peux encore parler${_}: 100${_}pas par minute ou plus. Les minutes ${ANDROID ? 'que ' : 'qu’'}${health} compte comme de l’exercice en sont aussi. L’OMS en conseille au moins 150 par semaine.`],

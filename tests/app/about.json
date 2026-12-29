@@ -3,7 +3,7 @@
   {"first": "@clock.js"},
   {"first": "@windmill.js"},
   {"first": "{ const start = new Date(); start.setHours(0, 5, 0, 0); localStorage.setItem('bream-walks', JSON.stringify({ v: 1, draws: false, aim: null, late: null, walks: [{ id: '1', start: +start, end: +start + 1500000, seconds: 1500, metres: 1750, steps: 2500, kcal: 70, route: [], about: true }] })); }"},
-  {"sees": ["Marcher"]}, {"tap": "=Progrès"}, {"wait": 900},
+  {"sees": ["Partir en balade"]}, {"tap": "=Progrès"}, {"wait": 900},
   {"eval": "const row = [...document.querySelectorAll('[aria-label]')].find((one) => one.getAttribute('aria-label').replace(/\\s/g, ' ').includes('2 500 pas · environ 1,7 km')); row.id = 'row'; row.scrollIntoView({ block: 'center' }); 'found'", "expect": "found"},
   {"wait": 500}, {"sees": ["2 500 pas · environ 1,7 km"]}, {"picture": "01-list"},
   {"tap": "#row"}, {"wait": 900},

@@ -31,14 +31,13 @@ test('it is dark in the app exactly when it is on the island: every quarter of a
   assert.ok(nights / moments > 0.4 && nights / moments < 0.6);
 });
 
-test('evening falls on an island where a drawing of one\'s own has been painted', () => {
+test('evening falls on an island where a drawing of one\'s own has been placed', () => {
   const [noon, night] = [new Date(2026, 11, 26, 12), new Date(2026, 11, 26, 22)];
   const begins = ['grove', 'garden', 'pond'].map((id, order) => ({ id, x: 0, y: order, paint: 99999, order }));
   const on = (piece, at = night) => eveningOn([...begins, ...(piece ? [{ x: 1, y: 1, order: 3, ...piece }] : [])], at, PIECES);
   assert.equal(on(null), false);
-  assert.equal(on({ id: 'house', paint: 10 }), false);
+  assert.equal(on({ id: 'house', paint: 0 }), true, 'it need not be painted');
   assert.equal(on({ id: 'house', paint: PIECES.find(({ id }) => id === 'house').steps }), true);
-  assert.equal(on({ id: 'maison-2', paint: 10 }), true, 'the house it grew from was painted');
   assert.equal(on({ id: 'maison-2', paint: 10 }, noon), false);
   assert.equal(on({ id: 'gone', paint: 99999 }), false, 'a piece this version does not know');
 });

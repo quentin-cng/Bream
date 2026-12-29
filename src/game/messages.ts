@@ -23,6 +23,7 @@ export type ToIsland =
   | { type: 'show'; top: number; bottom: number; near?: boolean; low?: number; again?: { order: number; paint: number } }
   | { type: 'leave' } // it cannot be seen: it stands still
   | { type: 'link' }
+  | { type: 'lay'; id: string } // the first drawing, chosen in the first start
   | { type: 'try'; what: 'finger' | 'evening' | 'big'; on: boolean }
   | { type: 'renew' }
   | { type: 'visit'; island: IslandCard; title?: string } // title: on a paper at the top

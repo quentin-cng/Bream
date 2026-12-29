@@ -64,6 +64,14 @@
   #dots i { position: absolute; top: 50%; width: 5.2px; height: 5.2px; margin: -2.6px; border-radius: 50%; background: var(--ink); left: 50%; }
   #dots i:nth-child(1) { translate: -8px 0; }
   #dots i:nth-child(3) { translate: 8px 0; }
+  /* Night or day by hand, below the way back. Only in the new app: elsewhere the menu has a switch for it. */
+  #light { display: none; right: 12px; top: calc(var(--top) + 64px); width: 40px; height: 40px; border-radius: 50%; opacity: 0; visibility: hidden; transition: opacity .25s, visibility .25s, translate .08s, box-shadow .08s; }
+  .shell #light { display: block; }
+  #title.gone ~ #light { opacity: 1; visibility: visible; }
+  .alone #title.gone ~ #light { opacity: 0; visibility: hidden; }
+  #light:active { translate: 0 3px; box-shadow: 0 .5px var(--ink); }
+  #light::before { content: ''; position: absolute; inset: -4px -9px -9px; } /* as large as a finger, clear of the button above */
+  #light svg { position: absolute; inset: 0; width: 24px; height: 24px; margin: auto; fill: #f3b04f; stroke: var(--ink); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
   /* In the new app it is the way back: a cross drawn in ink (menu.js). */
   #dots svg { position: absolute; inset: 0; width: 22px; height: 22px; margin: auto; fill: none; stroke: var(--ink); stroke-width: 3.4; stroke-linecap: round; }
 
@@ -108,6 +116,7 @@
     <button class="plain">Essayer avec le doigt</button>
   </section>
   <button id="dots" class="paper" aria-label="Menu" aria-controls="menu" aria-expanded="false"><i></i><i></i><i></i></button>
+  <button id="light" class="paper"></button>
   <section id="menu" class="paper" aria-label="Menu" inert>
     <button id="health" class="row">Apple Santé <b>Relier</b></button>
     <h2>Pour essayer</h2>

@@ -69,7 +69,8 @@ function painted(list) {
 
 // pieces: { id, x, y, paint: steps it has had, order, who }. bank: steps that no drawing has had yet. walked: all that the finger has walked.
 // seen: a drawing has been placed. day: the steps of this day, { key, phone, finger }. linked: Apple Health may be read; book: which of its steps
-// have been counted (steps.js). finger: in the app too the button walks. hints: what has been said often enough.
+// have been counted (steps.js). finger: in the app too the button walks. hints: what has been said often enough; laid: the app has laid the first
+// drawing, and no card has been carried yet.
 const fresh = (old) => ({
   pieces: painted([['grove', 0, 0], ['garden', 0, 1], ['pond', 1, 1]]),
   order: 3, bank: 0, walked: 0, seen: false, day: null, hints: {},
@@ -202,7 +203,7 @@ let framed = []; // the free places it shows
 const LEGS = 112; // how far the rock is above the soles then
 function fit(cells, up = stands, on = alone) {
   const [x0, x1, y0, y1] = boundsOf(cells);
-  const top = on ? on.top : up ? safe.top + 54 : Math.max(safe.top + 58, Math.min(96, height * 0.114));
+  const top = on ? on.top : up ? safe.top + 62 : Math.max(safe.top + 66, Math.min(96, height * 0.114));
   const bottom = on ? on.bottom : Math.min(up ? footing() - LEGS : bankTop() + 16, handTop() - Menu.room());
   const z = clamp(Math.min((width - (on ? 48 : 14)) / (x1 - x0), (bottom - top) / (y1 - y0)), 0.25, 1.45);
   return { z, x: width / 2 - ((x0 + x1) / 2) * z, y: top + (bottom - top - (y1 - y0) * z) * (on ? 0.5 : up ? 1 : 0.46) - y0 * z };
@@ -1379,13 +1380,12 @@ function drawDust(t) {
 // ---------------------------------------------------------------- evening
 
 let dusk = 0; // 0 day, 1 evening. The game opens by day, like the launch picture of the app, and evening falls then
-let dark = false; // it is dark outside too, and a drawing of one's own has been painted: the first one is painted by day
-let chosen = null; // evening or not, as the menu says, until night or day comes outside
+let dark = false; // it is dark outside too, and a drawing of one's own stands there: the first start is by day
+let chosen = null; // evening or not, as the menu or the button with the moon says, until night or day comes outside
 let lastLook = ''; // which day it was there, and whether it was dark
 const isEvening = () => chosen ?? dark;
-// It falls when it is dark outside, but not before a drawing of one's own has been painted. A larger house counts from the start: the one it
-// grew from was painted.
-const hasEvenings = (pieces) => pieces.some((p) => p.order >= 3 && (finished(p) || KIND[p.id].on));
+// It falls when it is dark outside, but not before a drawing of one's own has been placed: the app's first pages and pictures are by day.
+const hasEvenings = (pieces) => pieces.some((p) => p.order >= 3);
 const darkOn = (pieces) => Clock.dark() && hasEvenings(pieces);
 function lookOut() {
   const look = `${Clock.day()} ${Clock.dark()}`;
@@ -1780,8 +1780,9 @@ function drawCarried(t) {
   ctx.restore();
   const alpha = clamp((t - drag.at) / 120);
   const top = Math.max(safe.top + 102, y + (KIND[id].box[1] - MID) * SIDE * zoom - 3);
-  if (!drag.places.length) hint('L’île est pleine', x, top, { alpha });
-  else if (drag.kind === 'card' && figures) bubble(`${count(KIND[id].steps)} pas`, x, top, { alpha });
+  const aside = asideAt(top - 32 * large - 9);
+  if (!drag.places.length) hint('L’île est pleine', x, top, { alpha, aside });
+  else if (drag.kind === 'card' && figures) bubble(`${count(KIND[id].steps)} pas`, x, top, { alpha, aside });
 }
 
 // A piece in the air, with who lives in it.
@@ -1884,7 +1885,7 @@ function drop(speed = { x: 0, y: 0 }) {
   const d = drag;
   const t = now();
   let { target } = d;
-  if (!target && !S.seen && d.kind === 'card' && d.finger.y < handTop() - 6) { // the very first drawing cannot miss
+  if (!target && unlearned() && d.kind === 'card' && d.finger.y < handTop() - 6) { // the very first drawing cannot miss
     const far = (cell) => { const at = toScreen(worldOf(cell)); return Math.hypot(at.x - d.pos.x, at.y - d.pos.y); };
     [target] = [...d.places].sort((a, b) => far(a) - far(b));
   }
@@ -1900,6 +1901,7 @@ function drop(speed = { x: 0, y: 0 }) {
     place(piece, target, from, t);
     pourFrom = t + 350;
     S.seen = true;
+    delete S.hints.laid;
   } else {
     const other = pieceAt(target);
     if (other) { // they change places
@@ -1913,6 +1915,33 @@ function drop(speed = { x: 0, y: 0 }) {
   frameIsland();
   save();
 }
+
+// The very first drawing, chosen in the app's first start while the island hangs alone above it: it comes down on the place that has the most
+// neighbours. Chosen anew before a step has painted it, it becomes the other one.
+function layFirst(id) {
+  if (shown !== 'own' || !ground || !CARDS.some((kind) => kind.id === id)) return;
+  const [mineOwn, ...more] = S.pieces.filter((p) => p.order >= 3);
+  if (more.length || (mineOwn ? mineOwn.id === id || mineOwn.paint > 0 || !S.hints.laid : S.seen)) return;
+  letGo();
+  const near = (cell) => around(cell).filter((one) => pieceAt(one)).length;
+  const cell = mineOwn || freePlaces(S.pieces).sort((a, b) => near(b) - near(a))[0];
+  if (!cell) return;
+  const piece = mineOwn || { x: cell.x, y: cell.y, paint: 0, order: S.order++ };
+  dry(piece);
+  piece.id = id;
+  if (!mineOwn) S.pieces.push(piece);
+  const t = now();
+  const at = toScreen(worldOf(piece));
+  place(piece, piece, { x: at.x, y: at.y - 60 * cam.z }, t);
+  pourFrom = t + 900;
+  S.seen = true;
+  S.hints.laid = 1;
+  frameIsland([], false, 800);
+  save();
+}
+
+// Whoever has not carried a card yet is shown how, and cannot miss.
+const unlearned = () => !S.seen || Boolean(S.hints.laid);
 
 // Back to its card, or to the place it came from. Let go beside the free places, these show themselves twice before they leave.
 function sendBack(d, t, speed = { x: 0, y: 0 }) {
@@ -2153,12 +2182,12 @@ function update(t, dt) {
     dusk = alone && !whole && !isSeen ? evening : clamp(dusk + Math.sign(evening - dusk) * (dt / 1.5)); // the app opens at the hour it is
     Menu.dress('dusk', dusk.toFixed(3));
   }
-  if (arrived && toldEvening !== evening) { if (toldEvening !== null) tellIsland(); toldEvening = evening; }
+  if (arrived && toldEvening !== evening) { if (toldEvening !== null) tellIsland(); toldEvening = evening; Menu.lit(evening); }
   const greets = title.classList.contains('gone') ? 1 : 0;
   greeted = Math.min(greets, greeted + dt / 0.9);
   const counts = greets && figures && (S.linked || S.walked > 0) ? 1 : 0;
   counted = clamp(counted + (counts ? dt : -dt) / 0.25);
-  const spares = greets && figures && spare() > 0 ? 1 : 0;
+  const spares = counts || (greets && figures && spare() > 0) ? 1 : 0; // beside the counter it stays, with nothing in it too
   if (spares) spareText = count(spare());
   spared = clamp(spared + (spares ? dt : -dt) / 0.25);
   moveHand(t, dt);

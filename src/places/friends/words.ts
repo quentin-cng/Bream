@@ -12,7 +12,13 @@ export const wordsFriends = {
   yours: 'Ton île',
   open: 'Ouvrir l’image d’un ami',
   islands: 'Îles d’amis',
-  how: `Un ami t’a envoyé son île${_}? Ouvre son image ici pour t’y promener.`,
+  visit: 'Visiter l’île d’un ami',
+  how: [
+    `Ton ami touche «${_}Montrer mon île${_}» dans son Bream et t’envoie l’image.`,
+    'Tu enregistres cette image sur ton téléphone.',
+    'Tu l’ouvres ici, et tu te promènes sur son île.',
+  ],
+  go: 'Visiter',
   theirs: (title: string, came: string) => `${title}, ${came.toLowerCase()}`,
 
   // Before sending.

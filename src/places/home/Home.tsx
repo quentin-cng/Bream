@@ -59,7 +59,7 @@ export function Home({ open, room, scroll, away, evening, onScrolled }: {
   const news = usePainted();
   const { steps: came, back } = useArrival();
   const welcome = back !== null && !walking && <Back steps={back} gentle={gentle} painting={waiting.next?.id ?? null} />;
-  const roomy = room.height - room.bar - room.low > 280; // else « Marcher » would go under the bar
+  const roomy = room.height - room.bar - room.low > 280; // else « Partir en balade » would go under the bar
   const list = useRef<ScrollView>(null);
 
   const day = days[days.length - 1];

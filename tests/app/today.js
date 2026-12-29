@@ -15,7 +15,7 @@
   };
   // How high a thing with these words is: a control, or else the text alone.
   window.tall = (words) => (named(words) ?? [...document.querySelectorAll('*')].find((e) => !e.children.length && plain(e.textContent) === words))?.getBoundingClientRect().height ?? 0;
-  window.pressable = (words) => Boolean([...document.querySelectorAll('[role=button]')].find((e) => e.getBoundingClientRect().width && plain(e.textContent).includes(words) && !plain(e.textContent).includes('Marcher')));
+  window.pressable = (words) => Boolean([...document.querySelectorAll('[role=button]')].find((e) => e.getBoundingClientRect().width && plain(e.textContent).includes(words) && !plain(e.textContent).includes('Partir en balade')));
   // What the card of the week reads out, day by day.
   window.week = () => plain(all().map((e) => e.getAttribute('aria-label') || '').find((label) => label.includes('lundi')))
     .split(/\. (?=lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche)/).slice(1).map((day) => day.split(', ')[1]);
