@@ -1,6 +1,6 @@
 // The finds: what one picks up on the way when the week's small challenge is done (docs/design/2026-12-26-app/PLAN.md, section 14). 52 of
-// them, 13 for each season, each season in the order in which they are found. Nothing shows them: they are written down and counted. The id
-// is what is kept: never rename one.
+// them, 13 for each season, each season in the order in which they are found. They are shown by
+// src/places/finds. The id is what is kept: never rename one.
 
 type Season = 'hiver' | 'printemps' | 'ete' | 'automne';
 type Find = { id: string; season: Season };

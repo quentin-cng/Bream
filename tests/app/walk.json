@@ -5,6 +5,8 @@
   {"sees": [" Camille", "Peindre le moulin"]}, {"wait": 1200}, {"picture": "01-home"},
   {"tap": "=Partir en balade"}, {"sees": ["Finir le moulin", "Atteindre mon objectif", "Libre"]}, {"wait": 500}, {"picture": "02-start"},
   {"tap": "=C’est parti"}, {"sees": ["En marche", "encore"]}, {"wait": 5000}, {"picture": "03-walking"},
+  {"note": "The island walks along on its legs, and sits down in a pause."},
+  {"eval": "document.querySelector('iframe').contentWindow.eval('JSON.stringify([strolls(), stand, walk, whole])')", "expect": "[true,1,1,0]"},
   {"tap": "=Pause"}, {"sees": ["En pause", "Reprendre"]}, {"wait": 500}, {"picture": "04-paused"},
   {"tap": "[aria-label=\"Réduire, la marche continue\"]"}, {"sees": ["Marche en pause"]}, {"wait": 900}, {"picture": "05-small"},
   {"tap": "=Profil"}, {"wait": 700}, {"picture": "06-elsewhere"},

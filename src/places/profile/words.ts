@@ -55,6 +55,8 @@ export const wordsProfile = (health: string) => ({
     help: [
       ['footprints', 'Tes pas', 'Bream lit les pas que ton téléphone et ta montre ont comptés. Chaque pas compte une seule fois.'],
       ['house', 'Ton île', `Pose un dessin sur l’île et marche. Le nombre sous un dessin, ce sont les pas qu’il lui faut. Tes pas le peignent, un par un. Ceux qui restent vont en réserve pour le suivant${_}: rien ne se perd.`],
+      ['hand-waving', 'Les habitants', 'Chaque dessin peint amène quelqu’un. Touche un habitant sur l’île : il a souvent un mot pour toi.'],
+      ['sparkle', 'Tes trouvailles', 'Chaque semaine, un petit défi t’attend sur l’accueil. Réussi, il te fait trouver quelque chose en chemin.'],
       ['person-simple-walk', 'Partir en balade', 'Lance une marche pour voir ton dessin se peindre en direct. Sans elle, tous les pas de ta journée comptent aussi.'],
       ['target', 'Ton objectif', 'Bream le propose d’après ta marche. Tu le changes quand tu veux.'],
       ['fire', 'Ta série', 'Les jours où tu atteins ton objectif. Tes jours de repos ne la coupent pas.'],

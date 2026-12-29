@@ -60,6 +60,15 @@ const roomFor = (text, size) => textWidth(text.replace(/\d/g, widest ||= [...'01
 
 const bubbleWide = (text, room = textWidth) => room(text, 16 * large) + 28;
 
+// The tail grows out of the paper and covers its line.
+function tail(at, edge, tip, colour, left, w) {
+  const x = clamp(at, left + 24, left + w - 24);
+  ctx.beginPath();
+  ctx.moveTo(x - 7.5, edge); ctx.lineTo(x, tip); ctx.lineTo(x + 7.5, edge);
+  ctx.fillStyle = colour; ctx.fill();
+  ctx.lineWidth = 2.5; ctx.lineJoin = 'round'; ctx.strokeStyle = INK; ctx.stroke();
+}
+
 // A little paper whose tail ends at (x, tip): below it, or above it when it hangs under something. aside: what stays free at the right edge;
 // where the words would be too wide for the rest, they are smaller.
 function bubble(text, x, tip, { fill = PAPER, alpha = 1, under = false, room = textWidth, aside = 12 } = {}) {
@@ -71,15 +80,11 @@ function bubble(text, x, tip, { fill = PAPER, alpha = 1, under = false, room = t
   const w = Math.min(wide, most);
   const left = clamp(x - w / 2, 12, width - w - aside);
   const top = under ? tip + 9 : tip - h - 9;
-  const tail = clamp(x, left + 24, left + w - 24);
-  const edge = under ? top + 1.6 : top + h - 1.6; // the tail grows out of the paper and covers its line
+  const edge = under ? top + 1.6 : top + h - 1.6;
   const old = ctx.globalAlpha;
   ctx.globalAlpha = old * alpha;
   paper(ctx, left, top, w, h, 16, tone(fill));
-  ctx.beginPath();
-  ctx.moveTo(tail - 7.5, edge); ctx.lineTo(tail, tip); ctx.lineTo(tail + 7.5, edge);
-  ctx.fillStyle = tone(fill); ctx.fill();
-  ctx.lineWidth = 2.5; ctx.lineJoin = 'round'; ctx.strokeStyle = INK; ctx.stroke();
+  tail(x, edge, tip, tone(fill), left, w);
   words(ctx, text, left + w / 2, top + h / 2, size);
   ctx.globalAlpha = old;
 }
@@ -212,7 +217,7 @@ const handMoves = () => Boolean(hand.speed || hand.back) || cards.some((card) =>
 // What a card is for, shown by the card itself: it hops, and its drawing goes to a free place. The first one does it every three seconds until a
 // drawing has been placed by hand, any other when it is tapped. { card, since: ms, once } or null.
 function demo(t) {
-  if (drag || spots || flights.length || glide || party || greeted < 1 || (S.hints.laid && said)) { cycle = null; return null; }
+  if (drag || spots || flights.length || glide || party || meeting || greeted < 1 || (S.hints.laid && said)) { cycle = null; return null; }
   cycle ??= t;
   if (shows && t - shows.at < 2300) return { card: shows.card, since: t - shows.at, once: true };
   shows = null;
@@ -297,7 +302,7 @@ function drawWalk(t) {
   words(ctx, 'Marcher', b.x, b.y + 14 + press, 13);
   ctx.globalAlpha = 1;
   // Until the first walk: a drawing is waiting, and this button wants holding.
-  if (there === 1 && S.walked < 200 && !walking && !pour && !drag && !party && drawings().length) hint('Garde appuyé', b.x, b.y - b.r - 5 + (quiet.matches ? 0 : 2.5 * Math.sin(t / 240)));
+  if (there === 1 && S.walked < 200 && !walking && !pour && !drag && !party && !meeting && drawings().length) hint('Garde appuyé', b.x, b.y - b.r - 5 + (quiet.matches ? 0 : 2.5 * Math.sin(t / 240)));
 }
 
 // ---------------------------------------------------------------- the counter, and the steps that wait
@@ -371,6 +376,40 @@ function drawSaid(t) {
   hint(said.text, x, y, { alpha: passing(t - said.at, said.ms), under: below, aside });
 }
 
+// What someone says who was touched: the name, and under it the words, in as many lines as they need.
+function linesOf(text, size, most) {
+  const lines = [''];
+  for (const word of text.split(' ')) {
+    const longer = `${lines.at(-1)} ${word}`.trim();
+    if (textWidth(longer, size) <= most) lines[lines.length - 1] = longer; else lines.push(word);
+  }
+  return lines;
+}
+
+function drawMeeting(t) {
+  if (!meeting) return;
+  const { piece, name, says, at, ms, near } = meeting;
+  const wait = near || quiet.matches ? 0 : 260; // the camera is on its way first
+  const alpha = clamp((t - at - wait) / 180) * clamp((ms - (t - at)) / 200);
+  const feet = feetOf(piece, name);
+  if (alpha <= 0 || !feet) return;
+  const [size, small] = [17 * large, 13 * large];
+  const lines = linesOf(says, size, Math.min(width - 60, 270 * large));
+  const w = Math.max(textWidth(window.PEOPLE[name].name, small), ...lines.map((line) => textWidth(line, size))) + 32;
+  const h = Math.round(small * 1.35 + lines.length * size * 1.25 + 22);
+  const stands = standing(piece, t);
+  const x = clamp(stands.x + feet.x * cam.z, 34, width - 34);
+  const tip = clamp(stands.y + (feet.y - window.PEOPLE[name].high) * cam.z - 6, safe.top + 80 + h, handTop());
+  const left = clamp(x - w / 2, 12, width - 12 - w);
+  const top = tip - 10 - h;
+  ctx.globalAlpha = alpha;
+  paper(ctx, left, top, w, h, 18, tone(PAPER));
+  tail(x, top + h - 1.6, tip, tone(PAPER), left, w);
+  words(ctx, window.PEOPLE[name].name, left + w / 2, top + 11 + small * 0.6, small, tone('#A44A30'));
+  lines.forEach((line, i) => words(ctx, line, left + w / 2, top + 13 + small * 1.35 + size * 1.25 * (i + 0.5), size));
+  ctx.globalAlpha = 1;
+}
+
 // ---------------------------------------------------------------- at the drawings
 
 const topOf = (piece, at = toScreen(worldOf(piece))) => at.y + (KIND[piece.id].box[1] - MID) * SIDE * cam.z;
@@ -380,7 +419,7 @@ const middleOf = (piece, at = toScreen(worldOf(piece))) => at.x + (KIND[piece.id
 let label = null; // { piece, at: since when }
 function drawLabel(t) {
   const next = drawings()[0];
-  if (!next || !figures || drag || party || lifted(next) || landing?.piece === next || greeted <= 0) { label = null; return; }
+  if (!next || !figures || drag || party || meeting || lifted(next) || landing?.piece === next || greeted <= 0) { label = null; return; }
   if (label?.piece !== next) label = { piece: next, at: t };
   const come = clamp((t - label.at) / 180);
   const left = Math.ceil(KIND[next.id].steps - next.paint - HAIR);

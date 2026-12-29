@@ -27,6 +27,7 @@ import { useWalks, walks } from '../../walk/walks';
 import { words } from '../../words';
 import { Example } from '../Example';
 import { Drawings } from '../drawings/Drawings';
+import { Finds } from '../finds/Finds';
 import { GoalSheet } from '../goal/Goal';
 import { PlanRow } from '../plan/PlanRow';
 import { WeightRow } from '../weight/WeightRow';
@@ -125,6 +126,7 @@ export function Profile({ open }: { open: boolean }) {
       )}
 
       <Drawings />
+      <Finds />
 
       <Heading>{w.walk}</Heading>
       <Rows>

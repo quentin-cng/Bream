@@ -4,6 +4,7 @@ import { Platform } from 'react-native';
 
 import { clock, distance, duration, plural, steps } from './numbers';
 import { wordsDrawings } from './places/drawings/words';
+import { wordsFinds } from './places/finds/words';
 import { wordsFriends } from './places/friends/words';
 import { wordsHello } from './places/hello/words';
 import { wordsPlan } from './places/plan/words';
@@ -24,6 +25,7 @@ export const words = {
   bar: { home: 'Accueil', progress: 'Progrès', island: 'Île', friends: 'Amis', profile: 'Profil', enter: 'Entrer sur ton île' },
   health: HEALTH,
   drawings: wordsDrawings,
+  finds: wordsFinds,
   example: 'Exemple',
   weight: wordsWeight,
   back: 'Retour',

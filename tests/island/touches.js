@@ -68,7 +68,7 @@
     let slowest = 0;
     const rest = () => {
       let ms = 0;
-      for (; ms < 40000 && (landMoving || glide || stand > 0 || flights.length || landing || party || said || shows || stamps.length || (S.bank >= 1 && drawings().length)); ms += 50) run(50);
+      for (; ms < 40000 && (landMoving || glide || stand > 0 || flights.length || landing || party || meeting || said || shows || stamps.length || (S.bank >= 1 && drawings().length)); ms += 50) run(50);
       slowest = Math.max(slowest, ms);
       run(400);
       if (landMoving) say('the land never rests');

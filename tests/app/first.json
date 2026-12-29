@@ -20,7 +20,7 @@
   {"tap": "[aria-label=Revenir]"},
   {"sees": ["Cette semaine", "Distance"]},
   {"wait": 2200}, {"picture": "09-back"},
-  {"tap": "=Profil"}, {"sees": ["Ton prénom", "Ma marche", "Apple Santé", "Relié"]}, {"wait": 500}, {"picture": "10-profile"},
+  {"tap": "=Profil"}, {"sees": ["Ton prénom", "Tes trouvailles", "Ma marche"]}, {"eval": "[...document.querySelectorAll('*')].findLast((e) => e.textContent === 'Apple Santé').scrollIntoView({block: 'center'}); 1"}, {"wait": 400}, {"sees": ["Apple Santé", "Relié"]}, {"wait": 500}, {"picture": "10-profile"},
   {"eval": "document.querySelector('[aria-label^=\"Comment ça marche\"]').scrollIntoView({ block: 'center' }) || 1"},
   {"tap": "=Comment ça marche"}, {"sees": ["Tes pas", "Ta série"]}, {"wait": 700}, {"picture": "11-help"},
   {"tap": "=Retour"}, {"wait": 800},

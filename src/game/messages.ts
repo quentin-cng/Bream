@@ -19,8 +19,9 @@ type IslandCard = { pieces: { id: string; x: number; y: number; paint: number }[
 export type ToIsland =
   | { type: 'enter'; numbers: boolean } // the whole game, with its numbers or without
   // The island alone, between these points of the page. near: close by what is being painted. low: no small rock below it hangs down past that.
+  // walks: on its legs, all of it, while a walk goes on; where there is no room for them, or for whoever wants less motion, it hangs near.
   // again: a walk is over; the drawing of that order is framed and its colour climbs from that paint to what it is now.
-  | { type: 'show'; top: number; bottom: number; near?: boolean; low?: number; again?: { order: number; paint: number } }
+  | { type: 'show'; top: number; bottom: number; near?: boolean; walks?: boolean; low?: number; again?: { order: number; paint: number } }
   | { type: 'leave' } // it cannot be seen: it stands still
   | { type: 'link' }
   | { type: 'lay'; id: string } // the first drawing, chosen in the first start
