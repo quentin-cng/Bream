@@ -221,7 +221,7 @@
   {"wait":1500},
   {"note":"Tout effacer asks, keeps when told to, and else takes everything and leads to the first start."},
   {"eval":"[...document.querySelectorAll('div')].filter((d) => d.scrollHeight > d.clientHeight + 100 && getComputedStyle(d).overflowY !== 'visible').forEach((d) => { d.scrollTop = d.scrollHeight; }) || 1"},
-  {"sees":["Bream, version 0.2"]},
+  {"sees":["Bream, version 0.3"]},
   {"tap":"=Tout effacer"},
   {"sees":["Tout effacer ?","Ce qui est dans Apple Santé y reste"]},
   {"wait":600},

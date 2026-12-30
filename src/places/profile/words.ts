@@ -49,7 +49,7 @@ export const wordsProfile = (health: string) => ({
   why: 'Pourquoi marcher',
   privacy: 'Confidentialité',
   erase: 'Tout effacer',
-  version: 'Bream, version 0.2', // tests/version.test.cjs: every place that tells it says the same
+  version: 'Bream, version 0.3', // tests/version.test.cjs: every place that tells it says the same
   eraseAsk: `Tout effacer${_}?`,
   eraseWhat: `Ton île, ton prénom, ton objectif, ton plan, tes marches, tes succès, les îles d’amis et le suivi de ton poids disparaissent pour toujours. Ce qui est dans ${health} y reste${_}: Bream le relira.`,
   keep: 'Garder mon île',
