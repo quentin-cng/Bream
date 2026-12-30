@@ -43,6 +43,34 @@
   }
   const within = (c, x, y) => c.r - Math.sqrt((x - c.x) ** 2 + ((y - c.y) / 2) ** 2); // how far inside a clod a point lies
 
+  // The distance to one place, less the swelling, for the points of the grid round it: what is further out than this is outside for good, by whatever
+  // sum follows. The places that lie still are asked for again at every picture while the land grows.
+  const places = new Map();
+  function placeAt(cx, cy, swell) {
+    const key = `${cx},${cy},${swell}`;
+    const known = places.get(key);
+    if (known) return known;
+    const away = 1 + swell + 0.7;
+    const [left, top] = [Math.floor((cx - away) * GRID), Math.floor((cy - away) * GRID)];
+    const side = Math.ceil(2 * away * GRID) + 2;
+    const far = new Float32Array(side * side);
+    for (let j = 0, n = 0; j < side; j += 1) {
+      const dy = (top + j) / GRID - cy;
+      for (let i = 0; i < side; i += 1, n += 1) {
+        const dx = (left + i) / GRID - cx;
+        const a = (Math.abs(dx + dy) - 1) * Math.SQRT1_2;
+        const b = (Math.abs(dy - dx) - 1) * Math.SQRT1_2;
+        far[n] = (a > 0 && b > 0 ? Math.sqrt(a * a + b * b) : a > b ? a : b) - swell;
+      }
+    }
+    const one = { left, top, side, far };
+    if (Number.isInteger(cx) && Number.isInteger(cy)) { // one on its way is never in the same spot again
+      if (places.size >= 80) places.clear();
+      places.set(key, one);
+    }
+    return one;
+  }
+
   // How deep inside the land every point of the grid lies (below 0: outside), once the gaps between the places are filled in. That is
   // a closing: swell the places by `margin + close`, then shrink the result by `close`. Then its corners are rounded off.
   function field(cells, { margin, close, round }) {
@@ -54,26 +82,18 @@
     const h = Math.ceil((Math.max(...at.map((p) => p[1])) + pad) * GRID) - j0 + 1;
     const swell = margin + close;
     const out = new Float32Array(w * h).fill(99); // distance to the places, less the swelling
-    // Of each place only the points round it: what is further out than this is outside for good, by whatever sum follows.
-    const away = 1 + swell + 0.7;
-    const span = (c, from, size) => [Math.max(0, Math.floor((c - away) * GRID) - from), Math.min(size, Math.ceil((c + away) * GRID) - from + 1)];
     for (const [cx, cy] of at) {
-      const [left, right] = span(cx, i0, w);
-      const [top, bottom] = span(cy, j0, h);
-      for (let j = top; j < bottom; j += 1) {
-        const dy = (j0 + j) / GRID - cy;
-        for (let i = left, n = j * w + left; i < right; i += 1, n += 1) {
-          const dx = (i0 + i) / GRID - cx;
-          const a = (Math.abs(dx + dy) - 1) * Math.SQRT1_2;
-          const b = (Math.abs(dy - dx) - 1) * Math.SQRT1_2;
-          const far = (a > 0 && b > 0 ? Math.sqrt(a * a + b * b) : a > b ? a : b) - swell;
-          if (far < out[n]) out[n] = far;
-        }
+      const { left, top, side, far } = placeAt(cx, cy, swell);
+      const [from, to] = [Math.max(0, left - i0), Math.min(w, left - i0 + side)];
+      for (let j = Math.max(0, top - j0), end = Math.min(h, top - j0 + side); j < end; j += 1) {
+        for (let i = from, n = j * w + from, k = (j + j0 - top) * side + from + i0 - left; i < to; i += 1, n += 1, k += 1) if (far[k] < out[n]) out[n] = far[k];
       }
     }
-    // Distance to the line where `values` cross 0, for every point where `inside` says so; the line is far away and smooth, so one of its
-    // points every fifth of a unit will do.
-    const fromEdge = (values, inside) => {
+    // Distance to the line where `values` cross 0, for every point whose value lies between `low` and 0; the line is far away and smooth, so one of its
+    // points every fifth of a unit will do. The grid is done in tiles: the point of the line that is nearest to any place in a tile is hardly
+    // further from the middle of the tile than the nearest one to that, so only a few have to be looked at for each place.
+    const TILE = 8;
+    const fromEdge = (values, low) => {
       const edge = new Map();
       const found = (x, y) => { const key = Math.floor(x * 5) * 4096 + Math.floor(y * 5); if (!edge.has(key)) edge.set(key, [x, y]); };
       for (let j = 0; j < h - 1; j += 1) {
@@ -86,31 +106,42 @@
           if (a * d < 0) found((i0 + i) / GRID, (j0 + j + a / (a - d)) / GRID);
         }
       }
-      // The points of the line from the back to the front: only those are looked at that lie in rows near enough to be nearer.
-      const line = [...edge.values()].sort((p, q) => p[1] - q[1]);
+      const line = [...edge.values()];
       const [xs, ys] = [0, 1].map((k) => Float32Array.from(line, (p) => p[k]));
+      const [nearX, nearY, away] = [new Float32Array(xs.length), new Float32Array(xs.length), new Float64Array(xs.length)];
+      const wide = ((TILE - 1) / GRID) * Math.SQRT2 + 1e-4; // from corner to corner
       const far = new Float32Array(w * h);
-      for (let j = 0, n = 0, start = 0; j < h; j += 1) {
-        const py = (j0 + j) / GRID;
-        while (start < ys.length && ys[start] < py) start += 1;
-        let last = 1e9; // of the point before: this one is at most one step of the grid further away
-        for (let i = 0; i < w; i += 1, n += 1) {
-          if (!inside(values[n])) { last = 1e9; continue; }
-          const px = (i0 + i) / GRID;
-          let best = (last + 1 / GRID + 1e-4) ** 2;
-          for (let k = start; k < ys.length; k += 1) { const y = (ys[k] - py) ** 2; if (y >= best) break; const d = y + (xs[k] - px) ** 2; if (d < best) best = d; }
-          for (let k = start - 1; k >= 0; k -= 1) { const y = (ys[k] - py) ** 2; if (y >= best) break; const d = y + (xs[k] - px) ** 2; if (d < best) best = d; }
-          far[n] = last = Math.sqrt(best);
+      for (let top = 0; top < h; top += TILE) {
+        const bottom = Math.min(h, top + TILE);
+        for (let left = 0; left < w; left += TILE) {
+          const right = Math.min(w, left + TILE);
+          let some = 0; // points of the line to look at; none as long as no place here asks
+          for (let j = top; j < bottom; j += 1) {
+            const py = (j0 + j) / GRID;
+            for (let i = left, n = j * w + left; i < right; i += 1, n += 1) {
+              if (!(values[n] < 0 && values[n] > low)) continue;
+              if (!some) {
+                const [mx, my] = [(i0 + left + (TILE - 1) / 2) / GRID, (j0 + top + (TILE - 1) / 2) / GRID];
+                let least = 1e9;
+                for (let k = 0; k < xs.length; k += 1) { away[k] = Math.sqrt((xs[k] - mx) ** 2 + (ys[k] - my) ** 2); if (away[k] < least) least = away[k]; }
+                for (let k = 0; k < xs.length; k += 1) if (away[k] <= least + wide) { nearX[some] = xs[k]; nearY[some] = ys[k]; some += 1; }
+              }
+              const px = (i0 + i) / GRID;
+              let best = 1e18;
+              for (let k = 0; k < some; k += 1) { const d = (nearY[k] - py) ** 2 + (nearX[k] - px) ** 2; if (d < best) best = d; }
+              far[n] = Math.sqrt(best);
+            }
+          }
         }
       }
       return far;
     };
-    const swollen = fromEdge(out, (v) => v < 0);
+    const swollen = fromEdge(out, -Infinity);
     const deep = new Float32Array(w * h);
     for (let n = 0; n < deep.length; n += 1) deep[n] = out[n] >= 0 ? -close - out[n] : swollen[n] - close;
     // Rounding: what lies `round` inside, swollen again by as much. The sharp corners of the places go.
     const core = deep.map((v) => v - round);
-    const beyond = fromEdge(core, (v) => v < 0 && v > -round - 0.6);
+    const beyond = fromEdge(core, -round - 0.6);
     for (let n = 0; n < deep.length; n += 1) if (core[n] < 0) deep[n] = core[n] > -round - 0.6 ? round - beyond[n] : -9;
     return { deep, w, h, i0, j0 };
   }
@@ -167,19 +198,16 @@
         const corners = (land[n] > 0) | ((land[n + 1] > 0) << 1) | ((land[n + w + 1] > 0) << 2) | ((land[n + w] > 0) << 3);
         if (corners === 0 || corners === 15) continue; // all air, or all land
         const [a, b, c, d] = [land[n], land[n + 1], land[n + w + 1], land[n + w]];
-        for (const [from, to] of CROSS[corners]) {
-          const [start, end] = [from, to].map((side) => {
-            const key = { T: n * 2, B: (n + w) * 2, L: n * 2 + 1, R: (n + 1) * 2 + 1 }[side];
-            if (!spot.has(key)) {
-              spot.set(key, {
-                T: () => [(i0 + i + a / (a - b)) / GRID, (j0 + j) / GRID], B: () => [(i0 + i + d / (d - c)) / GRID, (j0 + j + 1) / GRID],
-                L: () => [(i0 + i) / GRID, (j0 + j + a / (a - d)) / GRID], R: () => [(i0 + i + 1) / GRID, (j0 + j + b / (b - c)) / GRID],
-              }[side]());
-            }
-            return key;
-          });
-          next.set(start, end);
-        }
+        // Where the shore crosses a side: its top, bottom, left or right one.
+        const cross = (side) => {
+          const key = side === 'T' ? n * 2 : side === 'B' ? (n + w) * 2 : side === 'L' ? n * 2 + 1 : (n + 1) * 2 + 1;
+          if (!spot.has(key)) {
+            spot.set(key, side === 'T' ? [(i0 + i + a / (a - b)) / GRID, (j0 + j) / GRID] : side === 'B' ? [(i0 + i + d / (d - c)) / GRID, (j0 + j + 1) / GRID]
+              : side === 'L' ? [(i0 + i) / GRID, (j0 + j + a / (a - d)) / GRID] : [(i0 + i + 1) / GRID, (j0 + j + b / (b - c)) / GRID]);
+          }
+          return key;
+        };
+        for (const [from, to] of CROSS[corners]) next.set(cross(from), cross(to));
       }
     }
     const loops = [];
@@ -194,9 +222,10 @@
       const [g, out] = [x * GRID - i0, []];
       const i = Math.floor(g);
       if (i < 0 || i >= w - 1) return out;
-      const at = (j) => land[j * w + i] * (1 - g + i) + land[j * w + i + 1] * (g - i);
-      for (let j = 1, last = at(0), back = 0; j < h; j += 1) {
-        const now = at(j);
+      const [u, v] = [1 - g + i, g - i];
+      for (let j = 1, n = w + i, last = land[i] * u + land[i + 1] * v, back = 0; j < h; j += 1, n += w) {
+        const now = land[n] * u + land[n + 1] * v;
+        if (last <= 0 && now <= 0) { last = now; continue; }
         const here = (j0 + j - 1 + last / (last - now)) / GRID;
         if (last <= 0 && now > 0) back = here;
         if (last > 0 && now <= 0) out.push([back, here]);
@@ -206,7 +235,8 @@
     };
     // How far inside the shore a point lies, roughly; less than 0 is off the land.
     const inside = (x, y) => {
-      const [i, j] = [Math.round(x * GRID) - i0, Math.round(y * GRID) - j0];
+      const i = Math.round(x * GRID) - i0;
+      const j = Math.round(y * GRID) - j0;
       return i < 0 || j < 0 || i >= w || j >= h ? -9 : land[j * w + i];
     };
     return { loops, used, strips, inside };
@@ -267,12 +297,13 @@
   // normal is the way out of the land at each of its points.
   function stretches(loops, used) {
     if (!used.length) return [];
+    const [mx, my, mr] = ['x', 'y', 'r'].map((k) => Float64Array.from(used, (c) => c[k]));
     return loops.map((points) => {
       const n = points.length;
       const near = (i) => points[(i + n) % n];
       const owner = points.map(([x, y]) => {
         let [best, id] = [1e9, 0];
-        used.forEach((c, i) => { const far = Math.abs(within(c, x, y)); if (far < best) { best = far; id = i; } });
+        for (let i = 0; i < mr.length; i += 1) { const far = Math.abs(mr[i] - Math.sqrt((x - mx[i]) ** 2 + ((y - my[i]) / 2) ** 2)); if (far < best) { best = far; id = i; } } // within()
         return id;
       });
       const start = Math.max(0, owner.findIndex((id, i) => id !== owner[(i + n - 1) % n]));
@@ -309,23 +340,29 @@
   const slope = (look) => clamp(-Math.cos((look * Math.PI) / 180) / (Math.sin((look * Math.PI) / 180) || 1e-3), -1, 1); // of a shore that looks this way
 
   // Whether a clump of grass hides the point (x, y) of the ground.
-  const covers = ({ item: { w, h, anchor, cover }, x, y, scale, lean }, px, py) => {
-    const u = (px - x) / scale;
-    const row = cover[Math.floor((((py - y) / 2 / scale - lean * u) / h + anchor[1]) * cover.length)];
-    return row !== undefined && row[Math.floor((u / w + anchor[0]) * row.length)] === '1';
-  };
+  function covers(one, px, py) {
+    const { w, h, anchor, cover } = one.item;
+    const u = (px - one.x) / one.scale;
+    const across = u / w + anchor[0];
+    if (across < 0 || across >= 1) return false;
+    const row = cover[Math.floor((((py - one.y) / 2 / one.scale - one.lean * u) / h + anchor[1]) * cover.length)];
+    return row !== undefined && row[Math.floor(across * row.length)] === '1';
+  }
   // How badly its edge sticks out into the air: 0 to 1. Its inked lip may a little, the side that melts into the lawn hardly at all. shore: the
-  // points of the shore round it.
-  const strays = ({ item, x, y, scale, lean }, inside, shore) => {
+  // points of the shore round it, how far across and how far down.
+  const strays = ({ item, x, y, scale, lean }, inside, [across, down]) => {
     const worst = [0.1 ** 2, 0.02 ** 2]; // less than this is nothing: below, where the steps begin
-    for (const [u, v, soft] of item.rim) {
-      const [a, b] = [x + scale * u, y + 2 * scale * (v + lean * u)];
+    let first = 0;
+    for (let i = 0; i < item.rim.length; i += 1) {
+      const [u, v, soft] = item.rim[i];
+      const a = x + scale * u;
+      const b = y + 2 * scale * (v + lean * u);
       if (inside(a, b) > (soft ? -0.03 : -0.1)) continue;
       let far = 1e9;
-      for (let k = 0; k < shore.length; k += 1) {
-        const [across, down] = [a - shore[k][0], (b - shore[k][1]) / 2];
-        const d = across * across + down * down;
-        if (d < far) { far = d; if (d <= worst[soft]) break; } // another one sticks out further
+      // The nearest point of the shore is most often close to the one for the last step of the rim.
+      for (let k = 0, at = first; k < across.length; k += 1, at = at + 1 < across.length ? at + 1 : 0) {
+        const d = (a - across[at]) ** 2 + ((b - down[at]) / 2) ** 2;
+        if (d < far) { far = d; if (d <= worst[soft]) { first = at; break; } } // another one sticks out further
       }
       if (far > worst[soft]) worst[soft] = far;
     }
@@ -338,7 +375,12 @@
   // island: their edge goes from the top all round one side to the bottom, so one fits wherever the shore looks to that side, held at the point
   // of its edge that looks the same way. Of all that fit, those come first that hide the shore and do not hang in the air.
   const ROUND = 0.26; // how far from the middle of a round one it is held, in shares of its size
-  const isRound = (item) => Math.abs(Math.cos((item.look * Math.PI) / 180)) > 0.9;
+  const rounds = new Map();
+  function isRound(item) {
+    let is = rounds.get(item.look);
+    if (is === undefined) rounds.set(item.look, is = Math.abs(Math.cos((item.look * Math.PI) / 180)) > 0.9);
+    return is;
+  }
   // The solid part of a round one ends in a bow, at its top and at its foot, so that it lies down into the lawn: the middle and the half width of that
   // bow, from the side of its lip, in shares of its width.
   const END = [0.2, 0.26];
@@ -364,21 +406,27 @@
     };
     const off = new Map(kit.grass.map((item) => [item, (isRound(item) ? 0.2 + Math.max(0, turn(item.look, look) - round) / 14 : Math.max(0, turn(item.look, look) - 12) / 24 + bend / 60) + (item.flowers && luck(1) < 0.7 ? 0.5 : 0)]));
     const first = choose(kit.grass, (item) => off.get(item), luck(0));
-    const others = kit.grass.filter((item) => item !== first && off.get(item) < off.get(first) + 1.6).sort((a, b) => off.get(a) - off.get(b));
-    const shore = whole.filter(([a, b]) => Math.abs(a - x) < 0.75 && Math.abs(b - y) < 1.5);
+    const others = () => kit.grass.filter((item) => item !== first && off.get(item) < off.get(first) + 1.6).sort((a, b) => off.get(a) - off.get(b));
+    const shore = [[], []];
+    const [across, down] = whole;
+    for (let k = 0; k < across.length; k += 1) if (Math.abs(across[k] - x) < 0.75 && Math.abs(down[k] - y) < 1.5) { shore[0].push(across[k]); shore[1].push(down[k]); }
+    const rims = points.map((p, i) => rim(p, normal[i]));
+    const bare = (laid) => { let n = 0; for (let k = 0; k < rims.length; k += 1) if (!covers(laid, rims[k][0], rims[k][1])) n += 1; return n / rims.length; };
     let best = { bad: 1e9 };
-    for (const item of [first, ...others]) {
+    const items = [first];
+    for (const item of items) { // the others only when the first one does not fit well
       for (const [push, part] of isRound(item) ? [[0.02, 1], [0.06, 1], [0.1, 1]] : [[0, 1], [-0.1, 1], [0.1, 1], [-0.2, 1], [0.2, 1], [0, 0.6], [-0.12, 0.6], [0.12, 0.6]]) {
         // What costs most to know is asked last, and only of one that can still be the best.
         let bad = off.get(item) - off.get(first) + Math.abs(push) + 0.5 * (1 - part);
         if (bad >= best.bad) continue;
         const laid = lay(item, push, part);
-        bad += points.filter((p, i) => !covers(laid, ...rim(p, normal[i]))).length / points.length;
+        bad += bare(laid);
         if (bad >= best.bad) continue;
         bad += 1.5 * strays(laid, inside, shore);
         if (bad < best.bad) best = { ...laid, bad };
       }
       if (best.bad < 0.3) break;
+      if (item === first) items.push(...others());
     }
     return best;
   }
@@ -386,7 +434,8 @@
   // rest: nothing is on its way, so a clump is there or it is not.
   function turf(loops, inside, rest) {
     const grass = [];
-    const whole = loops.flatMap((parts) => parts.flatMap((part) => part.points));
+    const all = loops.flatMap((parts) => parts.flatMap((part) => part.points));
+    const whole = [0, 1].map((k) => Float64Array.from(all, (point) => point[k])); // how far across, and how far down
     const seen = (share) => (rest ? +(share > 0.5) : share);
     for (const { c, points, normal } of loops.flat()) {
       const far = [0];
@@ -405,12 +454,15 @@
     const rows = new Map();
     const stand = (one) => {
       if (one.shown <= 0.5) return;
-      for (let row = Math.floor(one.y - 1.3); row <= Math.floor(one.y + 1.3); row += 1) rows.set(row, [...(rows.get(row) || []), one]);
+      for (let row = Math.floor(one.y - 1.3); row <= Math.floor(one.y + 1.3); row += 1) { const here = rows.get(row); if (here) here.push(one); else rows.set(row, [one]); }
     };
     grass.forEach(stand);
-    const open = (p, n, deep) => {
-      const [x, y] = rim(p, n, deep);
-      return !(rows.get(Math.floor(y)) || []).some((one) => Math.abs(one.x - x) < 0.8 && covers(one, x, y));
+    const open = (p, n, deep = 0.03) => {
+      const x = p[0] - deep * n[0]; // rim()
+      const y = p[1] - 2 * deep * n[1];
+      const near = rows.get(Math.floor(y));
+      if (near) for (let k = 0; k < near.length; k += 1) if (Math.abs(near[k].x - x) < 0.8 && covers(near[k], x, y)) return false;
+      return true;
     };
     const lawn = loops.map((parts) => {
       const points = parts.flatMap((part) => part.points);
@@ -889,19 +941,22 @@
     for (let j = Math.floor((back * 2) / spread); j * spread < front * 2; j += 1) {
       for (let i = Math.floor(left / spread); i * spread < right; i += 1) {
         const luck = (n) => hash(i, j, seed + n);
-        const [px, py] = [(i + 0.15 + 0.7 * luck(0)) * spread, (j + 0.15 + 0.7 * luck(1)) * spread];
+        const px = (i + 0.15 + 0.7 * luck(0)) * spread;
+        const py = (j + 0.15 + 0.7 * luck(1)) * spread;
         const deep = form.inside(px, py);
         if (deep < (rest ? 0.03 : 0.02)) continue;
-        const off = Math.min(...at.map(([cx, cy]) => Math.abs(px - cx) + Math.abs(py - cy))); // how far from the middle of the nearest place: 1 is its border
+        let off = 1e9;
+        for (let k = 0; k < at.length; k += 1) off = Math.min(off, Math.abs(px - at[k][0]) + Math.abs(py - at[k][1])); // how far from the middle of the nearest place: 1 is its border
         if (off < 0.8 || (off < 0.9 && deep > 0.16)) continue;
         if (clear.some(([x, y]) => Math.abs(px - x) < 0.27 && py > y - 0.24 && py < y + 0.56)) continue;
-        if (strands.some(({ points }) => points.some(([x, y]) => Math.hypot(px - x, (py - y) / 1.4) < 0.17))) continue;
         // 1 at the back of the land, 0 at its front, half in the corners and further inside.
         const rear = 0.5 + 0.5 * clamp((form.inside(px, py + 0.4) - form.inside(px, py - 0.4)) / 0.4, -1, 1);
         const rim = deep < 0.16; // right at the shore, where they stand against the sky
         if (rim && off < (rear > 0.6 ? 0.8 : 0.87)) continue;
         const thick = noise(px * 1.6 + 7, py * 1.6, seed + 20); // where a patch is
         if (luck(2) > (thick - 0.3) * 2.6 + (rim ? 0.22 : 0)) continue;
+        // Asked late, as it takes long: nothing grows on a way.
+        if (strands.some(({ points }) => points.some((p) => Math.abs(px - p[0]) < 0.17 && Math.hypot(px - p[0], (py - p[1]) / 1.4) < 0.17))) continue;
         const patch = hash(Math.round(px * 1.1 + 0.5 * noise(py, px, 5)), Math.round(py * 1.1), seed + 30);
         const kinds = kit.flower.filter((one) => (rim && rear > 0.7 ? one.h > 0.31 : rear > 0.4 ? one.h > 0.27 : one.h < 0.31));
         const item = kinds[Math.floor(((patch + (luck(3) < 0.3 ? 0.37 : 0)) % 1) * kinds.length)];
