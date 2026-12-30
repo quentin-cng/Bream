@@ -29,10 +29,11 @@ window.PIECES = [
   { id: 'observatoire', art: 'observatoire', steps: 8000, lamps: [[0.4451, 0.4303, 0.0187, 0.0222]], door: [0.592, 0.511], way: [0.638, 0.665], who: [['astree', 0.735, 0.625]] },
 ];
 
-// The folk of the island (film strips in ../art/moves): what they are called, how tall each is in points, and who never stops playing. Homes
+// The folk of the island (film strips in ../art/moves): what they are called, how tall each is in points, and who never stops playing. stays: does not go
+// out (outings.js): one sleeps, one fishes. pace: how fast against the others; glides: without a hop. Homes
 // without folk of their own are filled from the top of this list.
 window.PEOPLE = {
-  anatole: { name: 'Anatole', high: 37 }, renard: { name: 'Le renard', high: 38 }, loutre: { name: 'La loutre', high: 35 }, grillon: { name: 'Le grillon', high: 36, plays: true }, colimacon: { name: 'Le colimaçon', high: 31 }, suzette: { name: 'Suzette', high: 34 }, barnabe: { name: 'Barnabé', high: 37 },
-  ficelle: { name: 'Ficelle', high: 38 }, astree: { name: 'Astrée', high: 34 }, cigogne: { name: 'La cigogne', high: 47 }, armel: { name: 'Armel', high: 34 }, basile: { name: 'Basile', high: 36 }, baptiste: { name: 'Baptiste', high: 41 }, odile: { name: 'Odile', high: 31 },
-  flocon: { name: 'Flocon', high: 29 }, zephyr: { name: 'Zéphyr', high: 36, plays: true }, gustave: { name: 'Gustave', high: 48 }, pomme: { name: 'Pomme', high: 34 }, leonie: { name: 'Léonie', high: 35 },
+  anatole: { name: 'Anatole', high: 37 }, renard: { name: 'Le renard', high: 38 }, loutre: { name: 'La loutre', high: 35 }, grillon: { name: 'Le grillon', high: 36, plays: true }, colimacon: { name: 'Le colimaçon', high: 31, pace: 0.4, glides: true }, suzette: { name: 'Suzette', high: 34 }, barnabe: { name: 'Barnabé', high: 37 },
+  ficelle: { name: 'Ficelle', high: 38 }, astree: { name: 'Astrée', high: 34 }, cigogne: { name: 'La cigogne', high: 47 }, armel: { name: 'Armel', high: 34 }, basile: { name: 'Basile', high: 36 }, baptiste: { name: 'Baptiste', high: 41 }, odile: { name: 'Odile', high: 31, pace: 0.55, glides: true },
+  flocon: { name: 'Flocon', high: 29, stays: true }, zephyr: { name: 'Zéphyr', high: 36, plays: true }, gustave: { name: 'Gustave', high: 48, stays: true }, pomme: { name: 'Pomme', high: 34 }, leonie: { name: 'Léonie', high: 35 },
 };

@@ -779,7 +779,7 @@ let stride = 0; // phase of the walk
 let drift = { clouds: 0, bank: 0 };
 let greeted = 0; // 1: the sun, or the moon, has come out once the game's name was gone
 let stamps = []; // painted just now: { piece, at, fresh: who moved in }
-let puffs = []; // dust: { x, y, at }
+let puffs = []; // dust: { x, y, at, small: from under somebody small }
 let pour = null; // steps of the bank on their way into the drawings: { rate: steps a second }
 let pourFrom = 0; // they wait for a new drawing to have landed
 let tally = 0; // what the counter shows; it climbs with the painting
@@ -1141,13 +1141,13 @@ function drawWild({ x, y, item, flip, scale }, t) {
 
 // Who moved in. They breathe, now and then they do what they like best (the two musicians never stop), and they hop when they arrive.
 const TICK = 130; // ms a drawn picture shows
-function drawPerson(g, name, x, y, zoom, t, { beat = 0, since = Infinity, flip = false, poke = -1e9, up = 0 } = {}) {
+function drawPerson(g, name, x, y, zoom, t, { beat = 0, since = Infinity, flip = false, poke = -1e9, up = 0, tilt = 0, turn = 1, walks } = {}) { // walks: true or false for who is out, on the way or not
   const person = window.ASSETS.people[name];
   if (!person) return;
   const { high, plays } = window.PEOPLE[name];
   const { frames, width: w, height: h, foot, tall } = person;
   const round = plays ? 0 : 2600 + ((beat * 1370) % 3400); // rest between two turns
-  const now8 = Math.floor((t - poke < frames * TICK ? t - poke : (t + beat * 977) % (frames * TICK + round)) / TICK); // at once when their home is touched
+  const now8 = walks && !plays ? 0 : Math.floor((t - poke < frames * TICK ? t - poke : (t + beat * 977) % (frames * TICK + round)) / TICK); // at once when their home is touched
   const k = (high * zoom) / tall;
   const breath = plays ? 0 : Math.sin(t / 430 + beat);
   const come = since < 700 ? since / 700 : 1;
@@ -1155,12 +1155,13 @@ function drawPerson(g, name, x, y, zoom, t, { beat = 0, since = Infinity, flip =
   if (g === ctx) blot(x, y, high * 0.46 * zoom * come, 1 - 0.6 * Math.min(1, hop / (14 * zoom)));
   g.save();
   g.translate(x, y - hop);
-  g.scale((flip ? -k : k) * (1 - 0.01 * breath) * Math.min(1, come * 3), k * (1 + 0.016 * breath) * Math.min(1, come * 3));
+  if (tilt) g.rotate(tilt);
+  g.scale((flip ? -k : k) * turn * (1 - 0.01 * breath) * Math.min(1, come * 3), k * (1 + 0.016 * breath) * Math.min(1, come * 3));
   g.drawImage(IMG[name], (now8 < frames ? now8 : 0) * w, 0, w, h, -w * foot[0], -h * foot[1], w, h);
   g.restore();
   // A tuft before the feet: they stand in the grass, not on a picture of it.
   const tufts = landArt.tufts;
-  if (g === ctx && come === 1) Land.put(g, tufts[Math.floor(beat * 3.7 + 1) % tufts.length], x + high * 0.1 * zoom, y + 2.6 * zoom, U * zoom * 0.5, { flip: !flip });
+  if (g === ctx && come === 1 && walks === undefined) Land.put(g, tufts[Math.floor(beat * 3.7 + 1) % tufts.length], x + high * 0.1 * zoom, y + 2.6 * zoom, U * zoom * 0.5, { flip: !flip });
 }
 
 // How much of someone who stands at (u, v) of a piece is behind the pieces in front of it, 0 to 1.
@@ -1198,8 +1199,14 @@ function moveFolk(dt) {
   return going;
 }
 
-// Where someone who lives in a piece stands, from the middle of its lawn, in points at zoom 1.
+// Where someone who lives in a piece stands, from the middle of its lawn, in points at zoom 1: at home, or wherever they are now.
 function feetOf(piece, name) {
+  const out = outingOf(piece, name);
+  if (!out) return homeFeet(piece, name);
+  const at = worldOf(piece);
+  return { x: out.x - at.x, y: out.y - at.y };
+}
+function homeFeet(piece, name) {
   const [, u, v, , aside] = KIND[piece.id].who?.[piece.who?.indexOf(name)] || [];
   if (u === undefined) return null;
   const k = aside ? piece._aside || 0 : 0;
@@ -1241,6 +1248,9 @@ function leaveFolk() {
   frameIsland(framed, false, 600);
 }
 
+// Each has a time of their own for what they do.
+const beatOf = (piece, name) => ({ beat: piece.x * 2.3 + piece.y * 3.1 + piece.who.indexOf(name) * 1.7 });
+
 // They wait beside a house that is being made larger, and ride along when theirs is carried.
 function drawResidents(g, piece, t, at, zoom) {
   const kind = KIND[piece.id];
@@ -1249,7 +1259,9 @@ function drawResidents(g, piece, t, at, zoom) {
   const stamp = stamps.find((s) => s.piece === piece);
   // While the colour runs in again only those are there who were there before: beside a house that grows.
   const there = climbing(piece) ? piece.who.slice(0, KIND[kind.on]?.who?.length || 0) : piece.who;
+  const hail = Math.max(-1e9, ...outings.filter((one) => one.to === piece).map((one) => one.hail)); // somebody has come to see them
   there.forEach((name, i) => {
+    if (isOut(piece, name)) return;
     let [, u, v, flip, aside] = kind.who[i] || [];
     let up = 0;
     if (aside && piece._aside) {
@@ -1259,7 +1271,8 @@ function drawResidents(g, piece, t, at, zoom) {
       up = 6 * Math.abs(Math.sin(k * 3 * Math.PI)); // in three hops
     }
     const since = stamp ? t - stamp.at - 420 - i * 160 : Infinity;
-    if (u && since > 0) drawPerson(g, name, at.x + (u - 0.5) * side, at.y + (v - MID) * side, zoom, t, { beat: piece.x * 2.3 + piece.y * 3.1 + i * 1.7, since: stamp?.fresh.includes(name) ? since : Infinity, flip, poke: piece._poke });
+    const back = t - (cameBack.get(name) ?? -1e9);
+    if (u && since > 0) drawPerson(g, name, at.x + (u - 0.5) * side, at.y + (v - MID) * side, zoom, t, { ...beatOf(piece, name), since: stamp?.fresh.includes(name) ? since : back < 700 ? back : Infinity, flip, poke: Math.max(piece._poke ?? -1e9, name === hostsOf(piece)[0] ? hail : -1e9) });
   });
 }
 
@@ -1460,10 +1473,10 @@ function drawDust(t) {
     const at = toScreen(puff);
     for (let i = 0; i < 9; i++) {
       const angle = (i / 9) * Math.PI * 2 + 0.3;
-      const far = (30 + 34 * Math.sqrt(k) + (i % 3) * 6) * cam.z;
+      const far = (30 + 34 * Math.sqrt(k) + (i % 3) * 6) * cam.z * (puff.small ? 0.3 : 1);
       const r = (4 + (i % 3) * 2) * (1 - k * 0.6) * cam.z;
       ctx.globalAlpha = 0.9 * clamp((1 - k) * 1.6);
-      drawPuff(at.x + Math.cos(angle) * far, at.y + 10 * cam.z + Math.sin(angle) * far * 0.45 - k * 10, r * 5);
+      drawPuff(at.x + Math.cos(angle) * far, at.y + (puff.small ? -8 : 10) * cam.z + Math.sin(angle) * far * 0.45 - k * 10, r * (puff.small ? 3 : 5));
       ctx.globalAlpha = 1;
     }
   }
@@ -1517,7 +1530,8 @@ function drawEvening(t) {
 
 function lamps(glow, t, pieces) {
   const side = SIDE * cam.z;
-  for (const piece of inOrder(pieces)) {
+  for (const piece of inOrder([...pieces, ...outsiders()])) {
+    if (piece.outing) { glow.globalCompositeOperation = 'destination-out'; drawOuting(glow, piece.outing, t); continue; }
     if (lifted(piece) || growingOver(piece)) continue;
     const at = standing(piece, t);
     const look = lookOf(piece, t);
@@ -1712,6 +1726,8 @@ function begin(state) {
   [...streams.keys()].forEach(dryUp);
   fish.away = true;
   folkFor = '';
+  outings = [];
+  nextOuting = OUT.first;
   hand = { scroll: 0, speed: 0, back: null };
   tally = today().phone + today().finger;
   lookOut();
@@ -1805,7 +1821,8 @@ function draw(t) {
   ctx.drawImage(ground.canvas, corner.x, corner.y, ground.w * cam.z, ground.h * cam.z);
   drawLanes();
   drawTarget(t);
-  for (const piece of inOrder([...S.pieces, ...ground.wild, ...free])) {
+  for (const piece of inOrder([...S.pieces, ...ground.wild, ...free, ...outsiders()])) {
+    if (piece.outing) { drawOuting(ctx, piece.outing, t); continue; }
     if (piece.free) { drawPlace(piece, t); continue; }
     if (!piece.id) { drawWild(piece, t); continue; }
     if (lifted(piece)) continue;
@@ -2128,14 +2145,16 @@ function pieceUnder(x, y) {
 // Who stands under it, unless something in front hides them. They are small: a finger may miss by a little.
 function folkUnder(x, y) {
   const w = toWorld(x, y);
-  for (const piece of [...S.pieces].sort(byDepth).reverse()) {
-    const name = piece.who?.find((one) => {
-      const feet = feetOf(piece, one);
-      if (!feet) return false;
-      const at = worldOf(piece);
-      const { high } = window.PEOPLE[one];
-      return Math.abs(w.x - at.x - feet.x) < high * 0.45 + 4 / cam.z && w.y < at.y + feet.y + 8 / cam.z && w.y > at.y + feet.y - high - 4 / cam.z;
-    });
+  const stands = (piece, one) => {
+    const feet = feetOf(piece, one);
+    if (!feet) return false;
+    const at = worldOf(piece);
+    const { high } = window.PEOPLE[one];
+    return Math.abs(w.x - at.x - feet.x) < high * 0.45 + 4 / cam.z && w.y < at.y + feet.y + 8 / cam.z && w.y > at.y + feet.y - high - 4 / cam.z;
+  };
+  for (const piece of [...S.pieces, ...outsiders()].sort(byDepth).reverse()) {
+    if (piece.outing) { if (stands(piece.outing.piece, piece.outing.name)) return piece.outing; continue; }
+    const name = piece.who?.find((one) => !isOut(piece, one) && stands(piece, one));
     if (name) return { piece, name };
     if (covers(piece, w)) return null;
   }
@@ -2168,7 +2187,7 @@ function down(e) {
   if (shown === 'visit') { // a finger can only greet who lives there
     const who = folkUnder(p.x, p.y);
     const greeted = who?.piece || pieceUnder(p.x, p.y);
-    if (greeted) Object.assign(touch, { mode: 'hold', piece: greeted, who: who?.name });
+    if (greeted) Object.assign(touch, { mode: 'hold', piece: greeted, meets: greeted, who: who?.name });
     else leaveFolk();
     return;
   }
@@ -2190,10 +2209,11 @@ function down(e) {
   if (pour) pour.rate = Math.max(pour.rate, S.bank / 0.4); // whoever cannot wait has the rest at once
   if (underPaper(p.x, p.y)) { leaveFolk(); return; }
   const who = folkUnder(p.x, p.y);
-  const piece = who?.piece || pieceUnder(p.x, p.y);
-  if (!piece) { leaveFolk(); return; }
-  Object.assign(touch, { mode: 'hold', piece, who: who?.name });
-  touch.timer = setTimeout(() => {
+  const out = who && isOut(who.piece, who.name);
+  const piece = (!out && who?.piece) || pieceUnder(p.x, p.y); // whoever is out does not bring the home along: a finger that rests carries what they pass
+  if (!piece && !who) { leaveFolk(); return; }
+  Object.assign(touch, { mode: 'hold', piece, meets: who?.piece || piece, who: who?.name });
+  if (piece) touch.timer = setTimeout(() => {
     touch.mode = 'carry';
     takePiece(piece, { x: touch.x, y: touch.y });
   }, 350);
@@ -2230,7 +2250,12 @@ function up(e) {
   if (e.type !== 'pointercancel') {
     if (drag) drop(speedOf(touch));
     else if (touch.mode === 'card') tapCard(touch.card);
-    else if (touch.mode === 'hold') { touch.piece._poke = now(); if (touch.who) Sound.play('folk'); if (!touch.hurries) meet(touch.piece, touch.who); }
+    else if (touch.mode === 'hold') {
+      const out = outingOf(touch.meets, touch.who);
+      if (out) out.poke = now(); else touch.meets._poke = now();
+      if (touch.who) Sound.play('folk');
+      if (!touch.hurries) meet(touch.meets, touch.who);
+    }
   }
   letGo();
 }
@@ -2274,6 +2299,7 @@ function leave() {
   forgetReplay();
   if (party) endParty(true);
   meeting = null;
+  outings = []; // the picture that the app shows now has everybody at home
   Menu.close();
   save();
   Phone.away = true;
@@ -2380,6 +2406,7 @@ function update(t, dt) {
   const flowing = moveWater(dt);
   const coming = moveLanes(dt);
   const going = moveFolk(dt);
+  moveOutings(t, dt);
   moveFish(t, dt);
   const hanging = moveSunAndMoon(dt);
   // The wind is in the mills, and more of it when the island walks. They start gently.
