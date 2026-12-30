@@ -167,14 +167,27 @@ struct Tally: Codable {
 
   /// The stretches it rested, [from, to] in milliseconds as the app hands them on. The end of a walk that is paused is none.
   var pauses: [[Double]] {
-    zip(stretches, stretches.dropFirst()).compactMap { before, after in before.to.map { [($0 * 1000).rounded(), (after.from * 1000).rounded()] } }
+    // In small pieces, here and below: as one expression it is too much for the compiler of Xcode 26.1.
+    var all: [[Double]] = []
+    for (before, after) in zip(stretches, stretches.dropFirst()) {
+      guard let from = before.to else { continue }
+      let rest: [Double] = [(from * 1000).rounded(), (after.from * 1000).rounded()]
+      all.append(rest)
+    }
+    return all
   }
 
   /// The whole minutes of walking, each stretch cut from its beginning: what is left over at its end is no minute.
   func minutes(_ now: Double) -> [(from: Double, to: Double)] {
-    stretches.flatMap { stretch in
-      (0..<Int(max(0, (stretch.to ?? now) - stretch.from) / 60)).map { (stretch.from + Double($0) * 60, stretch.from + Double($0 + 1) * 60) }
+    var all: [(from: Double, to: Double)] = []
+    for stretch in stretches {
+      let long: Double = max(0, (stretch.to ?? now) - stretch.from)
+      for minute in 0..<Int(long / 60) {
+        let from: Double = stretch.from + Double(minute) * 60
+        all.append((from: from, to: from + 60))
+      }
     }
+    return all
   }
 
   /// How many of them were brisk, from the steps the sensor tells of each: 100 or more. nil when it could not tell of one.
