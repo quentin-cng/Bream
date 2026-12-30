@@ -19,10 +19,11 @@ function tellIsland() {
 }
 
 function islandState() {
-  const { pieces, bank, walked, seen, linked, finger, book } = mine();
+  const { pieces, shelf, bank, walked, seen, linked, finger, book } = mine();
   return {
     pieces: pieces.map(({ id, x, y, paint, order }) => ({ id, x, y, paint, order })),
-    bank, walked, seen, linked: Boolean(linked), finger: Boolean(finger), evening: chosen ?? darkOn(pieces), big: shown === 'big',
+    shelf: shelf.map(({ id, paint, order }) => ({ id, paint, order })),
+    bank, walked, seen, linked: Boolean(linked), finger: Boolean(finger), evening: chosen ?? darkOn(owned(mine())), big: shown === 'big',
     book, who: pieces.flatMap((p) => p.who || []), places: PLACES - pieces.length,
   };
 }
@@ -163,9 +164,9 @@ async function sendPictures(wait = 0, wanted = () => true) {
   const turn = ++turns;
   const still = () => turn === turns && wanted();
   await breathe(wait);
-  const evening = chosen ?? darkOn(mine().pieces);
+  const evening = chosen ?? darkOn(owned(mine()));
   await sendPicture(evening, still);
-  if (!hasEvenings(mine().pieces)) return;
+  if (!hasEvenings(owned(mine()))) return;
   await breathe(LATER);
   await sendPicture(!evening, still);
 }

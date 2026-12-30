@@ -81,6 +81,8 @@ test('an island with a field missing or broken keeps the rest of itself', () => 
   const save = read(JSON.stringify({ island: { pieces: [{ id: 'house', x: 1, y: 2 }, { x: 3 }], bank: 'much', linked: true } }), today);
   assert.deepEqual(save.island, { pieces: [{ id: 'house', x: 1, y: 2, paint: 0, order: 0 }], bank: 0, walked: 0, seen: false, linked: true,
     finger: false, evening: false, big: false, book: null, who: [], places: 0 });
+  const { shelf } = read(JSON.stringify({ island: { pieces: [], shelf: [{ id: 'phare', paint: 7500, order: 4 }, { id: 'pond' }, 7, { paint: 3 }] } }), today).island;
+  assert.deepEqual(shelf, [{ id: 'phare', paint: 7500, order: 4 }, { id: 'pond', paint: 0, order: 0 }]);
   assert.equal(read('{"island":7}', today).island, null);
 });
 

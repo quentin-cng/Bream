@@ -15,8 +15,8 @@ type IslandAnswer =
 
 const today = async (source: HealthSource, day = dayOf(new Date())) => (await source.days(day, day))[0];
 
-/** learn: hears of the day that was read for the island, so that no screen shows an older number beside it. */
-export async function answerIsland(question: IslandQuestion, source: HealthSource, learn?: (day: Day) => void): Promise<IslandAnswer | null> {
+/** learn: hears of the day that was read for the island and says what is shown of it, so that no screen shows another number beside it. */
+export async function answerIsland(question: IslandQuestion, source: HealthSource, learn?: (day: Day) => Day): Promise<IslandAnswer | null> {
   switch (question.type) {
     case 'health':
       return { type: 'health', status: await source.status() };
@@ -26,8 +26,7 @@ export async function answerIsland(question: IslandQuestion, source: HealthSourc
       const { since } = question;
       try {
         const [total, day] = await Promise.all([source.since(since), today(source)]);
-        learn?.(day);
-        return { type: 'steps', since, total, today: day.steps };
+        return { type: 'steps', since, total, today: (learn?.(day) ?? day).steps };
       } catch {
         return { type: 'steps', since, failed: true };
       }

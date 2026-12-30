@@ -2,7 +2,7 @@
 
 Version 0.2, décembre 2026 : l’île et l’app réunies. Le premier prototype, la 0.1, reste dans l’historique.
 
-**Tu marches, ton île grandit.** Bream est une app de marche, en français, pour des adultes qui veulent bouger plus. Au milieu de la barre, un bouton ouvre une petite île qui flotte : tu y poses des dessins à l’encre, tes vrais pas les peignent à l’aquarelle, et quelqu’un vient y habiter.
+**Tu marches, ton île grandit.** Bream est une app de marche, en français, pour des adultes qui veulent bouger plus. Au milieu de la barre, un bouton ouvre une petite île qui flotte : tu y poses des dessins à l’encre, tes vrais pas les peignent à l’aquarelle, et quelqu’un vient y habiter. Elle a 31 places, et un dessin posé sur les cartes se range sans perdre ses pas.
 
 | Accueil | En balade | L’île |
 |---|---|---|

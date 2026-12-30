@@ -35,6 +35,14 @@ const AMOUNTS = ['steps', 'metres', 'floors', 'minutes', 'kcal'] as const;
 const unchanged = (now: Day[], was: Day[]) =>
   now.length === was.length && now.every((day, i) => day.date === was[i].date && AMOUNTS.every((of) => day[of] === was[i][of]));
 
+/** Today never goes back: a watch and a phone that settle which of them counted a walk, or a walk of the app that Health does not have yet, would
+ *  make the number fall and climb again before one's eyes. Once the day is over Health's word counts. */
+export function held(found: Day, shown: Day | undefined): Day {
+  const day = { ...found };
+  for (const of of AMOUNTS) if ((shown?.[of] ?? -1) > (day[of] ?? -1)) day[of] = shown![of];
+  return day;
+}
+
 /** What to ask Health for, one after the other: today and five weeks, then the rest of 400 days, then all before. null: nothing there. */
 export function stretchOf(part: 'recent' | 'year' | 'older', today: string, begins: string | null): [string, string] | null {
   if (part === 'recent') return [addDays(today, -34), today];
@@ -103,6 +111,8 @@ export function createHistory(source: HealthSource, shelf: Shelf, app: App) {
     tell();
   }
 
+  const hold = (day: Day): Day => (day.date === today() ? held(day, state.days.find(({ date }) => date === day.date)) : day);
+
   // At midnight a new day begins, empty, whether Health answers or not.
   function turn() {
     if (state.days[state.days.length - 1].date !== today()) set({ days: merge(state.days, [], today()) });
@@ -136,7 +146,7 @@ export function createHistory(source: HealthSource, shelf: Shelf, app: App) {
     const stretch = stretchOf(part, today(), state.begins);
     if (!stretch) return;
     const found = await source.days(...stretch);
-    const days = merge(state.days, found, today());
+    const days = merge(state.days, found.map(hold), today());
     // The same days as before stay the same list: nothing that was worked out from it is worked out again.
     set({ status: 'asked', days: unchanged(days, state.days) ? state.days : days, at: Date.now(), whole: state.whole && state.status === 'asked' });
   }
@@ -205,13 +215,15 @@ export function createHistory(source: HealthSource, shelf: Shelf, app: App) {
       return () => { listeners.delete(listener); };
     },
 
-    /** Today, as it was just read for someone else. It is written down with the next round. */
-    learn(day: Day) {
-      if (get().status !== 'asked' || day.date !== today()) return;
+    /** Today, as it was just read for someone else, who gets it back as it is shown. It is written down with the next round. */
+    learn(read: Day): Day {
+      if (get().status !== 'asked' || read.date !== today()) return read;
+      const day = hold(read);
       const days = merge(state.days, [day], today());
-      if (unchanged(days, state.days)) return;
+      if (unchanged(days, state.days)) return day;
       state = { ...state, days };
       tell();
+      return day;
     },
 
     /** Nothing that was kept stays, neither here nor for the next start. What may be read is read anew. */

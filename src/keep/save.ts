@@ -78,6 +78,9 @@ export function islandState(value: unknown): IslandState | null {
       object(piece) && typeof piece.id === 'string' && Number.isFinite(piece.x) && Number.isFinite(piece.y)
         ? { ...piece, id: piece.id, x: piece.x as number, y: piece.y as number, paint: number(piece.paint), order: number(piece.order) }
         : null),
+    ...(Array.isArray(value.shelf) && {
+      shelf: list(value.shelf, (piece) => (object(piece) && typeof piece.id === 'string' ? { id: piece.id, paint: number(piece.paint), order: number(piece.order) } : null)),
+    }),
     bank: number(value.bank),
     walked: number(value.walked),
     seen: truth(value.seen),

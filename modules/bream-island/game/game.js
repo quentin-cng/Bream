@@ -7,8 +7,9 @@ const W = 190; // width of a piece's land at zoom 1, in points
 const SIDE = (W * 1024) / 880; // side of its square picture
 const MID = 560 / 1024; // height of the lawn's middle in the picture
 const U = W / 2; // the unit of land.js
-const ROWS = 12; // x + y goes from 0 to this; x - y is -1, 0 or 1: 19 places, one for each card
-const PLACES = ROWS * 1.5 + 1;
+const ROWS = 12; // x + y goes from 0 to this
+const BROAD = 2; // x - y goes from -2 to 2
+const PLACES = 31; // as many as a postcard can tell: src/rules/card.ts
 const PACE = 900; // steps a second while the button that walks is held
 const INK = '#3A2718';
 const CREAM = '#FFF6E3';
@@ -50,9 +51,9 @@ function free(...sheets) {
 // ---------------------------------------------------------------- what is kept
 
 // Who moves into a painted piece: its own folk if they are not on the island yet, else whoever has no home so far. They stay when their
-// house grows. When all have a home, the second one of a large house moves over.
-function moveIn(piece, pieces = S.pieces) {
-  const here = new Set(pieces.flatMap((p) => p.who || []));
+// house grows. When all have a home, the second one of a large house moves over. Who lives in a drawing on the shelf stays with it.
+function moveIn(piece, pieces = S.pieces, shelf = S.shelf) {
+  const here = new Set([...pieces, ...shelf].flatMap((p) => p.who || []));
   piece.who = (KIND[piece.id].who || []).map(([name], i) => {
     const one = piece.who?.[i] || [name, ...Object.keys(window.PEOPLE)].find((other) => !here.has(other))
       || (i ? undefined : pieces.find((p) => p !== piece && p.who?.length > 1)?.who.pop());
@@ -63,17 +64,17 @@ function moveIn(piece, pieces = S.pieces) {
 
 function painted(list) {
   const pieces = list.map(([id, x, y], i) => ({ id, x, y, paint: KIND[id].steps, order: i }));
-  for (const piece of pieces) moveIn(piece, pieces);
+  for (const piece of pieces) moveIn(piece, pieces, []);
   return pieces;
 }
 
-// pieces: { id, x, y, paint: steps it has had, order, who }. bank: steps that no drawing has had yet. walked: all that the finger has walked.
+// pieces: { id, x, y, paint: steps it has had, order, who }. shelf: the same, put away: their cards bring them back as they were. bank: steps that no drawing has had yet. walked: all that the finger has walked.
 // seen: a drawing has been placed. day: the steps of this day, { key, phone, finger }. linked: Apple Health may be read; book: which of its steps
 // have been counted (steps.js). finger: in the app too the button walks. hints: what has been said often enough; laid: the app has laid the first
 // drawing, and no card has been carried yet.
 const fresh = (old) => ({
   pieces: painted([['grove', 0, 0], ['garden', 0, 1], ['pond', 1, 1]]),
-  order: 3, bank: 0, walked: 0, seen: false, day: null, hints: {},
+  shelf: [], order: 3, bank: 0, walked: 0, seen: false, day: null, hints: {},
   // Whoever starts again keeps the link, and this day counts once more.
   linked: Boolean(old?.linked), book: old?.linked ? Steps.begin() : null, finger: Boolean(old?.finger),
 });
@@ -97,7 +98,8 @@ function load() {
     try {
       const s = { ...anew, ...JSON.parse(text) };
       if (!sound(s)) continue;
-      for (const piece of s.pieces) if (!piece.who && finished(piece)) moveIn(piece, s.pieces);
+      s.shelf = (Array.isArray(s.shelf) ? s.shelf : []).filter((p) => KIND[p?.id] && p.paint >= 0);
+      for (const piece of s.pieces) if (!piece.who && finished(piece)) moveIn(piece, s.pieces, s.shelf);
       if (s.linked && !Steps.sound(s.book)) s.book = Steps.begin();
       return s;
     } catch { /* a broken save: the one before it */ }
@@ -125,7 +127,7 @@ function today() {
 
 // ---------------------------------------------------------------- places
 
-const valid = (x, y) => x >= 0 && y >= 0 && Math.abs(x - y) <= 1 && x + y <= ROWS;
+const valid = (x, y) => x >= 0 && y >= 0 && Math.abs(x - y) <= BROAD && x + y <= ROWS;
 const around = ({ x, y }) => [[x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]].filter(([a, b]) => valid(a, b)).map(([a, b]) => ({ x: a, y: b }));
 const same = (a, b) => a.x === b.x && a.y === b.y;
 const pieceAt = (cell, list = S.pieces) => list.find((p) => same(p, cell));
@@ -225,20 +227,30 @@ function besideIt() {
   return { z, x: width / 2 - (at.x + (bx + bw / 2 - 0.5) * SIDE) * z, y: (top + bottom) / 2 - (at.y + (by + bh / 2 - MID) * SIDE) * z };
 }
 
-// A piece that has just been painted, close by, in the middle of what the hand leaves free.
-function closeUp(piece) {
-  const z = clamp(fit(S.pieces, false).z * 1.35, cam.z, 1.5);
+// Close by, what stands at the edge of the island is not brought to the middle: there half of the picture would be sky. As much of the island
+// stays in sight as may be, with x (in the world) no further than `far` points from the middle.
+function leaning(x, z, far) {
+  const [left, right] = [ground.form.outer.left * U, ground.form.outer.right * U];
+  const half = width / 2 / z - 16 / z; // a little air beyond the edge
+  const middle = right - left < 2 * half ? (left + right) / 2 : clamp(x, left + half, right - half);
+  return width / 2 - clamp(middle, x - far / z, x + far / z) * z;
+}
+
+// A drawing that has just been painted or touched, whole, in the middle of what the hand leaves free.
+function closeUp(piece, z = clamp(fit(S.pieces, false).z * 1.35, cam.z, 1.5)) {
   const at = worldOf(piece);
-  const [, by, , bh] = KIND[piece.id].box;
-  return { z, x: width / 2 - at.x * z, y: lerp(safe.top + 60, handTop(), 0.55) - (at.y + (by + bh / 2 - MID) * SIDE) * z };
+  const [bx, by, bw, bh] = KIND[piece.id].box;
+  return { z, x: leaning(at.x + (bx + bw / 2 - 0.5) * SIDE, z, clamp((width - bw * SIDE * z) / 2 - 16, 0, width * 0.24)), y: lerp(safe.top + 60, handTop(), 0.55) - (at.y + (by + bh / 2 - MID) * SIDE) * z };
 }
 
 // Someone who lives here, close by: the feet a little below the middle, so that there is air for what is said.
 function closeTo({ piece, name }) {
-  const z = clamp(fit(S.pieces, false).z * 1.9, 1.3, 2);
+  const wide = fit(S.pieces, false).z;
+  if (!name) return closeUp(piece, clamp(wide * 1.75, 1.2, 1.8));
+  const z = clamp(wide * 1.9, 1.3, 2);
   const at = worldOf(piece);
   const feet = feetOf(piece, name);
-  return { z, x: width / 2 - (at.x + feet.x) * z, y: lerp(safe.top, handTop(), 0.64) - (at.y + feet.y) * z };
+  return { z, x: leaning(at.x + feet.x, z, width * 0.24), y: lerp(safe.top, handTop(), 0.64) - (at.y + feet.y) * z };
 }
 
 function frameIsland(extra = [], jump = false, ms = 600) {
@@ -345,6 +357,16 @@ function moveLand(dt) {
 const folkAt = (pieces = S.pieces) => pieces.flatMap(({ id, x, y }) => (KIND[id].who || []).flatMap(([, ...at]) => [at, at[3]]).filter(Boolean).map(([u, v]) => [x - y + ((u - 0.5) * SIDE) / U, x + y + ((v - MID) * SIDE * 2) / U]));
 
 // Draws the land into its own picture: roughly while it moves, sharp once it rests.
+// While it grows it is made anew for every picture; large land on a slow phone takes too long for that, and then every other picture keeps the
+// one before: what the finger carries goes on smoothly.
+let slowLand = false;
+function growLand() {
+  if (slowLand) { slowLand = false; return; }
+  const from = now();
+  drawLand(true);
+  slowLand = now() - from > 9;
+}
+
 function drawLand(rough) {
   const cells = [...reach.values()].map(({ x, y, from, k }) => ({ x: lerp(from.x, x, k), y: lerp(from.y, y, k) }));
   const form = rough ? Land.shape(cells) : landOf(cells);
@@ -786,15 +808,9 @@ function endParty(cut = false) {
   // Who has seen this much may learn one thing more.
   const { hints } = S;
   const own = S.pieces.filter((p) => p.order >= 3 && finished(p)).length;
-  if (figures && spare() >= 10 && !hints.spare) { hints.spare = 1; tellSpare(1900); }
-  else if (own >= 2 && piece.who?.length && !hints.meet) {
-    hints.meet = 1;
-    const [name] = piece.who;
-    say(`Touche ${window.PEOPLE[name].name.replace(/^L(?=[ae] )/, 'l')} pour l’écouter`, 3400, () => ({ x: middleOf(piece), y: topOf(piece) }), 1900);
-  }
-  else if (own >= 2 && !hints.moved && (hints.move || 0) < 2) {
-    hints.move = (hints.move || 0) + 1;
-    say('Garde appuyé pour déplacer', 3400, () => ({ x: middleOf(piece), y: topOf(piece) }), 1900);
+  if (own >= 2 && !hints.moved && !hints.move) {
+    hints.move = 1;
+    say('Garde appuyé pour déplacer ou ranger', 3400, () => ({ x: middleOf(piece), y: topOf(piece) }), 1900);
   } else if (!drawings().length && !freePlaces(S.pieces).length && !hints.all) {
     hints.all = 1;
     say('Tout est peint. Belle balade !', 5000, () => { const at = toScreen(fish); return { x: at.x, y: at.y - 30 * cam.z }; }, 1900);
@@ -1056,8 +1072,8 @@ function drawLoose(t) {
 
 // ---------------------------------------------------------------- the island
 
-let drag = null; // { kind: 'card'|'piece', id, piece, finger, pos, target, moved: true once it is on its way, ... }
-let flights = []; // on their way back to a card or a place: { piece or id, from, to: () => where, at, speed: the finger's, points a second }
+let drag = null; // { kind: 'card'|'piece', id, piece, stored: from the shelf, over: a piece above the cards, finger, pos, target, moved: true once it is on its way, ... }
+let flights = []; // on their way back to a card or a place: { piece or id, card: that lies there again, stored, from, to: () => where, at, speed: the finger's, points a second }
 let landing = null; // { piece, from, at }
 let spots = null; // the places for what is carried: { cells, upgrades, at, gone: when they leave, missed: when it was let go beside them }
 let hand = { scroll: 0, speed: 0, back: null }; // the cards: points, points a second; back: on a spring to where they belong
@@ -1192,27 +1208,26 @@ function feetOf(piece, name) {
 
 // ---------------------------------------------------------------- someone, close by
 
-// The camera comes close to whoever is touched, who says something one time in two: it goes back when that has been read, or at a touch elsewhere.
-let meeting = null; // { piece, name, says: '' for nothing, at, ms: how long, left: the camera goes back and the paper fades }
+// The camera comes close to what is touched: a drawing, or someone who lives there and now and then says something. It goes back after a while, or at
+// a touch elsewhere.
+let meeting = null; // { piece, name: undefined for the drawing itself, says: '' for nothing, at, ms: how long, left: the camera goes back and the paper fades }
 const spoken = {}; // how many things each has said since the page was opened
-const silent = new Set(); // who only hopped at the last touch
+let spoke = false; // whoever was touched last said something
 
-// One touch in two, or nobody would dare to touch them: else they only hop, close by. Never twice in a row, always the first time of all, and
-// always while the camera is with them.
-function talks(name) {
-  const says = !S.hints.meet || silent.has(name) || (meeting && !meeting.left && meeting.name === name) || Math.random() < 0.5;
-  if (says) silent.delete(name); else silent.add(name);
-  return says;
+// One touch in four: always the first time of all, and never twice in a row.
+function talks() {
+  spoke = !S.hints.meet || (!spoke && Math.random() < 1 / 3);
+  return spoke;
 }
 
-function meet(piece, name = piece.who?.[0]) {
+function meet(piece, name) {
   const { day, evening } = window.TALK[name] || {};
-  if (!day || !finished(piece) || climbing(piece) || !feetOf(piece, name)) { leaveFolk(); return; }
-  const list = dusk > 0.5 ? [evening, ...day] : day;
+  if (!finished(piece) || climbing(piece) || (name && !(day && feetOf(piece, name)))) { leaveFolk(); return; }
+  const list = !day ? [] : dusk > 0.5 ? [evening, ...day] : day;
   const first = dusk > 0.5 ? 0 : Number(Clock.day().slice(-2)); // not the same one every morning
-  const says = talks(name) ? list[(first + (spoken[name] = (spoken[name] ?? -1) + 1)) % list.length] : '';
-  const near = meeting && !meeting.left && meeting.name === name;
-  meeting = { piece, name, says, at: now(), ms: (says ? 3000 : 2600) + 45 * says.length, near };
+  const says = name && talks() ? list[(first + (spoken[name] = (spoken[name] ?? -1) + 1)) % list.length] : '';
+  const near = meeting && !meeting.left && meeting.piece === piece && meeting.name === name;
+  meeting = { piece, name, says, at: now(), ms: says ? 3000 + 45 * says.length : 4000, near };
   hush();
   if (says && !S.hints.meet) { S.hints.meet = 1; save(); }
   if (!near && !(stand > 0)) frameIsland(framed, false, 700);
@@ -1463,12 +1478,14 @@ let lastLook = ''; // which day it was there, and whether it was dark
 const isEvening = () => chosen ?? dark;
 // It falls when it is dark outside, but not before a drawing of one's own has been placed: the app's first pages and pictures are by day.
 const hasEvenings = (pieces) => pieces.some((p) => p.order >= 3);
+// What one has, put away or not.
+const owned = ({ pieces, shelf } = S) => [...pieces, ...shelf];
 const darkOn = (pieces) => Clock.dark() && hasEvenings(pieces);
 function lookOut() {
   const look = `${Clock.day()} ${Clock.dark()}`;
   if (lastLook && look !== lastLook) chosen = null;
   lastLook = look;
-  if (!party) dark = shown === 'visit' ? Clock.dark() : darkOn(S.pieces);
+  if (!party) dark = shown === 'visit' ? Clock.dark() : darkOn(owned());
 }
 
 function drawEvening(t) {
@@ -1715,7 +1732,7 @@ function visit(card, title) {
     pieces.push({ id, x, y, paint: clamp(paint, 0, KIND[id].steps) || 0, order: pieces.length });
   }
   if (!pieces.length) return;
-  for (const piece of pieces) if (finished(piece)) moveIn(piece, pieces);
+  for (const piece of pieces) if (finished(piece)) moveIn(piece, pieces, []);
   letGo();
   save();
   shown = 'visit';
@@ -1835,7 +1852,7 @@ function drawCarried(t) {
     const { x, y, zoom, k } = flightAt(flight, t);
     if (flight.piece) { carry(flight.piece, x, y, zoom, t); continue; }
     ctx.globalAlpha = clamp((1 - k) / 0.3); // a drawing melts into its card
-    drawPiece(ctx, inkOf(flight.id), x, y, zoom);
+    if (flight.stored) carry(flight.stored, x, y, zoom, t); else drawPiece(ctx, inkOf(flight.id), x, y, zoom);
     ctx.globalAlpha = 1;
   }
   if (!drag) return;
@@ -1854,13 +1871,20 @@ function drawCarried(t) {
   ctx.save();
   ctx.translate(x, y);
   ctx.rotate(drag.turn);
-  if (drag.piece) carry(drag.piece, 0, 0, zoom, t); else drawPiece(ctx, inkOf(id), 0, 0, zoom);
+  const own = drag.piece || drag.stored;
+  if (own) carry(own, 0, 0, zoom, t); else drawPiece(ctx, inkOf(id), 0, 0, zoom);
   ctx.restore();
   const alpha = clamp((t - drag.at) / 120);
   const top = Math.max(safe.top + 102, y + (KIND[id].box[1] - MID) * SIDE * zoom - 3);
   const aside = asideAt(top - 32 * large - 9);
+  if (drag.piece) { // the cards take it back
+    const tip = handTop() - Menu.room() - 2;
+    if (drag.stores) hint(drag.over ? 'Lâche pour le ranger' : 'Pose-le ici pour le ranger', width / 2, tip, { alpha: clamp((t - drag.at - 250) / 180), aside: walkShows() ? 98 : 12 });
+    return;
+  }
   if (!drag.places.length) hint('L’île est pleine', x, top, { alpha, aside });
-  else if (drag.kind === 'card' && figures) bubble(`${count(KIND[id].steps)} pas`, x, top, { alpha, aside });
+  else if (drag.stored && finished(drag.stored)) bubble('Déjà peint', x, top, { alpha, aside });
+  else if (figures) bubble(`${count(Math.ceil(KIND[id].steps - (drag.stored?.paint || 0) - HAIR))} pas`, x, top, { alpha, aside });
 }
 
 // A piece in the air, with who lives in it.
@@ -1892,6 +1916,9 @@ function aim() {
       if (far < best) { best = far; target = cell; }
     }
   }
+  const over = Boolean(drag.piece && drag.moved && finger.y >= handTop() - 6);
+  if (over && !drag.over && drag.stores) Phone.feel('selection');
+  drag.over = over;
   if (target && keyOf(target) !== drag.felt) { drag.felt = keyOf(target); Phone.feel('selection'); }
   drag.target = target;
   drag.turn = 0;
@@ -1921,12 +1948,16 @@ function lift(free) {
   aim();
 }
 
+// A card with something on the shelf brings that back before it brings a new one: the last that was put away.
+const storedFor = (id) => S.shelf.filter((p) => rootOf(p.id) === id);
+
 function takeCard(id, finger, rect) {
-  const houses = S.pieces.filter((p) => finished(p) && upgradeOf(p.id) && rootOf(p.id) === id);
+  const stored = storedFor(id).at(-1);
+  const houses = stored ? [] : S.pieces.filter((p) => finished(p) && upgradeOf(p.id) && rootOf(p.id) === id);
   const free = freePlaces(S.pieces);
-  flights = flights.filter((flight) => flight.piece || flight.id !== id);
+  flights = flights.filter((flight) => flight.piece || flight.card !== id);
   drag = {
-    kind: 'card', id, finger, at: now(), moved: true, upgrades: houses,
+    kind: 'card', id: stored?.id || id, card: id, stored, finger, at: now(), moved: true, upgrades: houses,
     places: [...free, ...houses.map((p) => ({ x: p.x, y: p.y }))],
     from: { x: rect.x + rect.w / 2, y: rect.y + 44, zoom: 0.4 },
   };
@@ -1942,7 +1973,7 @@ function takePiece(piece, finger) {
   flights = flights.filter((flight) => flight !== flying);
   piece._held = 0;
   drag = {
-    kind: 'piece', id: piece.id, piece, finger, at: now(), moved: false, upgrades: [],
+    kind: 'piece', id: piece.id, piece, finger, at: now(), moved: false, upgrades: [], stores: others.length > 0 && inOnePart(others),
     start: { ...finger }, hold: { x: (at.x - finger.x) / cam.z, y: (at.y - finger.y) / cam.z },
     places: [...free, ...others.map((p) => ({ x: p.x, y: p.y }))],
     from,
@@ -1964,6 +1995,8 @@ function drop(speed = { x: 0, y: 0 }) {
   const d = drag;
   const t = now();
   let { target } = d;
+  if (d.over && d.stores) { putAway(d, t, speed); return; }
+  if (d.over) say(S.pieces.length > 1 ? 'Sans lui, l’île serait coupée en deux' : 'L’île a besoin de lui', 2600, () => ({ x: middleOf(d.piece), y: topOf(d.piece) }), 300);
   if (!target && unlearned() && d.kind === 'card' && d.finger.y < handTop() - 6) { // the very first drawing cannot miss
     const far = (cell) => { const at = toScreen(worldOf(cell)); return Math.hypot(at.x - d.pos.x, at.y - d.pos.y); };
     [target] = [...d.places].sort((a, b) => far(a) - far(b));
@@ -1974,9 +2007,15 @@ function drop(speed = { x: 0, y: 0 }) {
   spots.gone = t;
   if (d.kind === 'card') {
     let piece = pieceAt(target);
-    if (piece) piece.id = upgradeOf(piece.id).id;
-    else S.pieces.push((piece = { id: d.id, x: target.x, y: target.y }));
-    Object.assign(piece, { paint: 0, order: S.order++ });
+    if (d.stored) { // as it was, with its paint and its turn
+      piece = d.stored;
+      S.shelf = S.shelf.filter((p) => p !== piece);
+      S.pieces.push(piece);
+    } else {
+      if (piece) piece.id = upgradeOf(piece.id).id;
+      else S.pieces.push((piece = { id: d.id, x: target.x, y: target.y }));
+      Object.assign(piece, { paint: 0, order: S.order++ });
+    }
     place(piece, target, from, t);
     pourFrom = t + 350;
     S.seen = true;
@@ -1990,6 +2029,28 @@ function drop(speed = { x: 0, y: 0 }) {
     }
     place(d.piece, target, from, t);
     S.hints.moved = 1;
+  }
+  frameIsland();
+  save();
+}
+
+// Off the island and onto its card: nothing it has is lost.
+function putAway({ piece, pos }, t, speed) {
+  drag = null;
+  spots.gone = t;
+  S.pieces = S.pieces.filter((p) => p !== piece);
+  S.shelf.push(piece);
+  stamps = stamps.filter((stamp) => stamp.piece !== piece);
+  const card = rootOf(piece.id);
+  const index = CARDS.findIndex((kind) => kind.id === card);
+  showCard(index);
+  const over = () => { const r = cardRect(index); return { x: r.x + r.w / 2, y: r.y + 44, zoom: 0.35 }; };
+  flights.push({ card, stored: piece, at: t, speed, from: { x: pos.x, y: pos.y, zoom: cam.z }, to: over });
+  Phone.feel('medium');
+  Sound.play('laid');
+  if (!S.hints.shelf) {
+    S.hints.shelf = 1;
+    say('Rangé\u00a0! Sa carte le ramène tel quel', 3600, () => { const r = cardRect(index); return { x: r.x + r.w / 2, y: r.y + 1 }; }, 500);
   }
   frameIsland();
   save();
@@ -2024,12 +2085,12 @@ const unlearned = () => !S.seen || Boolean(S.hints.laid);
 
 // Back to its card, or to the place it came from. Let go beside the free places, these show themselves twice before they leave.
 function sendBack(d, t, speed = { x: 0, y: 0 }) {
-  const index = CARDS.findIndex((k) => k.id === d.id);
+  const index = CARDS.findIndex((k) => k.id === d.card);
   drag = null;
   const missed = d.kind === 'card' && d.finger.y < handTop() - 6;
   Object.assign(spots, missed ? { missed: t, gone: t + 560 } : { gone: t });
   flights.push({
-    piece: d.piece, id: d.id, at: t, speed, from: { x: d.pos.x, y: d.pos.y, zoom: cam.z },
+    piece: d.piece, id: d.id, card: d.card, stored: d.stored, at: t, speed, from: { x: d.pos.x, y: d.pos.y, zoom: cam.z },
     to: d.piece
       ? () => ({ ...toScreen(worldOf(d.piece)), zoom: cam.z })
       : () => { const r = cardRect(index); return { x: r.x + r.w / 2, y: r.y + 44, zoom: 0.35 }; },
@@ -2127,7 +2188,7 @@ function down(e) {
     return;
   }
   if (pour) pour.rate = Math.max(pour.rate, S.bank / 0.4); // whoever cannot wait has the rest at once
-  if (tapPill(p)) { leaveFolk(); return; }
+  if (underPaper(p.x, p.y)) { leaveFolk(); return; }
   const who = folkUnder(p.x, p.y);
   const piece = who?.piece || pieceUnder(p.x, p.y);
   if (!piece) { leaveFolk(); return; }
@@ -2313,7 +2374,7 @@ function update(t, dt) {
   }
   Menu.tend();
   const wasMoving = landMoving;
-  if (moveLand(dt)) drawLand(true);
+  if (moveLand(dt)) growLand();
   else if (wasMoving) drawLand(false);
   settle(dt);
   const flowing = moveWater(dt);

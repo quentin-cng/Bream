@@ -54,10 +54,15 @@
     const h = Math.ceil((Math.max(...at.map((p) => p[1])) + pad) * GRID) - j0 + 1;
     const swell = margin + close;
     const out = new Float32Array(w * h).fill(99); // distance to the places, less the swelling
+    // Of each place only the points round it: what is further out than this is outside for good, by whatever sum follows.
+    const away = 1 + swell + 0.7;
+    const span = (c, from, size) => [Math.max(0, Math.floor((c - away) * GRID) - from), Math.min(size, Math.ceil((c + away) * GRID) - from + 1)];
     for (const [cx, cy] of at) {
-      for (let j = 0, n = 0; j < h; j += 1) {
+      const [left, right] = span(cx, i0, w);
+      const [top, bottom] = span(cy, j0, h);
+      for (let j = top; j < bottom; j += 1) {
         const dy = (j0 + j) / GRID - cy;
-        for (let i = 0; i < w; i += 1, n += 1) {
+        for (let i = left, n = j * w + left; i < right; i += 1, n += 1) {
           const dx = (i0 + i) / GRID - cx;
           const a = (Math.abs(dx + dy) - 1) * Math.SQRT1_2;
           const b = (Math.abs(dy - dx) - 1) * Math.SQRT1_2;
@@ -312,13 +317,17 @@
   // How badly its edge sticks out into the air: 0 to 1. Its inked lip may a little, the side that melts into the lawn hardly at all. shore: the
   // points of the shore round it.
   const strays = ({ item, x, y, scale, lean }, inside, shore) => {
-    const worst = [0, 0];
+    const worst = [0.1 ** 2, 0.02 ** 2]; // less than this is nothing: below, where the steps begin
     for (const [u, v, soft] of item.rim) {
       const [a, b] = [x + scale * u, y + 2 * scale * (v + lean * u)];
       if (inside(a, b) > (soft ? -0.03 : -0.1)) continue;
       let far = 1e9;
-      for (const [p, q] of shore) far = Math.min(far, (a - p) ** 2 + ((b - q) / 2) ** 2);
-      worst[soft] = Math.max(worst[soft], far);
+      for (let k = 0; k < shore.length; k += 1) {
+        const [across, down] = [a - shore[k][0], (b - shore[k][1]) / 2];
+        const d = across * across + down * down;
+        if (d < far) { far = d; if (d <= worst[soft]) break; } // another one sticks out further
+      }
+      if (far > worst[soft]) worst[soft] = far;
     }
     const [lip, side] = worst.map(Math.sqrt);
     return Math.max(item.look === 270 ? step(0.1, 0.2, lip) : step(0.15, 0.28, lip), step(0.02, 0.09, side));
@@ -711,7 +720,17 @@
     ctx.save();
     ctx.clip();
     const { image, width, height, across, back } = art.lawn;
-    ctx.drawImage(image, ox - (across / 2) * U, oy + back * U, across * U, ((across * height) / width) * U);
+    const high = ((across * height) / width) * U;
+    ctx.drawImage(image, ox - (across / 2) * U, oy + back * U, across * U, high);
+    // Broader land goes on in the same painting, turned round: so its edges meet.
+    for (const side of [-1, 1]) {
+      if (Math.max(-form.bounds.left, form.bounds.right) <= across / 2) break;
+      ctx.save();
+      ctx.translate(ox + side * across * U, oy + back * U);
+      ctx.scale(-1, 1);
+      ctx.drawImage(image, (-across / 2) * U, 0, across * U, high);
+      ctx.restore();
+    }
     ctx.strokeStyle = 'rgba(84,88,30,0.13)';
     for (const wide of [0.14, 0.32, 0.56]) { ctx.lineWidth = wide * U; ctx.stroke(); }
     ctx.restore();

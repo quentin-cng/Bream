@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-// Draws the land for every island a player can build, all 19 places and every set of them that hangs together, and says which fail:
-//   node tests/island/shapes.mjs [--all]
-// None may throw, and every one has rock under it: a save whose land cannot be drawn would lock the player out. There are few enough such sets
-// to check each one every time, so --all changes nothing. They are shared out over the processor's cores but two.
+// Draws the land for the islands a player can build and says which fail:   node tests/island/shapes.mjs [--more]
+// None may throw, and every one has rock under it: a save whose land cannot be drawn would lock the player out. On the 19 places in the middle
+// every set that hangs together is drawn, each time. All 31 have far too many: of those as many again are grown by chance, always the same ones
+// (--more: ten times as many), and the full island. They are shared out over the processor's cores but two.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -11,7 +11,8 @@ import { isMainThread, parentPort, Worker, workerData } from 'node:worker_thread
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const places = [];
-for (let sum = 0; sum <= 12; sum += 1) for (let x = 0; x <= sum; x += 1) if (Math.abs(2 * x - sum) <= 1) places.push({ x, y: sum - x });
+for (const wide of [[0, 1], [2]]) for (let sum = 0; sum <= 12; sum += 1) for (let x = 0; x <= sum; x += 1) if (wide.includes(Math.abs(2 * x - sum))) places.push({ x, y: sum - x });
+const MIDDLE = 19;
 const cellsOf = (set) => places.filter((_, i) => set & (1 << i));
 
 // Each worker: draws the land of the sets it is given.
@@ -50,7 +51,20 @@ async function all() {
     return seen === set;
   };
   const sets = [];
-  for (let set = 1; set < 1 << places.length; set += 1) if (together(set)) sets.push(set);
+  for (let set = 1; set < 1 << MIDDLE; set += 1) if (together(set)) sets.push(set);
+  const grown = new Set([2 ** places.length - 1]);
+  let seed = 7;
+  const luck = (n) => { seed = (Math.imul(seed, 1103515245) + 12345) & 0x7fffffff; return Math.floor((seed / 0x80000000) * n); };
+  const most = sets.length * (process.argv.includes('--more') ? 10 : 1);
+  while (grown.size < most) {
+    let set = 1 << luck(places.length);
+    for (let left = luck(places.length - 1); left > 0; left -= 1) {
+      const free = places.flatMap((_, i) => (!(set & (1 << i)) && beside[i] & set ? [i] : []));
+      set |= 1 << free[luck(free.length)];
+    }
+    if (set >> MIDDLE) grown.add(set);
+  }
+  sets.push(...grown);
 
   const cores = Math.max(1, os.availableParallelism() - 2);
   const done = await Promise.all(Array.from({ length: cores }, (_, n) => new Promise((resolve, reject) => {

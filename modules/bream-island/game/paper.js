@@ -115,16 +115,18 @@ function cardRect(i) {
 
 const cardFaces = {};
 // A card is kept as a picture. It shows the painting, which is what the walking will bring.
-function cardFace(kind) {
+function cardFace(card) {
+  const stored = storedFor(card.id); // what is on the shelf lies on its card, as large as it was
+  const kind = stored.length ? KIND[stored.at(-1).id] : card;
   const { w, h } = cardSize();
   const size = 16 * Math.min(large, 1.15);
-  const key = `${w} ${dpr} ${size} ${figures}`;
-  let face = cardFaces[kind.id];
+  const key = `${w} ${dpr} ${size} ${figures} ${stored.length && `${stored.length} ${kind.id}`}`;
+  let face = cardFaces[card.id];
   if (face?.key === key) return face;
   const [c, g] = make((w + 6) * dpr, (h + 10) * dpr);
   g.scale(dpr, dpr);
   g.translate(3, 2);
-  paper(g, 0, 0, w, h, 16, PAPER);
+  paper(g, 0, 0, w, h, 16, stored.length ? HINT : PAPER);
   const well = { x: 6, y: 6, w: w - 12, h: h - 36 };
   g.imageSmoothingQuality = 'high';
   g.save();
@@ -149,7 +151,13 @@ function cardFace(kind) {
   g.restore();
   // What it takes to paint it: so many steps, or one to three pairs of boots.
   g.translate(w / 2, h - 16);
-  if (figures) {
+  if (stored.length) {
+    const text = stored.length > 1 ? `${stored.length} rangés` : 'Rangé';
+    g.font = `${size}px ${FONT}`;
+    const small = Math.min(1, (w - 24) / g.measureText(text).width);
+    g.scale(small, small);
+    words(g, text, 0, 0, size);
+  } else if (figures) {
     const text = count(kind.steps);
     g.font = `${size}px ${FONT}`;
     const wide = g.measureText(text).width + 25;
@@ -163,7 +171,7 @@ function cardFace(kind) {
   }
   free(face?.canvas);
   face = { key, canvas: c };
-  cardFaces[kind.id] = face;
+  cardFaces[card.id] = face;
   return face;
 }
 
@@ -184,6 +192,10 @@ function stretched(scroll) {
 // A tapped card shows what to do with it, whole.
 function tapCard(card) {
   shows = { card, at: now() };
+  showCard(card);
+}
+
+function showCard(card) {
   const r = cardRect(card);
   const off = Math.min(0, r.x - 12) + Math.max(0, r.x + r.w - (width - 12));
   if (off) hand.back = { end: clamp(hand.scroll + off, 0, handRoom()), off: -off, speed: 0, at: now() };
@@ -192,7 +204,7 @@ function tapCard(card) {
 function moveHand(t, dt) {
   CARDS.forEach(({ id }, i) => {
     const card = cards[i];
-    const out = (drag?.kind === 'card' && drag.id === id) || flights.some((f) => !f.piece && f.id === id);
+    const out = (drag?.kind === 'card' && drag.card === id) || flights.some((f) => !f.piece && f.card === id);
     card.out = clamp(card.out + (out ? dt / 0.08 : -dt / 0.12));
     card.press = clamp(card.press + (touch?.mode === 'card' && touch.card === i ? dt / 0.1 : -dt / 0.15));
   });
@@ -322,8 +334,8 @@ const pillAt = (x, w) => ({ x, y: safe.top + 12, w, h: Math.round(pillSize() * (
 const HAIR = 1e-6; // paint is poured in parts of a step: this much off a whole one is that one
 const counterText = () => `${count(Math.floor(tally + HAIR))} pas`;
 const counterPill = () => pillAt(12, pillRoom(counterText(), TODAY, pillSize()) + 61);
-// Steps that no drawing has taken yet. None while one is being painted: it has them all.
-const spare = () => (drawings().length || party ? 0 : Math.floor(S.bank + HAIR));
+// Steps that no drawing needs. What one will take is off as soon as it is placed, as something that is paid: while it is painted this stands still.
+const spare = () => Math.max(0, Math.floor(S.bank - drawings().reduce((sum, p) => sum + KIND[p.id].steps - p.paint, 0) + HAIR));
 let spareText = '0';
 const sparePill = () => { const first = counterPill(); return pillAt(first.x + first.w + 8, pillRoom(spareText, SPARE, pillSize()) + 53); };
 
@@ -352,28 +364,19 @@ function drawCounter() {
   ctx.globalAlpha = 1;
 }
 
-// What a pill under the finger has to say.
-function tapPill(p) {
-  const inside = (r) => p.x >= r.x - 4 && p.x <= r.x + r.w + 4 && p.y >= r.y - 6 && p.y <= r.y + r.h + 8;
-  if (spared > 0.5 && inside(sparePill())) { tellSpare(); return true; }
-  if (counted > 0.5 && inside(counterPill())) { say('Tes pas d’aujourd’hui', 2000, () => under(counterPill())); return true; }
-  return false;
-}
 // In the app the button with the moon is at the right edge there: a paper as high as that stays beside it.
 const asideAt = (top) => (Phone.shell && top < safe.top + 112 ? 62 : 12);
-const under = (r) => ({ x: r.x + r.w / 2, y: r.y + r.h + 5, under: true, aside: asideAt(r.y + r.h) });
-const tellSpare = (wait) => say(drawings().length ? 'Tes pas peignent ton dessin' : 'Pour ton prochain dessin', 3000, () => under(sparePill()), wait);
 
 // ---------------------------------------------------------------- one thing said in passing
 
-let said = null; // { text, at, ms, where: () => { x, y, under } }
+let said = null; // { text, at, ms, where: () => { x, y } }
 function say(text, ms, where, wait = 0) { said = { text, at: now() + wait, ms, where }; }
 function hush() { if (said) said.ms = Math.min(said.ms, now() - said.at + 200); } // it goes softly
 function drawSaid(t) {
   if (!said) return;
   if (t - said.at > said.ms || drag) { said = null; return; }
-  const { x, y, under: below, aside } = said.where();
-  hint(said.text, x, y, { alpha: passing(t - said.at, said.ms), under: below, aside });
+  const { x, y } = said.where();
+  hint(said.text, x, y, { alpha: passing(t - said.at, said.ms) });
 }
 
 // What someone says who was touched: the name, and under it the words, in as many lines as they need.

@@ -382,6 +382,32 @@ test('today as the island was told it is shown at once, and written with the nex
   assert.deepEqual([stepsOn(history, today), stepsOn(history, addDays(today, -1)), told], [130, 100, 1]);
 });
 
+test('today never goes back while it lasts, here, on the island and after a new start; the day before is what Health says', async (t) => {
+  clock(t);
+  let steps = 6200;
+  const days = async (from, to) => daysFrom(from, to).map((date) => full(date, date === today ? steps : (steps ?? 5000) - 5000));
+  const { shelf, history } = world({ days });
+  await history.refresh();
+  steps = 5800; // a watch and a phone have settled who counted a walk
+  await history.refresh();
+  assert.deepEqual([stepsOn(history, today), stepsOn(history, addDays(today, -1))], [6200, 800]);
+  assert.equal(history.learn(full(today, 5900)).steps, 6200);
+  steps = null;
+  await history.refresh();
+  assert.equal(stepsOn(history, today), 6200);
+  steps = 5800;
+  const next = world({ file: shelf.text, days });
+  await next.history.refresh();
+  assert.equal(stepsOn(next.history, today), 6200);
+  steps = 6250;
+  await next.history.refresh();
+  assert.equal(stepsOn(next.history, today), 6250);
+  t.mock.timers.setTime(new Date(2026, 8, 23, 0, 5).getTime());
+  steps = 6000;
+  await next.history.refresh();
+  assert.equal(stepsOn(next.history, today), 6000);
+});
+
 test('a day is not learnt while Health may not be asked', async (t) => {
   clock(t);
   const { history } = world({ status: async () => 'new' });

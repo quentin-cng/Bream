@@ -12,7 +12,7 @@
   {"wait":1500},
   {"eval":"canvas.setPointerCapture = () => {}; const c = cardRect(1); window.finger = (type, x, y) => canvas.dispatchEvent(new PointerEvent(type, { pointerId: 9, isPrimary: true, clientX: x, clientY: y, bubbles: true, cancelable: true })); finger('pointerdown', c.x + 40, c.y + 40); finger('pointermove', c.x + 40, c.y - 60); 1"},
   {"wait":800},
-  {"eval":"(async () => { const free = drag.places.filter((q) => !pieceAt(q)); for (let i = 0; i < 16; i += 1) { const a = toScreen(worldOf(free[i % free.length])); finger('pointermove', a.x, a.y + 70); await new Promise((done) => { setTimeout(done, 330); }); } return free.length; })()","expect":2},
+  {"eval":"(async () => { const free = drag.places.filter((q) => !pieceAt(q)); for (let i = 0; i < 16; i += 1) { const a = toScreen(worldOf(free[i % free.length])); finger('pointermove', a.x, a.y + 70); await new Promise((done) => { setTimeout(done, 330); }); } return free.length; })()","expect":9},
   {"eval":"const full = sheets.filter((c) => c.width * c.height > 1); full.length <= 12 ? 'emptied' : `${full.length} of ${sheets.length} sheets still hold pixels`","expect":"emptied"},
   {"eval":"finger('pointercancel', 200, 500); 1"},
   {"wait":5200},

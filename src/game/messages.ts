@@ -1,6 +1,7 @@
 /** What the page of the island tells of itself. Only the page writes it. */
 export type IslandState = {
   pieces: { id: string; x: number; y: number; paint: number; order: number }[]; // paint: steps it has had
+  shelf?: { id: string; paint: number; order: number }[]; // drawings that were put away: they come back as they were
   bank: number; // steps that no drawing has had yet
   walked: number; // all that the finger has walked
   seen: boolean; // a drawing of one's own has been placed
