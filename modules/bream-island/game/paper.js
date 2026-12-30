@@ -191,7 +191,8 @@ function stretched(scroll) {
 
 // A tapped card shows what to do with it, whole.
 function tapCard(card) {
-  shows = { card, at: now() };
+  shows = { card, at: now() + (roam ? ROAM.back : 0) }; // from near one would not see where it goes: first the whole island
+  endRoam();
   showCard(card);
 }
 
@@ -229,7 +230,7 @@ const handMoves = () => Boolean(hand.speed || hand.back) || cards.some((card) =>
 // What a card is for, shown by the card itself: it hops, and its drawing goes to a free place. The first one does it every three seconds until a
 // drawing has been placed by hand, any other when it is tapped. { card, since: ms, once } or null.
 function demo(t) {
-  if (drag || spots || flights.length || glide || party || meeting || greeted < 1 || (S.hints.laid && said)) { cycle = null; return null; }
+  if (drag || spots || flights.length || glide || roam || party || meeting || greeted < 1 || (S.hints.laid && said)) { cycle = null; return null; }
   cycle ??= t;
   if (shows && t - shows.at < 2300) return { card: shows.card, since: t - shows.at, once: true };
   shows = null;

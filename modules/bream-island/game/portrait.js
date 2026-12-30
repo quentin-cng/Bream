@@ -33,13 +33,13 @@ function islandState() {
 // The « - 0 » make numbers of their own: Android's web view of early 2025 (Chrome 133) lets a fraction that was put aside change along with
 // the variable it came from, and the screen then kept the portrait's size.
 function elsewhere(view, draws) {
-  const was = [ctx, cam, glide, lean, width - 0, height - 0, dusk - 0, ground, drag, landing, flights, stamps, replay, outings];
-  [ctx, cam, glide, lean, width, height, dusk, ground, drag, landing, flights, stamps, replay, outings] = [view.g, view.cam, null, { x: 0, y: 0 }, view.ground.w * view.cam.z, view.ground.h * view.cam.z, view.dusk, view.ground, null, null, [], [], null, []];
+  const was = [ctx, cam, glide, lean, width - 0, height - 0, dusk - 0, ground, drag, landing, flights, stamps, replay, outings, roam];
+  [ctx, cam, glide, lean, width, height, dusk, ground, drag, landing, flights, stamps, replay, outings, roam] = [view.g, view.cam, null, { x: 0, y: 0 }, view.ground.w * view.cam.z, view.ground.h * view.cam.z, view.dusk, view.ground, null, null, [], [], null, [], null];
   try {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     draws();
   } finally {
-    [ctx, cam, glide, lean, width, height, dusk, ground, drag, landing, flights, stamps, replay, outings] = was;
+    [ctx, cam, glide, lean, width, height, dusk, ground, drag, landing, flights, stamps, replay, outings, roam] = was;
   }
 }
 

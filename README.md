@@ -30,6 +30,8 @@ Puis une commande, selon l’endroit :
 
 La première construction iPhone ou Android est longue. Plusieurs simulateurs ou émulateurs ? Avec `-- --device` derrière la commande, tu choisis dans une liste. Au premier démarrage, tu choisis un dessin, puis l’app demande à lire tes pas : autorise tout (sur iPhone, « Autoriser » ne s’allume qu’après tes choix).
 
+**Regarder de près.** Deux doigts rapprochent l’île, un doigt s’y promène. Cinq secondes sans y toucher, ou deux touches sur le ciel, et on la revoit en entier.
+
 **Peindre sans marcher.** Il faut un dessin à peindre sur l’île : celui du premier démarrage, ou un autre que tu y glisses. Tant qu’aucun pas n’est compté, l’app propose « Essayer avec le doigt » ; sinon, c’est « Marcher au doigt », vers le bas de Profil, sous « Pour essayer ». Garde ensuite le doigt sur « Marcher », le bouton aux bottes de l’île (le grand bouton vert de l’accueil, lui, enregistre une vraie marche). Dans le navigateur il n’y a pas de vraie Santé : « Relier Apple Santé » y donne des journées d’exemple.
 
 **Ce qui surprend, sans gravité :**
