@@ -1,6 +1,7 @@
 /** What the page of the island tells of itself. Only the page writes it. */
 export type IslandState = {
   pieces: { id: string; x: number; y: number; paint: number; order: number }[]; // paint: steps it has had
+  shelf?: { id: string; paint: number; order: number }[]; // drawings that were put away: they come back as they were
   bank: number; // steps that no drawing has had yet
   walked: number; // all that the finger has walked
   seen: boolean; // a drawing of one's own has been placed
@@ -19,10 +20,14 @@ type IslandCard = { pieces: { id: string; x: number; y: number; paint: number }[
 export type ToIsland =
   | { type: 'enter'; numbers: boolean } // the whole game, with its numbers or without
   // The island alone, between these points of the page. near: close by what is being painted. low: no small rock below it hangs down past that.
+  // walks: on its legs, all of it, while a walk goes on; where there is no room for them, or for whoever wants less motion, it hangs near.
   // again: a walk is over; the drawing of that order is framed and its colour climbs from that paint to what it is now.
-  | { type: 'show'; top: number; bottom: number; near?: boolean; low?: number; again?: { order: number; paint: number } }
+  | { type: 'show'; top: number; bottom: number; near?: boolean; walks?: boolean; low?: number; again?: { order: number; paint: number } }
   | { type: 'leave' } // it cannot be seen: it stands still
   | { type: 'link' }
+  | { type: 'sounds'; on: boolean; air: boolean; steps: boolean } // what one wants to hear of it: modules/bream-island/game/sound.js
+  | { type: 'sound'; name: 'find' } // one of the app itself, which has no player of its own
+  | { type: 'lay'; id: string } // the first drawing, chosen in the first start
   | { type: 'try'; what: 'finger' | 'evening' | 'big'; on: boolean }
   | { type: 'renew' }
   | { type: 'visit'; island: IslandCard; title?: string } // title: on a paper at the top

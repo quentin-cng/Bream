@@ -7,8 +7,9 @@ import { useIsland } from '../../game/island';
 import { stillOf } from '../../game/still';
 import { keep, useKeep, type Save } from '../../keep';
 import { Go, Press, Quiet } from '../../look/Press';
+import { Sign } from '../../look/Sign';
 import { T } from '../../look/T';
-import { ROUND, SIDE, WIDEST, gradient } from '../../look/theme';
+import { C, ROUND, SIDE, WIDEST, gradient } from '../../look/theme';
 import { phone } from '../../phone';
 import { isOwn, unpack } from '../../rules/card';
 import { dayOf } from '../../rules/day';
@@ -34,8 +35,17 @@ export function Friends({ open }: { open: boolean }) {
   return (
     <Place title={words.bar.friends} open={open}>
       <Own width={wide} />
-      <T as="h2" style={styles.heading}>{w.islands}</T>
-      {!cards.length && <T soft style={styles.how}>{w.how}</T>}
+      <T as="h2" style={styles.heading}>{cards.length ? w.islands : w.visit}</T>
+      {!cards.length && (
+        <View style={styles.how}>
+          {w.how.map((step, i) => (
+            <View key={step} style={styles.step}>
+              <View style={styles.nth}><T as="small" strong colour={C.steps.words} maxFontSizeMultiplier={1.2}>{i + 1}</T></View>
+              <T style={styles.says}>{step}</T>
+            </View>
+          ))}
+        </View>
+      )}
       {/* Over the islands, where one looks for it however many there are. */}
       {phone.can.pick && <Quiet icon="image" onPress={() => { void openOne(); }} style={styles.openOne}>{w.open}</Quiet>}
       {cards.length > 0 && (
@@ -74,6 +84,7 @@ function Tile({ card, width, today }: { card: Save['cards'][number]; width: numb
       <Picture uri={cardPictures.uri(card.id)} width={width} alone />
       <T as="h3" numberOfLines={1} style={styles.name}>{name || w.island('')}</T>
       <T as="tiny" soft numberOfLines={1}>{came}</T>
+      <View style={styles.go}><T as="small" strong colour={C.steps.words}>{w.go}</T><Sign of="caret-right" size={12} colour={C.steps.words} bold /></View>
     </Press>
   );
 }
@@ -122,7 +133,11 @@ const styles = StyleSheet.create({
   heading: { marginTop: 28, marginBottom: 10 },
   cards: { flexDirection: 'row', flexWrap: 'wrap', columnGap: 12, rowGap: 18 },
   name: { marginTop: 8 },
-  how: { marginBottom: 14 },
+  how: { gap: 12, marginBottom: 18 },
+  step: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  nth: { width: 30, height: 30, borderRadius: 15, alignItems: 'center', justifyContent: 'center', backgroundColor: C.steps.pale },
+  says: { flex: 1 },
+  go: { marginTop: 4, flexDirection: 'row', alignItems: 'center', gap: 4 },
   openOne: { marginBottom: 18 },
   looking: { paddingVertical: 28 },
   said: { paddingBottom: 8 },

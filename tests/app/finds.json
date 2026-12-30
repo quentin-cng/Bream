@@ -1,0 +1,28 @@
+[
+  {"note": "What is written down here is written by the page alone: from the island’s frame it would be another tab’s, and the page would begin anew."},
+  {"note": "The finds, on Camille’s island on Wednesday 13 January 2027 at noon: none yet, then four and the one of this week on the card of its challenge."},
+  {"first": "(()=>{const R=Date;const shift=new R(2027,0,13,12).getTime()-R.now();window.Date=class extends R{constructor(...a){if(a.length)super(...a);else super(R.now()+shift)}static now(){return R.now()+shift}}})()"},
+  {"first": "@windmill.js"},
+  {"sees": [" Camille", "Peindre le moulin"]}, {"wait": 900},
+  {"eval": "document.querySelector('[aria-label^=\"Le défi\"]').scrollIntoView({block: 'center'}); 1"}, {"wait": 900}, {"sees": ["Le défi de la semaine", "Au bout, une trouvaille."]}, {"picture": "00-promise"},
+  {"tap": "=Profil"}, {"sees": ["Tes trouvailles", "0 sur 52", "Réussis le défi de la semaine"]}, {"wait": 700},
+  {"eval": "[...document.querySelectorAll('[aria-label^=\"Tes trouvailles\"]')].at(-1).scrollIntoView({block: 'center'}); 1"}, {"wait": 500}, {"picture": "01-none"},
+  {"tap": "[aria-label=\"Tes trouvailles, 0 sur 52\"]"}, {"sees": ["L’hiver", "0 sur 13", "Le printemps"]}, {"wait": 700}, {"picture": "02-page-empty"},
+
+  {"first": "if(window===top){const k=JSON.parse(localStorage.getItem('bream-app-keep'));localStorage.setItem('bream-app-keep',JSON.stringify({...k,first:'2026-11-02',finds:[{id:'gland',day:'2026-11-05'},{id:'marron',day:'2026-11-14'},{id:'pomme-pin',day:'2026-12-10'},{id:'plume-geai',day:'2027-01-12'}]}))}"},
+  {"sees": " Camille"}, {"wait": 900},
+  {"eval": "document.querySelector('[aria-label^=\"Le défi\"]').scrollIntoView({block: 'center'}); 1"}, {"wait": 900}, {"sees": ["Trouvé en chemin", "une plume de geai"]}, {"picture": "03-card"},
+  {"tap": "=Trouvé en chemin : une plume de geai"}, {"sees": ["Une plume de geai", "c’est la lumière qui joue", "Trouvé le 12 janvier"]}, {"wait": 600}, {"picture": "04-sheet"},
+  {"tap": "=Fermer"}, {"wait": 700},
+  {"tap": "=Profil"}, {"wait": 700}, {"eval": "document.querySelector('[aria-label^=\"Tes trouvailles\"]').scrollIntoView({block: 'center'}); 1"}, {"wait": 500}, {"picture": "05-row"},
+  {"tap": "[aria-label^=\"Tes trouvailles,\"]"}, {"sees": ["Chaque défi de la semaine réussi", "Une pomme de pin"]}, {"wait": 700}, {"picture": "06-page"},
+  {"note": "What is not found yet keeps its secret, also for whoever listens to the page."},
+  {"eval": "document.body.innerHTML.includes('une bille') || document.body.innerText.includes('bille')", "expect": false},
+  {"tap": "=Retour"}, {"sees": ["Ma marche"]}, {"wait": 600},
+
+  {"first": "if(window===top){const all=JSON.parse(localStorage.getItem('bream-app-keep'));localStorage.setItem('bream-app-keep',JSON.stringify({...all,finds:'pomme-pin plume-geai bille galet-perce gui cle eglantine feuille-givree bouton lichen pompon patte-renard chaton paquerette violette plume-pie escargot ruban-bleu cerisier trefle pissenlit muguet de-coudre bourgeon caillou-blanc myosotis coque fraise coquelicot patelle verre-poli mue-cigale lavande plume-colvert saint-jacques epi galet-coeur grelot mure gland marron erable samare noisette plume-faisan noix faine ginkgo prunelle pince-linge silex ecorce'.split(' ').map((id,i)=>({id,day:new Date(Date.UTC(2026,0,5+i*7)).toISOString().slice(0,10)}))}))}"},
+  {"sees": " Camille"}, {"wait": 900}, {"tap": "=Profil"}, {"sees": "Ma marche"}, {"wait": 700}, {"tap": "[aria-label=\"Tes trouvailles, 52 sur 52\"]"}, {"wait": 900}, {"picture": "07-all-1"},
+  {"eval": "[...document.querySelectorAll('*')].findLast((e) => e.textContent === 'Le printemps').scrollIntoView(); 1"}, {"wait": 500}, {"picture": "08-all-2"},
+  {"eval": "[...document.querySelectorAll('*')].findLast((e) => e.textContent === 'L’été').scrollIntoView(); 1"}, {"wait": 500}, {"picture": "09-all-3"},
+  {"eval": "[...document.querySelectorAll('*')].findLast((e) => e.textContent === 'L’automne').scrollIntoView(); 1"}, {"wait": 500}, {"picture": "10-all-4"}
+]

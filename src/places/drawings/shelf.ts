@@ -1,7 +1,7 @@
 // What one's own island has of the drawings: which are painted, which is being painted, and which can still be painted.
 //
 // What is counted are the cards of the game: 19 drawings. One that stands twice on the island counts once, and a house made larger is
-// still the house. The three that are there from the beginning count: they are painted and one sees them.
+// still the house. The three that are there from the beginning count: they are painted and one sees them. One that was put away counts too.
 import type { IslandState } from '../../game/messages';
 import { PIECES, cardOf, comersOf, homesOf, under } from '../album/folk';
 
@@ -15,17 +15,17 @@ export type Drawing = {
   placed: boolean; // still to be painted and already on the island
 };
 
-type Island = Pick<IslandState, 'pieces' | 'who'>;
+type Island = Pick<IslandState, 'pieces' | 'shelf' | 'who'>;
 
 /** painting: the piece that is being painted, which is told as `now` and not again among those to come. */
 export function shelfOf(island: Island, painting: string | null, met: Record<string, string>): { painted: Drawing[]; now: Drawing | null; toCome: Drawing[] } {
   const price = new Map(PIECES.map((piece) => [piece.id, piece.steps]));
   const rank = new Map(PIECES.map((piece, i) => [piece.id, i])); // a larger house stands after the smaller one
-  const done = ({ id, paint }: Island['pieces'][number]) => paint > price.get(id)! - 0.5; // half a step short is painted, as in game.js
+  const done = ({ id, paint }: { id: string; paint: number }) => paint > price.get(id)! - 0.5; // half a step short is painted, as in game.js
 
   // For each card: the largest of it that is painted, and when the last of it was placed.
   const standing = new Map<string, { id: string; order: number }>();
-  for (const piece of island.pieces) {
+  for (const piece of [...island.pieces, ...(island.shelf ?? [])]) {
     const id = done(piece) ? piece.id : under(piece.id); // a house that is being made larger still shows the one before
     if (!id) continue;
     const had = standing.get(cardOf(id));

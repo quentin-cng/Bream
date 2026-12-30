@@ -44,7 +44,7 @@
   {"tap": "=Plus tard"}, {"wait": 1200},
   {"eval": "[kept().plan.done.length, kept().plan.done[0].felt, kept().plan.walks, kept().plan.last === ago(0)]", "expect": [1, "good", 1, true]},
   {"until": "reads('Marche du jour faite · 1 sur 3 cette semaine')"}, {"eval": "show('Marche du jour faite')"}, {"wait": 500}, {"picture": "11-home-today"},
-  {"eval": "show('=Marcher'.slice(1))"}, {"tap": "=Marcher"}, {"sees": ["On y va ?"]}, {"wait": 700},
+  {"eval": "show('=Partir en balade'.slice(1))"}, {"tap": "=Partir en balade"}, {"sees": ["On y va ?"]}, {"wait": 700},
   {"eval": "reads('Marche de 10 minutes dont') || reads('· semaine 1')", "expect": false},
   {"tap": "[aria-label=\"Fermer\"]"}, {"wait": 500},
 
@@ -95,7 +95,7 @@
   {"tap": "=Huit semaines faites"}, {"sees": ["Garder les marches de la semaine 8"]}, {"wait": 500},
   {"tap": "=Garder les marches de la semaine 8"}, {"sees": ["La suivante t’attend"]}, {"wait": 500},
   {"eval": "[kept().plan.over, kept().plan.stays, kept().plan.week, reads('Les huit semaines sont faites')]", "expect": [false, true, 7, false]},
-  {"eval": "planAt(1, 7, [], { over: true, walks: 24 })"}, {"first": "1"}, {"sees": ["Marcher"]}, {"wait": 900},
+  {"eval": "planAt(1, 7, [], { over: true, walks: 24 })"}, {"first": "1"}, {"sees": ["Partir en balade"]}, {"wait": 900},
   {"tap": "=Profil"}, {"wait": 500}, {"tap": "=Plan de marche"}, {"sees": ["Passer au niveau 2"]}, {"wait": 500},
   {"tap": "=Passer au niveau 2"}, {"sees": ["Marche de 15 minutes"]}, {"wait": 500},
   {"eval": "[kept().plan.level, kept().plan.week, kept().plan.over, kept().plan.walks]", "expect": [2, 0, false, 24]},

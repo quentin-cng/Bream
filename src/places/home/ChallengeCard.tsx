@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { history, useHistory } from '../../health/history';
 import { keep, useKeep } from '../../keep';
 import { Card } from '../../look/Card';
+import { Press } from '../../look/Press';
 import { Track } from '../../look/Ring';
 import { Badge, Sign } from '../../look/Sign';
 import { T } from '../../look/T';
@@ -10,9 +11,14 @@ import { C } from '../../look/theme';
 import { longDay } from '../../numbers';
 import { challengeOf, newFinds } from '../../rules/challenge';
 import { addDays } from '../../rules/day';
+import { nextFind } from '../../rules/finds';
 import { walker } from '../../walk/here';
 import { useWalks, walks } from '../../walk/walks';
+import { shell } from '../../shell/state';
 import { words } from '../../words';
+import { FindPicture } from '../finds/FindPicture';
+import { FindSheet } from '../finds/Finds';
+import { FIND_WORDS } from '../finds/words';
 
 const w = words.challenge;
 
@@ -40,7 +46,8 @@ export function ChallengeCard() {
   if (!challenge) return null;
   const { week, kind, target, have, share } = challenge;
   // What is written down holds, also when Health has since lowered a number.
-  const done = finds.find((find) => find.day >= week && find.day <= addDays(week, 6))?.day ?? challenge.done;
+  const find = finds.find((one) => one.day >= week && one.day <= addDays(week, 6));
+  const done = find?.day ?? challenge.done;
 
   const asks = gentle ? w.gentle[kind] : w.asks[kind](target);
   const count = !gentle && finds.length ? w.count(finds.length) : '';
@@ -48,9 +55,11 @@ export function ChallengeCard() {
   // One flag is nothing to count: the bar shows how near the weekend came.
   const far = done || gentle || kind === 'fin' ? '' : w.of(w.have(kind, have), w.have(kind, target));
 
+  const brought = find && FIND_WORDS[find.id] ? words.finds.brought(FIND_WORDS[find.id].name) : '';
+  const promise = !done && nextFind(finds, week) ? words.finds.promise : '';
   return (
     <Card style={styles.card}>
-      <View accessible accessibilityLabel={[w.title, count, asks, reached || far].filter(Boolean).join('. ')} style={styles.all}>
+      <View accessible accessibilityLabel={[w.title, count, asks, reached || far, promise].filter(Boolean).join('. ')} style={styles.all}>
         <View style={styles.head}>
           <Badge of="flag" colour="#ffffff" ground={C.gold.sign} size={40} />
           <View style={styles.words}>
@@ -65,8 +74,15 @@ export function ChallengeCard() {
             <Sign of="check-circle" size={20} colour={C.green} />
             <T as="small" strong colour={C.steps.words}>{reached}</T>
           </View>
-        ) : far ? <T as="small" soft>{far}</T> : null}
+        ) : far || promise ? <T as="small" soft>{[far, promise].filter(Boolean).join('. ')}</T> : null}
       </View>
+      {brought ? (
+        <Press onPress={() => shell.sheet(<FindSheet id={find!.id} />)} style={styles.found}>
+          <FindPicture id={find!.id} size={40} />
+          <T as="small" strong style={styles.words}>{brought}</T>
+          <Sign of="caret-right" size={14} colour={C.ghost} bold />
+        </Press>
+      ) : null}
     </Card>
   );
 }
@@ -77,4 +93,5 @@ const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   words: { flex: 1, minWidth: 0 },
   done: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  found: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 14, padding: 10, borderRadius: 18, backgroundColor: C.page },
 });

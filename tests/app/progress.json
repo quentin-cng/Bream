@@ -111,7 +111,7 @@
   {"tap": "[aria-label=\"Retour\"]"}, {"wait": 700}, {"tap": "[aria-label=\"Retour\"]"}, {"wait": 700},
 
   {"note": "Without the numbers."},
-  {"tap": "=Profil"}, {"wait": 700}, {"tap": "[aria-label=\"Sans les nombres\"]"}, {"wait": 500}, {"tap": "=Progrès"}, {"wait": 1000}, {"picture": "24-gentle"},
+  {"tap": "=Profil"}, {"wait": 700}, {"eval": "document.querySelector('[aria-label=\"Sans les nombres\"]').scrollIntoView({block: 'center'}); 1"}, {"wait": 400}, {"tap": "[aria-label=\"Sans les nombres\"]"}, {"wait": 500}, {"tap": "=Progrès"}, {"wait": 1000}, {"picture": "24-gentle"},
   {"eval": "[/la semaine d’avant/.test(T.text()), /\\d ?(pas|km|kcal)(?![a-zé])|Tes records|Total|Moyenne/.test(T.text()), T.labels().some(l => /\\d ?(pas|km|kcal)(?![a-zé])/.test(l) && !/^Accueil/.test(l)), T.bars().length]", "expect": [true, false, false, 7]},
   {"tap": "[aria-label^=\"Lundi\"]"}, {"wait": 500},
   {"eval": "[T.chosen().length, /Objectif (non )?atteint|En cours/.test(T.text())]", "expect": [1, true]},

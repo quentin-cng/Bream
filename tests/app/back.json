@@ -21,12 +21,12 @@
   {"until":"!window.gone"}, {"sees":["Te revoilà","Rien n’est perdu","sont pour ton île"]}, {"wait":300}, {"picture":"03-back"},
   {"eval":"document.body.innerText.includes('depuis la dernière fois')","expect":false},
   {"sees":["Le phare est peint","Choisir la suite"]}, {"wait":700}, {"picture":"04-painted-meanwhile"},
-  {"tap":"=Plus tard"}, {"wait":900}, {"sees":["Te revoilà","Marcher"]}, {"picture":"05-welcome"},
+  {"tap":"=Plus tard"}, {"wait":900}, {"sees":["Te revoilà","Partir en balade"]}, {"picture":"05-welcome"},
   {"size":[320,568]}, {"wait":600}, {"picture":"06-small"}, {"size":[402,874]},
 
   {"note":"Opened once more: said is said."},
   {"eval":"later(0.1)","expect":0.1},
-  {"until":"!window.gone"}, {"sees":[" Camille","Marcher"]}, {"wait":900},
+  {"until":"!window.gone"}, {"sees":[" Camille","Partir en balade"]}, {"wait":900},
   {"eval":"document.body.innerText.includes('Te revoilà')","expect":false},
 
   {"note":"For whoever wants no numbers there is none in it."},

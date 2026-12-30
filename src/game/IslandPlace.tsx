@@ -3,7 +3,7 @@ import { StyleSheet } from 'react-native';
 
 import { history } from '../health/history';
 import { openHealth } from '../health/open';
-import { keep } from '../keep';
+import { keep, useKeep } from '../keep';
 import { hearRead } from '../places/friends/read';
 import { brought } from '../rules/brought';
 import type { Room } from '../shell/room';
@@ -18,7 +18,7 @@ import { painted } from './painted';
 import { speak, speakThrough } from './speak';
 import { PRICES } from './useWaiting';
 
-/** home: alone, all of it, above the first screen. walk: alone, close by. over: the same after it, all of it. island: the game. covered: behind a
+/** home: alone, all of it, above the first screen. walk: alone, on its legs, and close by in a pause. over: the same after it, all of it. island: the game. covered: behind a
  *  screen that hides it. */
 export type Scene = 'home' | 'walk' | 'over' | 'island' | 'covered';
 
@@ -38,19 +38,25 @@ export function IslandPlace({ scene, room, onStands }: { scene: Scene; room: Roo
 
   useEffect(() => { speakThrough(view.current); return () => speakThrough(null); }, []);
 
+  const on = usePhase() === 'on';
+  const strolls = scene === 'walk' && on;
   const place = useEffectEvent(() => {
     if (scene === 'island') speak({ type: 'enter', numbers: !keep.get().gentle });
     else if (scene === 'covered') speak({ type: 'leave' });
     else if (scene === 'over') speak(after(room.over));
-    else speak(scene === 'walk' ? { type: 'show', ...room.near, near: true } : { type: 'show', ...room.island });
+    else speak(scene === 'walk' ? { type: 'show', ...room.near, near: true, walks: on } : { type: 'show', ...room.island });
   });
   useEffect(() => {
     const later = setTimeout(place, scene === 'covered' ? SLIDE : 0);
     return () => clearTimeout(later);
-  }, [scene, room]);
+  }, [scene, room, strolls]);
+
+  const { sounds } = useKeep();
+  const tellSounds = useEffectEvent(() => speak({ type: 'sounds', on: sounds.on, air: sounds.air, steps: sounds.steps }));
+  useEffect(() => { tellSounds(); }, [sounds]);
 
   // The page asks by itself four times a minute. During a walk its drawing is painted before one's eyes.
-  const walking = usePhase() === 'on' && scene !== 'covered';
+  const walking = on && scene !== 'covered';
   const tellSteps = useEffectEvent(async () => {
     const since = island.get().state?.book?.since;
     const answer = since === undefined ? null : await answerIsland({ type: 'steps', since }, source, history.learn);
@@ -71,7 +77,7 @@ export function IslandPlace({ scene, room, onStands }: { scene: Scene; room: Roo
     if (message.type === 'back') { shell.leave(); return; }
     if (message.type === 'openHealth') { openHealth(); return; } // on Android the view does it itself
     // The first thing a page asks, one that was loaded anew too: it does not know yet what is to be seen of it.
-    if (message.type === 'health') { onStands(false); place(); }
+    if (message.type === 'health') { onStands(false); tellSounds(); place(); }
     const answer = await answerIsland(message as never, source, history.learn);
     if (answer) view.current?.tell(answer);
     if (message.type === 'connect') void history.anew();

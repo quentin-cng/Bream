@@ -63,8 +63,9 @@ test('the day that was read for the island is handed on, whole; after a failure 
   noon(t);
   const learnt = [];
   const { health } = healthOf({ since: () => 18500, days: () => reading(6240) });
-  await answerIsland({ type: 'steps', since: moment }, health, (day) => learnt.push(day));
-  await answerIsland({ type: 'steps', since: moment }, healthOf({ since: fails, days: () => reading(7000) }).health, (day) => learnt.push(day));
+  const learn = (day) => { learnt.push(day); return { ...day, steps: 6300 }; };
+  assert.equal((await answerIsland({ type: 'steps', since: moment }, health, learn)).today, 6300); // the number that the screens show
+  await answerIsland({ type: 'steps', since: moment }, healthOf({ since: fails, days: () => reading(7000) }).health, learn);
   assert.deepEqual(learnt, reading(6240));
 });
 

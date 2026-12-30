@@ -16,7 +16,7 @@
   {"wait":900},
   {"eval":"[figures, counted, spared, [...told].join('|')].join()","expect":"false,0,0,"},
   {"picture":"without"},
-  {"drag":[[150,790],[150,640],[95,520]],"ms":500,"stop":300},
+  {"drag":[[150,790],[150,640],[136,495]],"ms":500,"stop":300},
   {"until":"S.pieces.length === 5 && !drag"},
   {"wait":300},
   {"eval":"[...told].join('|')","expect":""},

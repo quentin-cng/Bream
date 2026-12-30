@@ -68,11 +68,11 @@
     let slowest = 0;
     const rest = () => {
       let ms = 0;
-      for (; ms < 40000 && (landMoving || glide || stand > 0 || flights.length || landing || party || said || shows || stamps.length || (S.bank >= 1 && drawings().length)); ms += 50) run(50);
+      for (; ms < 40000 && (landMoving || glide || roam || stand > 0 || flights.length || landing || party || meeting || said || shows || stamps.length || (S.bank >= 1 && drawings().length)); ms += 50) run(50);
       slowest = Math.max(slowest, ms);
       run(400);
       if (landMoving) say('the land never rests');
-      if (glide) say('the camera never rests');
+      if (glide || roam) say('the camera never rests');
       if (party || pour || spots || flights.length) say(`never over: ${[party && 'the celebration', pour && 'the pour', spots && 'the free places', flights.length && 'a flight'].filter(Boolean)}`);
       if (Math.abs(today().phone + today().finger - tally) > 1) say('the counter is behind');
       const [land, pieces] = [[...reach.keys()], S.pieces.map(keyOf)].map((keys) => keys.sort().join(' '));
@@ -99,11 +99,20 @@
       if (k < 0.95) { const b = walkButton(); return ['walk', b.x, b.y]; }
       return ['sky', luck() * width, luck() * height * 0.6];
     };
+    // The second one goes away from the first, or towards it, and the view is never lost.
+    let pinches = 0;
+    const twoFingers = () => {
+      if (!touch?.second) return;
+      pinches += 1;
+      const far = pinches % 3 ? 90 : -60;
+      for (let i = 1; i <= 8; i += 1) { move(event('pointermove', 200 + (far * i) / 8, 300 + (far * i) / 8, 2, false)); run(16); }
+      if (roam && !(cam.z > roam.home.z * 0.5 && cam.z < nearest() * 1.8 && Math.abs(toScreen({ x: 0, y: 0 }).x) < 3000)) say('the view is lost');
+    };
     // Things that happen while a finger is down.
     const mishap = () => {
       const k = luck();
       if (k < 0.08) { story.push('resize'); Object.assign(canvas.style, { width: `${luck() < 0.5 ? 402 : 375}px`, height: `${luck() < 0.5 ? 874 : 720}px` }); resize(); }
-      else if (k < 0.14) { story.push('second finger'); down(event('pointerdown', 200, 300, 2, false)); up(event('pointerup', 200, 300, 2, false)); }
+      else if (k < 0.14) { story.push('second finger'); down(event('pointerdown', 200, 300, 2, false)); twoFingers(); up(event('pointerup', 200, 300, 2, false)); }
       else if (k < 0.18) { story.push('blur'); letGo(); }
       else if (k < 0.21) { story.push('lost finger'); down(event('pointerdown', 30, 200, 3)); }
       else if (k < 0.24) { story.push('steps'); S.bank += 700; before += 700; }
@@ -160,7 +169,7 @@
     drop = dropAll;
     canvas.style.width = canvas.style.height = '';
     resize();
-    console.log(`${count} touches, ${drags} ended in a drag, ${S.pieces.length} pieces, at most ${slowest} ms to rest`);
+    console.log(`${count} touches, ${drags} ended in a drag, ${pinches} with two fingers, ${S.pieces.length} pieces, at most ${slowest} ms to rest`);
     return found.length ? `FOUND ${found.join(' | ')}` : 'nothing wrong';
   };
 })();

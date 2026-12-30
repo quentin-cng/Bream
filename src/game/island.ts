@@ -9,7 +9,7 @@ import { pictures } from './pictureFile';
 
 export type { IslandPicture, LastIsland } from './islandStore';
 
-const { PIECES } = globalThis as unknown as { PIECES: { id: string; steps: number; on?: string }[] };
+const { PIECES } = globalThis as unknown as { PIECES: { id: string }[] };
 
 export const island = createIsland(keep, pictures, Date.now, (pieces, at) => eveningOn(pieces, at, PIECES));
 

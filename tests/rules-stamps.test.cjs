@@ -140,6 +140,8 @@ test('painted drawings of the island, today: the island keeps no dates', () => {
   assert.equal(stamps({ island: island(['grove'], 1499) })['ile-1'].day, null);
   assert.equal(stamps({ island: island(['maison-2'], 0) })['ile-1'].day, today);
   assert.equal(stamps({ island: island(['of-another-day']) })['ile-1'].day, null);
+  // One that was put away keeps its colours.
+  assert.equal(stamps({ island: { ...island(ids.slice(0, 4)), shelf: [{ id: 'phare', paint: 7500, order: 9 }] } })['ile-5'].day, today);
 });
 
 test('walks and cards', () => {

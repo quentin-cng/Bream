@@ -55,6 +55,8 @@ class BreamPhoneModule : Module() {
     // A reminder was touched while the app was there. One that starts the app needs no word: it starts at the first screen.
     OnNewIntent { intent -> if (intent.hasExtra(TOUCHED)) sendEvent("onRemind") }
 
+    Function("app") { context.packageName }
+
     // What Health says, and the walks, lie in a folder the backup leaves behind (android/app/src/main/res/xml); made when it is asked
     // for. null when it cannot be: then the app keeps everything in its documents.
     Function("privateFolder") { setApart(context.filesDir)?.let { "${Uri.fromFile(it)}/" } }

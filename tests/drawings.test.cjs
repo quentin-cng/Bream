@@ -45,6 +45,12 @@ test('a drawing that stands twice counts once, and so does a house made larger, 
   assert.ok(!ids(shelfOf(island([at('maison-3', 3)]), null, {}).toCome).some((id) => id.startsWith('maison')));
 });
 
+test('a drawing that was put away is still among the painted, in its size; one that was not finished is still to come', () => {
+  const away = shelfOf({ ...island(start, folk), shelf: [at('maison-3', 3), at('phare', 4, 100)] }, null, {});
+  assert.deepEqual(ids(away.painted), ['maison-3', 'pond', 'garden', 'grove']);
+  assert.deepEqual(away.toCome.filter(({ id }) => id === 'phare').map(({ placed }) => placed), [false]);
+});
+
 test('the one being painted is told apart; a house being made larger is still among the painted', () => {
   const growing = shelfOf(island([...start, at('maison-2', 3, 100)]), 'maison-2', {});
   assert.equal(growing.now.id, 'maison-2');

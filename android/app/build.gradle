@@ -97,6 +97,9 @@ def copyLooks = tasks.register("copyLooks", Sync) {
 }
 preBuild.dependsOn(copyLooks)
 
+// -Ptryout: « Bream essai », an app of its own beside Bream, with an island of its own, to see a change from its beginning on.
+def tryout = project.hasProperty('tryout')
+
 android {
     ndkVersion rootProject.ext.ndkVersion
 
@@ -112,10 +115,12 @@ android {
     }
     defaultConfig {
         applicationId 'com.bream.app'
+        if (tryout) applicationIdSuffix '.essai'
+        manifestPlaceholders = [label: tryout ? 'Bream essai' : '@string/app_name']
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 2
-        versionName "0.2.0"
+        versionCode 3
+        versionName "0.3.0"
 
         buildConfigField "String", "REACT_NATIVE_RELEASE_LEVEL", "\"${findProperty('reactNativeReleaseLevel') ?: 'stable'}\""
     }

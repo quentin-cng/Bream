@@ -27,6 +27,7 @@ import { useWalks, walks } from '../../walk/walks';
 import { words } from '../../words';
 import { Example } from '../Example';
 import { Drawings } from '../drawings/Drawings';
+import { Finds } from '../finds/Finds';
 import { GoalSheet } from '../goal/Goal';
 import { PlanRow } from '../plan/PlanRow';
 import { WeightRow } from '../weight/WeightRow';
@@ -51,7 +52,7 @@ export function Profile({ open }: { open: boolean }) {
   const today = days[days.length - 1].date;
   const goal = goalOn(today, save.goals);
   const known = days.some((day) => day.steps !== null);
-  const trying = { finger: state?.finger ?? false, evening: state?.evening ?? false, big: state?.big ?? false };
+  const trying = { finger: state?.finger ?? false, big: state?.big ?? false };
   // A phone linked when Bream read less was never asked for the rest.
   const [missing, setMissing] = useState(false);
   useEffect(() => {
@@ -125,6 +126,7 @@ export function Profile({ open }: { open: boolean }) {
       )}
 
       <Drawings />
+      <Finds />
 
       <Heading>{w.walk}</Heading>
       <Rows>
@@ -149,6 +151,19 @@ export function Profile({ open }: { open: boolean }) {
         </Row>
       </Rows>
 
+      <Heading>{w.sounds}</Heading>
+      <Rows>
+        <Row first icon="paint-brush" colour={C.gold.sign} name={w.small} about={w.smallWhy}>
+          <Switch label={w.small} on={save.sounds.on} onChange={(on) => keep.set({ sounds: { ...save.sounds, on } })} />
+        </Row>
+        <Row icon="sun" colour={C.leaf} name={w.air} about={w.airWhy}>
+          <Switch label={w.air} on={save.sounds.air} onChange={(air) => keep.set({ sounds: { ...save.sounds, air } })} />
+        </Row>
+        <Row icon="footprints" colour={C.green} name={w.boots} about={w.bootsWhy}>
+          <Switch label={w.boots} on={save.sounds.steps} onChange={(steps) => keep.set({ sounds: { ...save.sounds, steps } })} />
+        </Row>
+      </Rows>
+
       <Heading>{w.settings}</Heading>
       <Rows>
         <Row
@@ -170,7 +185,6 @@ export function Profile({ open }: { open: boolean }) {
           <Heading>{w.tryout}</Heading>
           <Rows>
             <Row first name={w.finger} about={w.fingerWhy}><Switch label={w.finger} on={trying.finger} onChange={(on) => speak({ type: 'try', what: 'finger', on })} /></Row>
-            <Row name={w.evening}><Switch label={w.evening} on={trying.evening} onChange={(on) => speak({ type: 'try', what: 'evening', on })} /></Row>
             <Row name={w.big}><Switch label={w.big} on={trying.big} onChange={(on) => speak({ type: 'try', what: 'big', on })} /></Row>
             <Row name={w.again} onPress={() => { keep.set({ hello: null }); shell.go('home'); }} />
           </Rows>

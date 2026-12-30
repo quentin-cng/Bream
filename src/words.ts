@@ -4,6 +4,7 @@ import { Platform } from 'react-native';
 
 import { clock, distance, duration, plural, steps } from './numbers';
 import { wordsDrawings } from './places/drawings/words';
+import { wordsFinds } from './places/finds/words';
 import { wordsFriends } from './places/friends/words';
 import { wordsHello } from './places/hello/words';
 import { wordsPlan } from './places/plan/words';
@@ -24,6 +25,7 @@ export const words = {
   bar: { home: 'Accueil', progress: 'Progrès', island: 'Île', friends: 'Amis', profile: 'Profil', enter: 'Entrer sur ton île' },
   health: HEALTH,
   drawings: wordsDrawings,
+  finds: wordsFinds,
   example: 'Exemple',
   weight: wordsWeight,
   back: 'Retour',
@@ -42,7 +44,8 @@ export const words = {
     // For whoever wants no numbers: the share of the goal.
     gentle: (share: number) =>
       share >= 1 ? 'Objectif atteint' : share >= 0.75 ? 'Tu y es presque' : share >= 0.4 ? 'Tu as fait la moitié du chemin' : share >= 0.08 ? 'Ta journée a commencé' : 'La journée est à toi',
-    walk: 'Marcher',
+    walk: 'Partir en balade',
+    walkWhy: 'Ta sortie peint ton île en direct.', // until the first walk is kept
     // The button and the line under it, about today: the walk of the plan, or one's moment.
     ofDay: {
       due: (minutes: number) => `Marche du jour · ${minutes}${_}min`,

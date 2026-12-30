@@ -53,7 +53,7 @@ function Layers() {
   const { state } = useIsland();
   const room = useRoom();
   const first = useKeep().hello === null;
-  const [covered, setCovered] = useState(false); // a white page of the first start hides the island
+  const [asks, setAsks] = useState(false); // the first start is past its promise: the island hangs a little higher, over its pages
   const calm = useCalm();
   const [opened, setOpened] = useState<PlaceKey[]>([place]);
   const [scrolled, setScrolled] = useState(false); // the sky is no longer under the clock
@@ -88,15 +88,15 @@ function Layers() {
   useEffect(() => onBack(shell.back), []);
   useLayoutEffect(turned, [walk, over, island, pages[pages.length - 1]?.key, sheet, first]);
 
-  const scene: Scene = island ? 'island' : first ? (covered ? 'covered' : 'home') : pages.length ? 'covered' : over ? 'over' : walk ? 'walk' : place === 'home' ? 'home' : 'covered';
+  const scene: Scene = island ? 'island' : first ? 'home' : pages.length ? 'covered' : over ? 'over' : walk ? 'walk' : place === 'home' ? 'home' : 'covered';
   const evening = state?.evening ?? false;
   const dusk = useLate(evening, calm ? 0 : 700); // what is written on the sky changes when that is half way over
   useClock(island || (dusk && (scene === 'walk' || scene === 'over' || (scene === 'home' && (first || !scrolled)))));
-  // On the first page the island hangs alone above the promise, and the sky reaches down to it. After a walk it has what the card leaves.
+  // In the first start the island hangs above the promise, then above what is asked, and the sky reaches down behind both. After a walk it has what the card leaves.
   const seen = useMemo(() => {
-    if (first) return { ...room, island: room.hello, low: room.hello.low - 22 };
+    if (first) return { ...room, island: asks ? room.start : room.hello, low: room.hello.low - 22 };
     return over && card ? { ...room, over: above(room, card) } : room;
-  }, [first, room, over, card]);
+  }, [first, asks, room, over, card]);
   const under = pages.length > 0 || sheet !== null; // something lies over the places
 
   return (
@@ -121,7 +121,7 @@ function Layers() {
         <Stack pages={pages} width={room.width} />
       </Animated.View>
       <Walking open={walk && !island && !pages.length} over={over} room={room} />
-      {first && <Hello room={room} onCovers={setCovered} />}
+      {first && <Hello room={room} onAsks={setAsks} />}
       <Sheet room={room}>{sheet}</Sheet>
     </View>
   );

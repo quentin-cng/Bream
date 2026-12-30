@@ -60,23 +60,31 @@ const roomFor = (text, size) => textWidth(text.replace(/\d/g, widest ||= [...'01
 
 const bubbleWide = (text, room = textWidth) => room(text, 16 * large) + 28;
 
-// A little paper whose tail ends at (x, tip): below it, or above it when it hangs under something.
-function bubble(text, x, tip, { fill = PAPER, alpha = 1, under = false, room = textWidth } = {}) {
+// The tail grows out of the paper and covers its line.
+function tail(at, edge, tip, colour, left, w) {
+  const x = clamp(at, left + 24, left + w - 24);
+  ctx.beginPath();
+  ctx.moveTo(x - 7.5, edge); ctx.lineTo(x, tip); ctx.lineTo(x + 7.5, edge);
+  ctx.fillStyle = colour; ctx.fill();
+  ctx.lineWidth = 2.5; ctx.lineJoin = 'round'; ctx.strokeStyle = INK; ctx.stroke();
+}
+
+// A little paper whose tail ends at (x, tip): below it, or above it when it hangs under something. aside: what stays free at the right edge;
+// where the words would be too wide for the rest, they are smaller.
+function bubble(text, x, tip, { fill = PAPER, alpha = 1, under = false, room = textWidth, aside = 12 } = {}) {
   if (alpha <= 0) return;
-  const size = 16 * large;
+  const most = width - 12 - aside;
+  const wide = bubbleWide(text, room);
+  const size = 16 * large * Math.min(1, (most - 28) / (wide - 28));
   const h = Math.round(2 * size);
-  const w = bubbleWide(text, room);
-  const left = clamp(x - w / 2, 12, width - w - 12);
+  const w = Math.min(wide, most);
+  const left = clamp(x - w / 2, 12, width - w - aside);
   const top = under ? tip + 9 : tip - h - 9;
-  const tail = clamp(x, left + 24, left + w - 24);
-  const edge = under ? top + 1.6 : top + h - 1.6; // the tail grows out of the paper and covers its line
+  const edge = under ? top + 1.6 : top + h - 1.6;
   const old = ctx.globalAlpha;
   ctx.globalAlpha = old * alpha;
   paper(ctx, left, top, w, h, 16, tone(fill));
-  ctx.beginPath();
-  ctx.moveTo(tail - 7.5, edge); ctx.lineTo(tail, tip); ctx.lineTo(tail + 7.5, edge);
-  ctx.fillStyle = tone(fill); ctx.fill();
-  ctx.lineWidth = 2.5; ctx.lineJoin = 'round'; ctx.strokeStyle = INK; ctx.stroke();
+  tail(x, edge, tip, tone(fill), left, w);
   words(ctx, text, left + w / 2, top + h / 2, size);
   ctx.globalAlpha = old;
 }
@@ -107,16 +115,18 @@ function cardRect(i) {
 
 const cardFaces = {};
 // A card is kept as a picture. It shows the painting, which is what the walking will bring.
-function cardFace(kind) {
+function cardFace(card) {
+  const stored = storedFor(card.id); // what is on the shelf lies on its card, as large as it was
+  const kind = stored.length ? KIND[stored.at(-1).id] : card;
   const { w, h } = cardSize();
   const size = 16 * Math.min(large, 1.15);
-  const key = `${w} ${dpr} ${size} ${figures}`;
-  let face = cardFaces[kind.id];
+  const key = `${w} ${dpr} ${size} ${figures} ${stored.length && `${stored.length} ${kind.id}`}`;
+  let face = cardFaces[card.id];
   if (face?.key === key) return face;
   const [c, g] = make((w + 6) * dpr, (h + 10) * dpr);
   g.scale(dpr, dpr);
   g.translate(3, 2);
-  paper(g, 0, 0, w, h, 16, PAPER);
+  paper(g, 0, 0, w, h, 16, stored.length ? HINT : PAPER);
   const well = { x: 6, y: 6, w: w - 12, h: h - 36 };
   g.imageSmoothingQuality = 'high';
   g.save();
@@ -141,7 +151,13 @@ function cardFace(kind) {
   g.restore();
   // What it takes to paint it: so many steps, or one to three pairs of boots.
   g.translate(w / 2, h - 16);
-  if (figures) {
+  if (stored.length) {
+    const text = stored.length > 1 ? `${stored.length} rangés` : 'Rangé';
+    g.font = `${size}px ${FONT}`;
+    const small = Math.min(1, (w - 24) / g.measureText(text).width);
+    g.scale(small, small);
+    words(g, text, 0, 0, size);
+  } else if (figures) {
     const text = count(kind.steps);
     g.font = `${size}px ${FONT}`;
     const wide = g.measureText(text).width + 25;
@@ -155,7 +171,7 @@ function cardFace(kind) {
   }
   free(face?.canvas);
   face = { key, canvas: c };
-  cardFaces[kind.id] = face;
+  cardFaces[card.id] = face;
   return face;
 }
 
@@ -175,7 +191,12 @@ function stretched(scroll) {
 
 // A tapped card shows what to do with it, whole.
 function tapCard(card) {
-  shows = { card, at: now() };
+  shows = { card, at: now() + (roam ? ROAM.back : 0) }; // from near one would not see where it goes: first the whole island
+  endRoam();
+  showCard(card);
+}
+
+function showCard(card) {
   const r = cardRect(card);
   const off = Math.min(0, r.x - 12) + Math.max(0, r.x + r.w - (width - 12));
   if (off) hand.back = { end: clamp(hand.scroll + off, 0, handRoom()), off: -off, speed: 0, at: now() };
@@ -184,7 +205,7 @@ function tapCard(card) {
 function moveHand(t, dt) {
   CARDS.forEach(({ id }, i) => {
     const card = cards[i];
-    const out = (drag?.kind === 'card' && drag.id === id) || flights.some((f) => !f.piece && f.id === id);
+    const out = (drag?.kind === 'card' && drag.card === id) || flights.some((f) => !f.piece && f.card === id);
     card.out = clamp(card.out + (out ? dt / 0.08 : -dt / 0.12));
     card.press = clamp(card.press + (touch?.mode === 'card' && touch.card === i ? dt / 0.1 : -dt / 0.15));
   });
@@ -207,13 +228,13 @@ function moveHand(t, dt) {
 const handMoves = () => Boolean(hand.speed || hand.back) || cards.some((card) => card.out % 1 || card.press % 1);
 
 // What a card is for, shown by the card itself: it hops, and its drawing goes to a free place. The first one does it every three seconds until a
-// drawing has been placed, any other when it is tapped. { card, since: ms, once } or null.
+// drawing has been placed by hand, any other when it is tapped. { card, since: ms, once } or null.
 function demo(t) {
-  if (drag || spots || flights.length || glide || party || greeted < 1) { cycle = null; return null; }
+  if (drag || spots || flights.length || glide || roam || party || meeting || greeted < 1 || (S.hints.laid && said)) { cycle = null; return null; }
   cycle ??= t;
   if (shows && t - shows.at < 2300) return { card: shows.card, since: t - shows.at, once: true };
   shows = null;
-  return S.seen || hand.scroll > 4 ? null : { card: 0, since: (t - cycle) % 3000 };
+  return !unlearned() || hand.scroll > 4 ? null : { card: 0, since: (t - cycle) % 3000 };
 }
 
 const DEMO = { from: 350, ms: 1900 }; // when its drawing goes, and how long that is to be seen
@@ -294,7 +315,7 @@ function drawWalk(t) {
   words(ctx, 'Marcher', b.x, b.y + 14 + press, 13);
   ctx.globalAlpha = 1;
   // Until the first walk: a drawing is waiting, and this button wants holding.
-  if (there === 1 && S.walked < 200 && !walking && !pour && !drag && !party && drawings().length) hint('Garde appuyé', b.x, b.y - b.r - 5 + (quiet.matches ? 0 : 2.5 * Math.sin(t / 240)));
+  if (there === 1 && S.walked < 200 && !walking && !pour && !drag && !party && !meeting && drawings().length) hint('Garde appuyé', b.x, b.y - b.r - 5 + (quiet.matches ? 0 : 2.5 * Math.sin(t / 240)));
 }
 
 // ---------------------------------------------------------------- the counter, and the steps that wait
@@ -303,30 +324,27 @@ let figures = true; // false: no number stands on the island, as « Sans les nom
 let counted = 0; // 1: the counter is all there
 let spared = 0; // 1: so is the paper beside it
 let pillsWide = 0; // the words of both papers at size 1, five figures each
+const TODAY = 'aujourd’hui'; // under each number, smaller, what it is
+const SPARE = 'en réserve';
+const SMALL = 0.66; // of the number's size
 // As large as the phone's text, but both papers fit beside the three dots.
-const pillSize = () => Math.min(18 * large, (width - 191) / (pillsWide ||= roomFor('88\u00a0888 pas88\u00a0888', 100) / 100));
-const pillAt = (x, w) => ({ x, y: safe.top + 12, w, h: Math.round(pillSize() + 18) });
+const pillSize = () => Math.min(18 * large, (width - 198) / (pillsWide ||= (pillRoom('88\u00a0888 pas', TODAY, 100) + pillRoom('88\u00a0888', SPARE, 100)) / 100));
+const pillRoom = (number, name, size) => Math.max(roomFor(number, size), textWidth(name, size * SMALL));
+const pillAt = (x, w) => ({ x, y: safe.top + 12, w, h: Math.round(pillSize() * (1 + SMALL) + 16) });
 // Every step is shown, as the app beside the island does: what is walked and spare rounded down, what is missing up, so that they add up.
 const HAIR = 1e-6; // paint is poured in parts of a step: this much off a whole one is that one
 const counterText = () => `${count(Math.floor(tally + HAIR))} pas`;
-const counterPill = () => pillAt(12, roomFor(counterText(), pillSize()) + 61);
-// Steps that no drawing has taken yet.
-const spare = () => (drawings().length || party ? 0 : Math.floor(S.bank + HAIR));
-let spareText = '';
-const sparePill = () => { const first = counterPill(); return pillAt(first.x + first.w + 8, roomFor(spareText, pillSize()) + 46); };
+const counterPill = () => pillAt(12, pillRoom(counterText(), TODAY, pillSize()) + 61);
+// Steps that no drawing needs. What one will take is off as soon as it is placed, as something that is paid: while it is painted this stands still.
+const spare = () => Math.max(0, Math.floor(S.bank - drawings().reduce((sum, p) => sum + KIND[p.id].steps - p.paint, 0) + HAIR));
+let spareText = '0';
+const sparePill = () => { const first = counterPill(); return pillAt(first.x + first.w + 8, pillRoom(spareText, SPARE, pillSize()) + 53); };
 
-function paintDrop(x, y, r) {
-  ctx.beginPath();
-  ctx.moveTo(x, y - 1.75 * r);
-  ctx.bezierCurveTo(x + 0.35 * r, y - 1.05 * r, x + r, y - 0.55 * r, x + r, y + 0.08 * r);
-  ctx.arc(x, y + 0.08 * r, r, 0, Math.PI);
-  ctx.bezierCurveTo(x - r, y - 0.55 * r, x - 0.35 * r, y - 1.05 * r, x, y - 1.75 * r);
-  ctx.closePath();
-  ctx.fillStyle = tone('#5C9BCB'); ctx.fill();
-  ctx.lineWidth = 2.2; ctx.lineJoin = 'round'; ctx.strokeStyle = INK; ctx.stroke();
-  ctx.beginPath();
-  ctx.arc(x, y + 0.08 * r, 0.56 * r, 0.62 * Math.PI, 0.98 * Math.PI);
-  ctx.lineWidth = 1.8; ctx.lineCap = 'round'; ctx.strokeStyle = tone('#E8F4FB'); ctx.stroke();
+// The number, and under it what it is.
+function pillWords(p, x, number, name) {
+  const size = pillSize();
+  words(ctx, number, x, p.y + p.h / 2 - 0.37 * size, size, INK, 'left');
+  words(ctx, name, x, p.y + p.h / 2 + 0.52 * size, size * SMALL, tone('#7A5D40'), 'left');
 }
 
 function drawCounter() {
@@ -335,38 +353,65 @@ function drawCounter() {
     ctx.globalAlpha = counted;
     paper(ctx, p.x, p.y, p.w, p.h, 18, tone(PAPER));
     ctx.drawImage(IMG['icon-steps'], p.x + 10, p.y + p.h / 2 - 15, 30, 30);
-    words(ctx, counterText(), p.x + 45, p.y + p.h / 2, pillSize(), INK, 'left');
+    pillWords(p, p.x + 45, counterText(), TODAY);
   }
   if (spared > 0) {
     const p = sparePill();
     ctx.globalAlpha = spared;
     paper(ctx, p.x, p.y, p.w, p.h, 18, tone(PAPER));
-    paintDrop(p.x + 20, p.y + p.h / 2 + 3, 7.5);
-    words(ctx, spareText, p.x + 34, p.y + p.h / 2, pillSize(), INK, 'left');
+    ctx.drawImage(IMG['icon-steps'], p.x + 9, p.y + p.h / 2 - 13, 26, 26); // the sign of the prices on the cards: it is paid from here
+    pillWords(p, p.x + 39, spareText, SPARE);
   }
   ctx.globalAlpha = 1;
 }
 
-// What a pill under the finger has to say.
-function tapPill(p) {
-  const inside = (r) => p.x >= r.x - 4 && p.x <= r.x + r.w + 4 && p.y >= r.y - 6 && p.y <= r.y + r.h + 8;
-  if (spared > 0.5 && inside(sparePill())) { tellSpare(); return true; }
-  if (counted > 0.5 && inside(counterPill())) { say('Tes pas d’aujourd’hui', 2000, () => under(counterPill())); return true; }
-  return false;
-}
-const under = (r) => ({ x: r.x + r.w / 2, y: r.y + r.h + 5, under: true });
-const tellSpare = (wait) => say('Pour ton prochain dessin', 3000, () => under(sparePill()), wait);
+// In the app the button with the moon is at the right edge there: a paper as high as that stays beside it.
+const asideAt = (top) => (Phone.shell && top < safe.top + 112 ? 62 : 12);
 
 // ---------------------------------------------------------------- one thing said in passing
 
-let said = null; // { text, at, ms, where: () => { x, y, under } }
+let said = null; // { text, at, ms, where: () => { x, y } }
 function say(text, ms, where, wait = 0) { said = { text, at: now() + wait, ms, where }; }
 function hush() { if (said) said.ms = Math.min(said.ms, now() - said.at + 200); } // it goes softly
 function drawSaid(t) {
   if (!said) return;
   if (t - said.at > said.ms || drag) { said = null; return; }
-  const { x, y, under: below } = said.where();
-  hint(said.text, x, y, { alpha: passing(t - said.at, said.ms), under: below });
+  const { x, y } = said.where();
+  hint(said.text, x, y, { alpha: passing(t - said.at, said.ms) });
+}
+
+// What someone says who was touched: the name, and under it the words, in as many lines as they need.
+function linesOf(text, size, most) {
+  const lines = [''];
+  for (const word of text.split(' ')) {
+    const longer = `${lines.at(-1)} ${word}`.trim();
+    if (textWidth(longer, size) <= most) lines[lines.length - 1] = longer; else lines.push(word);
+  }
+  return lines;
+}
+
+function drawMeeting(t) {
+  if (!meeting?.says) return;
+  const { piece, name, says, at, ms, near } = meeting;
+  const wait = near || quiet.matches ? 0 : 260; // the camera is on its way first
+  const alpha = clamp((t - at - wait) / 180) * clamp((ms - (t - at)) / 200);
+  const feet = feetOf(piece, name);
+  if (alpha <= 0 || !feet) return;
+  const [size, small] = [17 * large, 13 * large];
+  const lines = linesOf(says, size, Math.min(width - 60, 270 * large));
+  const w = Math.max(textWidth(window.PEOPLE[name].name, small), ...lines.map((line) => textWidth(line, size))) + 32;
+  const h = Math.round(small * 1.35 + lines.length * size * 1.25 + 22);
+  const stands = standing(piece, t);
+  const x = clamp(stands.x + feet.x * cam.z, 34, width - 34);
+  const tip = clamp(stands.y + (feet.y - window.PEOPLE[name].high) * cam.z - 6, safe.top + 80 + h, handTop());
+  const left = clamp(x - w / 2, 12, width - 12 - w);
+  const top = tip - 10 - h;
+  ctx.globalAlpha = alpha;
+  paper(ctx, left, top, w, h, 18, tone(PAPER));
+  tail(x, top + h - 1.6, tip, tone(PAPER), left, w);
+  words(ctx, window.PEOPLE[name].name, left + w / 2, top + 11 + small * 0.6, small, tone('#A44A30'));
+  lines.forEach((line, i) => words(ctx, line, left + w / 2, top + 13 + small * 1.35 + size * 1.25 * (i + 0.5), size));
+  ctx.globalAlpha = 1;
 }
 
 // ---------------------------------------------------------------- at the drawings
@@ -378,11 +423,12 @@ const middleOf = (piece, at = toScreen(worldOf(piece))) => at.x + (KIND[piece.id
 let label = null; // { piece, at: since when }
 function drawLabel(t) {
   const next = drawings()[0];
-  if (!next || !figures || drag || party || lifted(next) || landing?.piece === next || greeted <= 0) { label = null; return; }
+  if (!next || !figures || drag || party || meeting || lifted(next) || landing?.piece === next || greeted <= 0) { label = null; return; }
   if (label?.piece !== next) label = { piece: next, at: t };
   const come = clamp((t - label.at) / 180);
   const left = Math.ceil(KIND[next.id].steps - next.paint - HAIR);
-  bubble(`Encore\u00a0${count(left)} pas`, middleOf(next), clamp(topOf(next) + 1, safe.top + 108, handTop() - 19) + 6 * (1 - ease(come)), { alpha: come, room: roomFor });
+  const tip = clamp(topOf(next) + 1, safe.top + 108, handTop() - 19) + 6 * (1 - ease(come));
+  bubble(`Encore\u00a0${count(left)} pas`, middleOf(next), tip, { alpha: come, room: roomFor, aside: asideAt(tip - 32 * large - 9) });
 }
 
 // A painted drawing gets its stamp, and who has moved in is named.

@@ -15,7 +15,7 @@ type Keep = { get(): Save; set(change: Partial<Save>): void; subscribe(listener:
 
 /** evening: whether it falls on an island with these pieces at that moment, as the page will say. */
 export function createIsland(
-  keep: Keep, pictures: Pictures, now: () => number = Date.now, evening: (pieces: IslandState['pieces'], at: Date) => boolean = () => false,
+  keep: Keep, pictures: Pictures, now: () => number = Date.now, evening: (pieces: { id: string; order: number }[], at: Date) => boolean = () => false,
 ) {
   let last: LastIsland | null = null;
   let from: { island: Save['island']; shots: Save['shots'] } | null = null;
@@ -26,7 +26,7 @@ export function createIsland(
     const { island, shots } = keep.get();
     if (last && from?.island === island && from.shots === shots) return last;
     from = { island, shots };
-    const state = island && !spoken ? { ...island, evening: evening(island.pieces, new Date(now())) } : island;
+    const state = island && !spoken ? { ...island, evening: evening([...island.pieces, ...(island.shelf ?? [])], new Date(now())) } : island;
     const there = shots.flatMap((shot) => { const uri = pictures.uri(shot.at); return uri ? [{ ...shot, uri }] : []; });
     last = { state, picture: there.find((shot) => shot.evening === state?.evening) ?? there[0] ?? null };
     return last;

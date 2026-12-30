@@ -49,10 +49,15 @@ test('every piece of the island has its number and its price here, and no number
 });
 
 test('the places of a card are the island’s own, in any island one can build', () => {
-  const all = Array.from({ length: 19 }, (_, i) => placeOf(i));
-  assert.equal(new Set(all.map(({ x, y }) => `${x},${y}`)).size, 19);
-  // game.js: x, y ≥ 0, side by side at most one apart, x + y at most 12.
-  assert.ok(all.every(({ x, y }) => x >= 0 && y >= 0 && Math.abs(x - y) <= 1 && x + y <= 12));
+  const all = Array.from({ length: 31 }, (_, i) => placeOf(i));
+  assert.equal(new Set(all.map(({ x, y }) => `${x},${y}`)).size, 31);
+  // game.js: x, y ≥ 0, side by side at most two apart, x + y at most 12.
+  assert.ok(all.every(({ x, y }) => x >= 0 && y >= 0 && Math.abs(x - y) <= 2 && x + y <= 12));
+  // The first nineteen are where the cards of the first island have them.
+  const first = Array.from({ length: 19 }, (_, i) => ({ x: Math.floor(i / 3) + (i % 3 === 1 ? 1 : 0), y: Math.floor(i / 3) + (i % 3 === 2 ? 1 : 0) }));
+  assert.deepEqual(all.slice(0, 19), first);
+  const pieces = all.map((_, i) => piece(ids[i % ids.length], i));
+  assert.deepEqual(unpack(pack(card({ pieces }))).pieces, pieces);
 });
 
 test('a card comes back as it was: an empty island, a middle one, a full one', () => {
@@ -88,7 +93,7 @@ test('a long name with accents and emoji is kept as far as it fits, never half a
   assert.equal(cardName('Ma\u0301rie'), 'Márie');
 });
 
-test('the code stays small: at most 160 signs for any island of today, and for more pieces than it has places', () => {
+test('the code stays small: at most 160 signs for nineteen places or a painted full island, and 200 for any', () => {
   const name = 'é'.repeat(24);
   const unpainted = ids.slice(0, 19).map((id, i) => piece(id, i, price[id] / 2));
   assert.ok(pack(card({ name, steps: 1234567, pieces: unpainted })).length <= 160, String(pack(card({ name, steps: 1234567, pieces: unpainted })).length));
@@ -96,6 +101,8 @@ test('the code stays small: at most 160 signs for any island of today, and for m
   const text = pack(card({ name, steps: 1234567, pieces: more }));
   assert.ok(text.length <= 160, String(text.length));
   assert.equal(unpack(text).pieces.length, 23);
+  const whole = (share) => pack(card({ name, steps: 1234567, pieces: Array.from({ length: 31 }, (_, i) => ids[i % ids.length]).map((id, i) => piece(id, i, price[id] * share)) }));
+  assert.ok(whole(1).length <= 170 && whole(0.5).length <= 200, `${whole(1).length} ${whole(0.5).length}`);
 });
 
 test('what no card can say is left out of it', () => {
@@ -133,7 +140,7 @@ test('anything else is no card: never a crash', () => {
     if (got === null) continue;
     assert.match(got.day, /^\d{4}-\d{2}-\d{2}$/);
     assert.ok(got.hello >= 0 && got.hello < 4 && got.name === cardName(got.name));
-    assert.ok(got.pieces.every((p) => price[p.id] && p.paint >= 0 && p.paint <= price[p.id] && Math.abs(p.x - p.y) <= 1));
+    assert.ok(got.pieces.every((p) => price[p.id] && p.paint >= 0 && p.paint <= price[p.id] && Math.abs(p.x - p.y) <= 2 && p.x + p.y <= 12));
   }
 });
 

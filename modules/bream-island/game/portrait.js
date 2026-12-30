@@ -19,26 +19,27 @@ function tellIsland() {
 }
 
 function islandState() {
-  const { pieces, bank, walked, seen, linked, finger, book } = mine();
+  const { pieces, shelf, bank, walked, seen, linked, finger, book } = mine();
   return {
     pieces: pieces.map(({ id, x, y, paint, order }) => ({ id, x, y, paint, order })),
-    bank, walked, seen, linked: Boolean(linked), finger: Boolean(finger), evening: chosen ?? darkOn(pieces), big: shown === 'big',
+    shelf: shelf.map(({ id, paint, order }) => ({ id, paint, order })),
+    bank, walked, seen, linked: Boolean(linked), finger: Boolean(finger), evening: chosen ?? darkOn(owned(mine())), big: shown === 'big',
     book, who: pieces.flatMap((p) => p.who || []), places: PLACES - pieces.length,
   };
 }
 
 // Draws on another canvas as if that were the screen: the whole game draws with ctx, the camera and the screen's size. Nothing that is
-// only on its way is seen there.
+// only on its way is seen there, and nobody is out.
 // The « - 0 » make numbers of their own: Android's web view of early 2025 (Chrome 133) lets a fraction that was put aside change along with
 // the variable it came from, and the screen then kept the portrait's size.
 function elsewhere(view, draws) {
-  const was = [ctx, cam, glide, lean, width - 0, height - 0, dusk - 0, ground, drag, landing, flights, stamps, replay];
-  [ctx, cam, glide, lean, width, height, dusk, ground, drag, landing, flights, stamps, replay] = [view.g, view.cam, null, { x: 0, y: 0 }, view.ground.w * view.cam.z, view.ground.h * view.cam.z, view.dusk, view.ground, null, null, [], [], null];
+  const was = [ctx, cam, glide, lean, width - 0, height - 0, dusk - 0, ground, drag, landing, flights, stamps, replay, outings, roam];
+  [ctx, cam, glide, lean, width, height, dusk, ground, drag, landing, flights, stamps, replay, outings, roam] = [view.g, view.cam, null, { x: 0, y: 0 }, view.ground.w * view.cam.z, view.ground.h * view.cam.z, view.dusk, view.ground, null, null, [], [], null, [], null];
   try {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     draws();
   } finally {
-    [ctx, cam, glide, lean, width, height, dusk, ground, drag, landing, flights, stamps, replay] = was;
+    [ctx, cam, glide, lean, width, height, dusk, ground, drag, landing, flights, stamps, replay, outings, roam] = was;
   }
 }
 
@@ -163,9 +164,9 @@ async function sendPictures(wait = 0, wanted = () => true) {
   const turn = ++turns;
   const still = () => turn === turns && wanted();
   await breathe(wait);
-  const evening = chosen ?? darkOn(mine().pieces);
+  const evening = chosen ?? darkOn(owned(mine()));
   await sendPicture(evening, still);
-  if (!hasEvenings(mine().pieces)) return;
+  if (!hasEvenings(owned(mine()))) return;
   await breathe(LATER);
   await sendPicture(!evening, still);
 }

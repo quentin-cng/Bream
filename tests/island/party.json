@@ -10,7 +10,7 @@
   {"eval":"window.far = fit(S.pieces, false).z; 1"},
   {"wait":750},
   {"picture":"75-painted"},
-  {"eval":"JSON.stringify([cam.z > window.far * 1.1, stamps.length, S.pieces[3].who.length, spare()])","expect":"[true,1,1,0]"},
+  {"eval":"JSON.stringify([cam.z > window.far * 1.1, stamps.length, S.pieces[3].who.length, spare()])","expect":"[true,1,1,900]"},
   {"wait":800},
   {"picture":"76-moves-in"},
   {"wait":1500},

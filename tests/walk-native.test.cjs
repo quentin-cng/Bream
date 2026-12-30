@@ -212,7 +212,7 @@ let ancient = Sensor([(0, 1800)])
 let (_, kept) = look(Look(from: 0), ancient, at: 8 * 86_400, mark: 3600)
 out["old8"] = [kept as Any? ?? NSNull(), ancient.asked]
 
-out["minute"] = everyMinute(Sensor([(0, 3 * 3600)]), until: 3 * 3600)
+out["minute"] = everyMinute(Sensor([(0, 10_800)]), until: 3 * 3600)
 out["forgotten"] = everyMinute(Sensor([(0, 1830), (4200, 4500)]), until: 3 * 3600)
 
 print(String(data: try! JSONSerialization.data(withJSONObject: out), encoding: .utf8)!)

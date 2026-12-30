@@ -18,7 +18,8 @@ const HELLOS = 4;
 export const LETTERS = 24; // of a name
 const BYTES = 48; // and that many bytes: a name of signs that take four each is cut sooner, and the code stays small
 const MOST = 31; // pieces on a card
-const PLACES = 32; // the island has 19 today
+const INNER = 19; // the first places: the only ones the island had until it became broader
+const PLACES = 31; // all of them
 const OWN = 40; // texts of one's own cards that are remembered
 const FIRST = '2026-01-01'; // days are counted from here, in two bytes
 const HEAD = 'BREAM:C';
@@ -30,16 +31,22 @@ export const STAMP = { cx: 870, cy: 204, box: 270 };
 
 // ------------------------------------------------------------------ places
 
-// The island grows along its middle: a place with x = y, then the two beside it, and so on.
+// The island grows along its middle: a place with x = y, then the two beside it, and so on. The ones further out came later and have the
+// numbers after those, so that older cards show what they always did.
 export function placeOf(index: number): { x: number; y: number } {
+  if (index >= INNER) {
+    const [near, left] = [Math.floor((index - INNER) / 2), (index - INNER) % 2 === 1];
+    return left ? { x: near, y: near + 2 } : { x: near + 2, y: near };
+  }
   const [row, side] = [Math.floor(index / 3), index % 3];
   return { x: row + (side === 1 ? 1 : 0), y: row + (side === 2 ? 1 : 0) };
 }
 
 function placeAt(x: number, y: number): number | null {
-  if (!Number.isInteger(x) || !Number.isInteger(y) || x < 0 || y < 0 || Math.abs(x - y) > 1) return null;
-  const index = Math.min(x, y) * 3 + (x > y ? 1 : y > x ? 2 : 0);
-  return index < PLACES ? index : null;
+  if (!Number.isInteger(x) || !Number.isInteger(y) || x < 0 || y < 0 || Math.abs(x - y) > 2) return null;
+  const [near, far] = [Math.min(x, y), Math.abs(x - y)];
+  const index = far === 2 ? INNER + near * 2 + (y > x ? 1 : 0) : near * 3 + (x > y ? 1 : y > x ? 2 : 0);
+  return index < (far === 2 ? PLACES : INNER) ? index : null;
 }
 
 // ------------------------------------------------------------------ the name
@@ -175,7 +182,7 @@ export function unpack(text: unknown): Postcard | 'newer' | null {
       const share = bits.take(1) === 1 ? 1 : bits.take(6) / 64;
       if (taken.has(place)) return null;
       taken.add(place);
-      if (known) pieces.push({ id: known[0], ...placeOf(place), paint: Math.floor(share * known[1]) });
+      if (known && place < PLACES) pieces.push({ id: known[0], ...placeOf(place), paint: Math.floor(share * known[1]) });
     }
     return bits.done() ? { day, steps, hello, name, pieces } : null;
   } catch {
