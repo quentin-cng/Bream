@@ -45,9 +45,62 @@ test('while Health is behind the walk that goes, the walk’s count holds; once 
   it.health = 5400;
   assert.equal(await it.today(), 5900);
   it.health = 6100; // the watch had more
+  t.mock.timers.setTime(NOW + 15_000); // what Health said is good for so long during a walk
   assert.equal(await it.today(), 6100);
   assert.equal(await it.source.since(0), 6100);
   assert.equal((await it.source.days('2026-12-25', TODAY))[0].steps, 4000); // no other day
+});
+
+test('while a walk counts its steps the island asks every two seconds, and Health a few times a minute', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: NOW });
+  const going = { phase: 'on', start: NOW, steps: 0, metres: 0, kcal: 0 };
+  const calls = { days: 0, since: 0 };
+  let [counted, refuses, news] = [5000, false, null];
+  const source = withWalks({
+    days: async (from, to) => { calls.days += 1; assert.equal(from, to); if (refuses) throw new Error('refused'); return [day(TODAY, counted)]; },
+    since: async () => { calls.since += 1; if (refuses) throw new Error('refused'); return counted; },
+    connect: async () => 'asked',
+    watch: (changed) => { news = changed; return () => {}; },
+  }, { get: () => going, watch: () => () => {} }, { get: () => ({ walks: [], aim, late: null, gone: {} }) });
+  source.watch(() => {});
+  const { answerIsland } = require('../src/game/answerIsland.ts');
+  const ask = () => answerIsland({ type: 'steps', since: 0 }, source);
+  for (let second = 0; second < 60; second += 2) {
+    t.mock.timers.setTime(NOW + second * 1000);
+    going.steps = second * 2;
+    assert.deepEqual(await ask(), { type: 'steps', since: 0, total: 5000 + second * 2, today: 5000 + second * 2 });
+  }
+  assert.deepEqual(calls, { days: 4, since: 4 }); // and not 60 and 30
+
+  // What Health hears of meanwhile is asked for at once, and a refusal is not held.
+  counted = 5900;
+  news();
+  assert.equal((await ask()).total, 5900);
+  news();
+  refuses = true;
+  assert.equal((await ask()).failed, true);
+  refuses = false;
+  assert.equal((await ask()).total, 5900);
+
+  // Without a walk nothing is held: each question is one, but for those asked together.
+  going.phase = 'paused';
+  Object.assign(calls, { days: 0, since: 0 });
+  await ask();
+  await ask();
+  assert.deepEqual(calls, { days: 2, since: 2 });
+  await Promise.all([ask(), source.since(0), source.since(0)]);
+  assert.deepEqual(calls, { days: 3, since: 3 });
+});
+
+test('an answer that never comes is not waited for for ever', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: NOW });
+  let lost = true;
+  const answer = (value) => (lost ? new Promise(() => {}) : Promise.resolve(value));
+  const source = withWalks({ days: () => answer([day(TODAY, 10)]), since: () => answer(10) }, { get: () => none }, { get: () => ({ walks: [], aim: null, late: null, gone: {} }) });
+  void source.since(0);
+  lost = false;
+  t.mock.timers.setTime(NOW + 15_000);
+  assert.equal(await source.since(0), 10);
 });
 
 test('a walk that is over holds for half an hour, or until Health has it', async (t) => {

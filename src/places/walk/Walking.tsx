@@ -30,6 +30,7 @@ import { Both } from '../home/Pill';
 import { Done } from './Done';
 
 const w = words.walk;
+const WIDE = 460; // points: the card is no wider
 const SHORT = 60; // seconds: less is no walk to keep
 
 /** « 15 h 42 », « hier, 18 h 05 » */
@@ -64,6 +65,7 @@ function During({ room, away, down, onEnd }: { room: Room; away: Animated.Value;
   const { aim } = useWalks();
   const brisk = useBrisk(going);
   const paused = going.phase === 'paused';
+  const aside = Math.max(14, (room.width - WIDE) / 2); // in the middle of a tablet
   useLayoutEffect(turned, [paused]); // « Reprendre » comes where « Pause » was
   const to = aim?.steps ?? null;
   const plan = aim?.plan ?? null; // a walk of the plan goes by its time
@@ -89,7 +91,7 @@ function During({ room, away, down, onEnd }: { room: Room; away: Animated.Value;
         <Round icon="caret-down" label={w.small} floats onPress={() => shell.walk(false)} />
         <Painting />
       </Animated.View>
-      <Animated.View style={[styles.card, { bottom: room.foot + 4 }, down]}>
+      <Animated.View style={[styles.card, { bottom: room.foot + 4, left: aside, right: aside }, down]}>
         <View style={styles.row}>
           <View style={styles.state}>
             <T as="small" soft>{forgotten ? w.rested(since(going.rested!)) : paused ? w.paused : w.on}</T>
@@ -246,7 +248,7 @@ const styles = StyleSheet.create({
   behind: { display: 'none' },
   top: { position: 'absolute', left: 18, right: 18, flexDirection: 'row', alignItems: 'center', gap: 10 },
   pill: { flexShrink: 1, minHeight: 38, borderRadius: 19, paddingLeft: 8, paddingRight: 14, flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: 'rgba(255, 255, 255, 0.94)', boxShadow: LIFT },
-  card: { position: 'absolute', left: 14, right: 14, maxWidth: 460, marginHorizontal: 'auto', borderRadius: 32, paddingHorizontal: 20, paddingTop: 16, paddingBottom: 18, backgroundColor: '#ffffff', boxShadow: '0px 10px 40px rgba(20, 40, 50, 0.16)' },
+  card: { position: 'absolute', borderRadius: 32, paddingHorizontal: 20, paddingTop: 16, paddingBottom: 18, backgroundColor: '#ffffff', boxShadow: '0px 10px 40px rgba(20, 40, 50, 0.16)' },
   row: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 26 },
   state: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   brisk: { flexDirection: 'row', alignItems: 'center', gap: 4, height: 26, borderRadius: 13, paddingLeft: 8, paddingRight: 10, backgroundColor: C.time.pale },

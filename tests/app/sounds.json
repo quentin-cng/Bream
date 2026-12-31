@@ -23,5 +23,6 @@
   {"eval": "JSON.stringify([sound().wants, JSON.parse(localStorage.getItem('bream-app-keep')).sounds])", "expect": "[{\"on\":true,\"air\":false,\"steps\":true},{\"on\":true,\"air\":false,\"steps\":true}]"},
   {"tap": "=Île"},
   {"wait": 1500},
-  {"eval": "sound().loops.length", "expect": 0}
+  {"note": "The brush may be heard there, when steps have just come: it is one of the small sounds, which are on."},
+  {"eval": "sound().loops.filter((name) => name !== 'paint')", "expect": []}
 ]

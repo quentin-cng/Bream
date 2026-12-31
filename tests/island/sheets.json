@@ -1,0 +1,16 @@
+[
+  {"first":"@noon.js"},
+  {"until":"title.className === 'gone'"},
+  {"eval":"window.sized = 0; { const { get, set } = Object.getOwnPropertyDescriptor(HTMLCanvasElement.prototype, 'width'); Object.defineProperty(HTMLCanvasElement.prototype, 'width', { get, set(w) { if (Object.keys(scratch).some((name) => name.startsWith('fall') && scratch[name][0] === this)) sized += 1; set.call(this, w); } }); } begin({ ...fresh(), seen: true, order: 6, pieces: [['grove', 0, 0], ['garden', 0, 1], ['pond', 1, 1], ['maison-3', 1, 0]].map(([id, x, y], order) => ({ id, x, y, order, paint: KIND[id].steps })) }); 1"},
+  {"wait":3000},
+  {"note":"The waterfall comes nearer under two fingers, and floats there, cut off by the edge of the screen: its sheet, as large as the screen, is not made anew at every picture."},
+  {"eval":"sized = 0; canvas.setPointerCapture = () => {}; window.finger = (id, type, x, y) => canvas.dispatchEvent(new PointerEvent(type, { pointerId: id, isPrimary: id === 1, clientX: x, clientY: y, bubbles: true })); window.before = drawn; finger(1, 'pointerdown', 190, 390); finger(2, 'pointerdown', 210, 410); (async () => { for (let i = 1; i <= 40; i += 1) { await new Promise(requestAnimationFrame); finger(1, 'pointermove', 190 - i * 3, 390 - i * 3); finger(2, 'pointermove', 210 + i * 3, 410 + i * 3); } return cam.z > 3; })()","expect":true},
+  {"wait":2000},
+  {"eval":"JSON.stringify([drawn - before > 60, sized <= 8 || sized])","expect":"[true,true]"},
+  {"eval":"finger(1, 'pointerup', 0, 0); finger(2, 'pointerup', 0, 0); 1"},
+  {"until":"!roam && !glide"},
+  {"note":"The phone took all pictures away while a half painted drawing lay on its card: what it had is there again when it comes back."},
+  {"eval":"begin({ ...fresh(), seen: true, order: 6, pieces: [['grove', 0, 0, 1500], ['moulin', 1, 0, 3000]].map(([id, x, y, paint], order) => ({ id, x, y, order, paint })) }); 1"},
+  {"wait":1500},
+  {"eval":"window.mill = S.pieces[1]; const had = Boolean(mill._paint); S.pieces = [S.pieces[0]]; S.shelf = [mill]; makePictures(); JSON.stringify([had, mill._paint === undefined])","expect":"[true,true]"}
+]

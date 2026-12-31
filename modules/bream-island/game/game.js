@@ -602,6 +602,15 @@ function sheet(name, w, h) {
   return [c, g];
 }
 
+// One whose size changes from picture to picture, for a waterfall that comes nearer or is cut off by the edge of the screen while it floats:
+// it is made larger in steps, and smaller only when most of it is empty. What is drawn on it lies in its corner, w by h.
+function roomy(name, w, h) {
+  const c = scratch[name]?.[0];
+  if (c && c.width >= w && c.height >= h && c.width * c.height <= 4 * (w + 256) * (h + 256)) return sheet(name, c.width, c.height);
+  const enough = (size) => Math.ceil((size * 1.15) / 128) * 128;
+  return sheet(name, enough(w), enough(h));
+}
+
 // The drawing of `kind` painted up to `part`, `side` pixels for the whole picture; only its `area` is composed.
 function paintInto(target, kind, part, side, time, wetness) {
   const [ax, ay, aw, ah] = kind.area;
@@ -880,7 +889,7 @@ function walkOn(t, dt) {
       S.bank = Math.round(S.bank);
       save();
     }
-    tally += (owed * take) / before;
+    if (before > 0) tally += (owed * take) / before; // two pictures in the same moment: nothing was walked in between
   } else if (owed < 0 || S.bank < 1 || !waiting.length) tally += owed * (1 - Math.exp(-dt * 7));
   if (Math.abs(owed) < 1) tally = says;
   // First the boots come down on the clouds, then it walks; after a little rest it floats again. Not while something is carried: the view may
@@ -1700,14 +1709,14 @@ function drawWater(pond, t) {
   const { cover } = s;
   const corner = toScreen(cover);
   const [w, h] = [Math.ceil(cover.w * z * dpr), Math.ceil(clamp(height - corner.y, 1, cover.h * z + 40) * dpr)]; // pixels
-  const [c, g] = sheet(`fall ${[...streams.keys()].indexOf(pond)}`, w, h);
+  const [c, g] = roomy(`fall ${[...streams.keys()].indexOf(pond)}`, w, h);
   g.setTransform(dpr, 0, 0, dpr, -corner.x * dpr, -corner.y * dpr);
   Water.fall(g, { x: lip.x, y: lip.y, w: LIP * z, t, z, slope, mirror: side < 0 });
   g.globalCompositeOperation = 'destination-out';
   g.drawImage(cover.canvas, corner.x, corner.y, cover.w * z, cover.h * z);
   g.globalCompositeOperation = 'source-over';
   ctx.globalAlpha = s.flow;
-  ctx.drawImage(c, corner.x, corner.y, w / dpr, h / dpr);
+  ctx.drawImage(c, 0, 0, w, h, corner.x, corner.y, w / dpr, h / dpr);
   // Mossy stones hold the water on both sides where it leaves the land, as large as there is land under them.
   landArt.banks.forEach((stones, right) => {
     const way = right ? 1 : -1;
@@ -1729,7 +1738,7 @@ function showIsland(which) {
 }
 
 function begin(state) {
-  S.pieces.forEach(dry);
+  owned().forEach(dry);
   S = state;
   stamps = []; puffs = []; flights = [];
   drag = landing = spots = party = pour = label = said = shows = replay = meeting = null;
@@ -2531,10 +2540,11 @@ const landCopies = [];
 // All that this page draws once and keeps.
 function makePictures() {
   witness[1].fillRect(0, 0, 300, 300);
-  S.pieces.forEach(dry);
+  owned().forEach(dry);
   for (const [id, face] of Object.entries(cardFaces)) { free(face.canvas); delete cardFaces[id]; }
   for (const id of Object.keys(wetImages)) { free(wetImages[id]); delete wetImages[id]; }
   puffArt = blotArt = null;
+  free(...rims.values());
   rims.clear();
   Legs.prepare({ make, leg: IMG.leg, boot: IMG.boot, front: IMG['boot-front'] });
   // Safari soon forgets what it has decoded of a picture that is not drawn, and a finger that comes over a free place would feel all of these
@@ -2572,7 +2582,7 @@ function resize() {
   Water.prepare({ make, dpr, pond: IMG.pond, fall: { ...window.ASSETS.fall, image: IMG.fall } });
   buildBank();
   meeting = null;
-  const to = fit([...S.pieces, ...framed]);
+  const to = alone?.near ? besideIt() : fit([...S.pieces, ...framed]);
   roam = null;
   if (glide) glide.to = to; else cam = to;
   buildGround();

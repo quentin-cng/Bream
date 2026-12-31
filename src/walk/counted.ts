@@ -14,6 +14,8 @@ export function ahead({ day, health, now, going, kept }: { day: string; health: 
   return walk && walk.day === day ? Math.max(0, walk.base + walk.walked - Math.floor(health ?? 0)) : 0;
 }
 
+const HOLD = 15_000; // ms
+
 type Walked = { start: number; steps: number | null; metres: number; kcal: number | null };
 
 export function withWalks(health: HealthSource, walker: { get(): Going; watch(changed: () => void): () => void }, walks: { get(): Kept }): HealthSource {
@@ -37,8 +39,37 @@ export function withWalks(health: HealthSource, walker: { get(): Going; watch(ch
     return { steps, metres: (walk?.metres ?? 0) * share, kcal: (walk?.kcal ?? 0) * share };
   }
 
+  // What Health says of today and since a moment, asked at the same time, so that no step is in one of them only. Whoever wants it while it is
+  // still on its way gets the same answer. And during a walk, which counts its own steps, it is good for a while or until Health has news: the
+  // island asks every two seconds then (IslandPlace.tsx).
+  type Asked = { day: string; at: number; done: boolean; answer: Promise<Day[]> };
+  let ofToday: Asked | null = null;
+  let since: (Omit<Asked, 'answer'> & { moment: number; answer: Promise<[number | null, Day[]]> }) | null = null;
+  const holds = (asked: Omit<Asked, 'answer'> | null, day: string, now: number) => {
+    if (!asked || asked.day !== day || now < asked.at || now - asked.at >= HOLD) return false; // one that never comes is not waited for
+    return !asked.done || walker.get().phase === 'on';
+  };
+  function askToday(day: string): Promise<Day[]> {
+    const now = Date.now();
+    if (ofToday && holds(ofToday, day, now)) return ofToday.answer;
+    const asked: Asked = { day, at: now, done: false, answer: health.days(day, day) };
+    ofToday = asked;
+    asked.answer.then(() => { asked.done = true; }, () => { if (ofToday === asked) ofToday = null; });
+    return asked.answer;
+  }
+  function askSince(moment: number, day: string): Promise<[number | null, Day[]]> {
+    const now = Date.now();
+    if (since && since.moment === moment && holds(since, day, now)) return since.answer;
+    ofToday = null; // both anew
+    const asked = { day, at: now, done: false, moment, answer: Promise.all([health.since(moment), askToday(day)]) };
+    since = asked;
+    asked.answer.then(() => { asked.done = true; }, () => { if (since === asked) since = null; });
+    return asked.answer;
+  }
+  const askAnew = () => { ofToday = null; since = null; };
+
   async function days(from: string, to: string): Promise<Day[]> {
-    const found = await health.days(from, to);
+    const found = await (from === to && to === dayOf(new Date()) ? askToday(to) : health.days(from, to));
     return found.map((day) => {
       if (day.steps === null) {
         const mine = own(0).filter(({ start }) => dayOf(new Date(start)) === day.date);
@@ -61,16 +92,17 @@ export function withWalks(health: HealthSource, walker: { get(): Going; watch(ch
       else if (day === dayOf(new Date())) put(Date.now(), missing(whole)?.steps ?? 0); // a day that is over has no present hour
       return hours;
     },
+    connect: () => { askAnew(); return health.connect().finally(askAnew); }, // more may be read than before
     async since(moment) {
       const now = Date.now();
       const today = dayOf(new Date(now));
-      const [total, [day]] = await Promise.all([health.since(moment), health.days(today, today)]);
+      const [total, [day]] = await askSince(moment, today);
       if (total === null) return (sum(own(moment), 'steps') ?? 0) + gone(dayOf(new Date(moment)), today) || null;
       return total + ahead({ day: today, health: day.steps, now, going: walker.get(), kept: walks.get() });
     },
     watch(changed) {
       let phase = walker.get().phase;
-      const stops = [health.watch(changed), walker.watch(() => {
+      const stops = [health.watch(() => { askAnew(); changed(); }), walker.watch(() => {
         const next = walker.get().phase;
         if (next !== phase) { phase = next; changed(); }
       })];
