@@ -74,12 +74,15 @@ test('the walk that goes tells live: paused or not, seconds, steps, metres and e
 
 test('the iPhone’s walk gets its energy from its metres and seconds, and none while nothing is measured', async () => {
   let going = { phase: 'on', steps: null, metres: 0, seconds: 0 };
-  const native = { read: () => going, end: async () => ({ steps: 1500, metres: 1100, seconds: 900 }), addListener: () => ({ remove() {} }) };
+  let changed;
+  const native = { read: () => going, end: async () => ({ steps: 1500, metres: 1100, seconds: 900 }), addListener: (_, listener) => { changed = listener; return { remove() {} }; } };
   const walker = phoneWalker(native);
   assert.equal(walker.get().kcal, null);
   going = { phase: 'on', steps: null, metres: 1000, seconds: 714 };
+  changed(); // the phone tells of each new thing
   assert.equal(walker.get().kcal, 37);
   going = { phase: 'on', steps: 40, metres: 0, seconds: 30 };
+  changed();
   assert.equal(walker.get().kcal, 0);
   assert.equal((await walker.end()).kcal, 39);
 });

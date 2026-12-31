@@ -45,6 +45,7 @@ internal const val NOTE = 1
 
 private const val CHANNEL = "walk"
 private const val BEAT = 10_000L
+private const val NEWS = 3_000L // with the app in front its notification, which nobody looks at then, hears of steps no more often
 private const val BATCH = 60_000_000 // microseconds: with the screen off the sensor may keep its words this long
 
 /**
@@ -59,6 +60,8 @@ internal object Walker : SensorEventListener2, LocationListener {
   private var front = false // the app is on the screen
   private var waking = false // a walk taken up again is not judged before the sensor has spoken
   private var written = 0L
+  private var posted = 0L
+  private var behind = false // the notification has fewer steps than were walked
   private val after = mutableListOf<() -> Unit>() // what waits for the sensor's last word
   private val main = Handler(Looper.getMainLooper())
   var standing = false // the service is in front, with its notification
@@ -206,6 +209,7 @@ internal object Walker : SensorEventListener2, LocationListener {
         if (!waking) {
           if (tally.overdue(now())) settle { forgotten(takenUp = false) }
           write()
+          if (behind) post()
         }
         main.postDelayed(this, BEAT)
       }
@@ -266,7 +270,8 @@ internal object Walker : SensorEventListener2, LocationListener {
     val tally = tally ?: return
     if (!tally.stepped(count, at)) return
     if (tally.paused) { stop(); write() } else if (SystemClock.elapsedRealtime() - written > 5000) write()
-    post()
+    behind = true
+    if (tally.paused || !front || SystemClock.elapsedRealtime() - posted > NEWS) post()
     tell()
   }
 
@@ -337,6 +342,8 @@ internal object Walker : SensorEventListener2, LocationListener {
   }
 
   private fun post() {
+    posted = SystemClock.elapsedRealtime()
+    behind = false
     if (standing) context.getSystemService(NotificationManager::class.java).notify(NOTE, notification())
   }
 

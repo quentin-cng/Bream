@@ -14,21 +14,30 @@ export interface BreamWalk {
   addListener(event: 'onChange', listener: () => void): { remove(): void };
 }
 
+const FRESH = 200; // ms
+
 export function phoneWalker(native: BreamWalk | null, weights: () => Promise<Weight[]> = async () => []): Walker {
   if (!native) return noWalker;
   // The newest weighing Health lets Bream read; reading asks nobody anything.
   let kilos: number | undefined;
-  const weigh = () => weights().then((all) => { kilos = all.at(-1)?.kg; }, () => {});
+  const weigh = () => weights().then((all) => { kilos = all.at(-1)?.kg; read = null; }, () => {});
   void weigh();
   const watchers = new Set<() => void>();
-  const tell = () => watchers.forEach((changed) => changed());
+  // Each reading brings the whole way over from the phone, and at every step ten places of the app ask for it: they share one.
+  let read: { at: number; going: Going } | null = null;
+  const get = () => {
+    const at = performance.now();
+    if (!read || at - read.at >= FRESH) read = { at, going: withEnergy(native.read(), kilos) };
+    return read.going;
+  };
+  const tell = () => { read = null; watchers.forEach((changed) => changed()); };
   native.addListener('onChange', tell);
   const then = async <T,>(done: Promise<T>) => {
     try { return await done; } finally { tell(); }
   };
   return {
     can: true,
-    get: () => withEnergy(native.read(), kilos),
+    get,
     begin: (withPlace) => { void weigh(); return then(native.begin(withPlace)); },
     pause: () => then(native.pause()),
     resume: () => then(native.resume()),

@@ -94,7 +94,7 @@ const Menu = (() => {
     const own = mine();
     if (shown !== 'own') {
       save();
-      own.pieces.forEach(dry);
+      owned(own).forEach(dry);
       shown = 'own';
     }
     begin(fresh(own));

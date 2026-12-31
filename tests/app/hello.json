@@ -2,6 +2,8 @@
   {"note": "The first start, whole, in its three forms: a drawing laid and painted by the steps of the day, « Plus tard » everywhere, back and forth. Then an old save with a goal, which never sees it. Reminders cannot be tried in a browser: their page is not there."},
   {"first": "@../island/noon.js"},
   {"first": "if (window === top && sessionStorage.getItem('wipe')) { localStorage.clear(); const save = sessionStorage.getItem('old'); if (save) localStorage.setItem('bream-app-keep', save); sessionStorage.removeItem('wipe'); sessionStorage.removeItem('old'); }"},
+  {"note": "The made-up steps of a day are other ones each day, and by noon often fewer than the well needs: an hour ago 1 500 more were walked."},
+  {"first": "if (window === top && !localStorage.getItem('bream-example-walk')) localStorage.setItem('bream-example-walk', JSON.stringify([[Date.now() - 3600000, 1500]]));"},
   {"until": "document.querySelector('iframe') && getComputedStyle(document.querySelector('iframe')).opacity === '1'"},
   {"sees": ["Tu marches, ton île grandit.", "Chaque pas peint un bout de ton monde.", "Commencer"]},
   {"wait": 2500}, {"picture": "01-promise"},
