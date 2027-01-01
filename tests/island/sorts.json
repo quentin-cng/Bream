@@ -38,10 +38,10 @@
   {"drag":[[60,800],[66,640],[296,409]],"ms":500,"stop":200},
   {"wait":700},
   {"eval":"JSON.stringify([S.pieces.length, S.pieces.at(-1).id])","expect":"[4,\"prairie\"]"},
-  {"eval":"begin({ ...S, order: 6, pieces: [...begun('home').pieces, { id: 'puits', x: 1, y: 0, paint: 1500, order: 3 }, { id: 'etal', x: 2, y: 1, paint: 2500, order: 4 }, { id: 'prairie', x: 2, y: 2, paint: 900, order: 5 }] }); S.bank = 100; wake(); JSON.stringify([paintedByMe(S), S.hints.groups, lockOf('kiosque')])","expect":"[2,0,1]"},
+  {"eval":"begin({ ...S, order: 6, pieces: [...begun('home').pieces, { id: 'puits', x: 1, y: 0, paint: 1500, order: 3 }, { id: 'etal', x: 2, y: 1, paint: 2500, order: 4 }, { id: 'prairie', x: 2, y: 2, paint: 900, order: 5 }] }); S.bank = 100; wake(); JSON.stringify([paintedByMe(S), S.hints.opened, lockOf('kiosque')])","expect":"[2,0,1]"},
   {"until":"said?.text === 'De nouveaux dessins sont ouverts' && now() > said.at + 300"},
   {"picture":"o05-opened"},
-  {"eval":"JSON.stringify([locks(), S.hints.groups])","expect":"[\"botte4,cabane4,boulangerie4,moulin4,montgolfiere8,phare8,observatoire8\",1]"},
+  {"eval":"JSON.stringify([locks(), S.hints.opened])","expect":"[\"botte4,cabane4,boulangerie4,moulin4,montgolfiere8,phare8,observatoire8\",3]"},
   {"eval":"said = null; fromApp({ type: 'leave' }); fromApp({ type: 'enter' }); said?.text ?? null","expect":null},
 
   {"note":"What one had before this is still one's own: a lighthouse can be placed again, and one from the shelf comes back. To try them, all are open. To look at the big island, too."},
@@ -70,5 +70,8 @@
   {"picture":"o06-narrow-evening"},
 
   {"note":"The large moon hangs clear of the buttons at the edge."},
-  {"eval": "(() => { const m = Air.hangs('moon', 0, false); return ['light', 'sail'].every((id) => { const b = document.getElementById(id).getBoundingClientRect(); return Math.hypot(m.x - b.x - b.width / 2, m.y - b.y - b.height / 2) > m.wide / 2 + b.width / 2; }); })()", "expect": true}
+  {"eval": "(() => { const m = Air.hangs('moon', 0, false); return ['light', 'sail'].every((id) => { const b = document.getElementById(id).getBoundingClientRect(); return Math.hypot(m.x - b.x - b.width / 2, m.y - b.y - b.height / 2) > m.wide / 2 + b.width / 2; }); })()", "expect": true},
+
+  {"note":"A save that counted the groups when there were three of them: what was open then is no news, also now that there are more."},
+  {"eval":"window.saidNow = []; const say0 = say; say = (text, ...rest) => { saidNow.push(text); return say0(text, ...rest); }; begin({ ...S, hints: { ...S.hints, opened: undefined, groups: 3 }, pieces: [...begun('home').pieces, ...['puits','etal','house','verger','prairie','fontaine','serre','chaumiere','kiosque','botte','cabane'].map((id, i) => ({ id, x: i % 4, y: 2 + Math.floor(i / 4), paint: KIND[id].steps, order: 3 + i }))] }); tellGroups(0); say = say0; JSON.stringify([paintedByMe(S), S.hints.opened, saidNow.includes('De nouveaux dessins sont ouverts')])","expect":"[11,11,false]"}
 ]

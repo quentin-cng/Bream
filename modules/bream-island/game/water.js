@@ -342,6 +342,13 @@
         g.drawImage(image, left + i, BEND, 1, h - BEND, left + column, rise + BEND, 1, h - BEND);
       }
     }
+    if (look.soft) { // it ends over the rock: there it thins out instead of stopping
+      const thin = g.createLinearGradient(0, rise + h * 0.42, 0, rise + h * 0.9);
+      for (const [at, left] of [[0, 1], [0.4, 0.66], [0.75, 0.2], [1, 0]]) thin.addColorStop(at, `rgba(0,0,0,${left})`);
+      g.globalCompositeOperation = 'destination-in';
+      g.fillStyle = thin;
+      g.fillRect(0, 0, c.width, c.height);
+    }
     return { c, rise, middle };
   }
 
@@ -368,8 +375,8 @@
       const life = (t / 4200 + turn) % 1;
       const swell = Math.sin(life * Math.PI);
       const wide = w * size * (0.75 + 0.55 * life);
-      g.globalAlpha = solid * 0.42 * swell;
-      g.drawImage(mist, x + across * w - wide / 2, y + down * k - wide / 3 - 3 * z * life, wide, (wide * 2) / 3);
+      g.globalAlpha = solid * (look.soft ? 0.66 : 0.42) * swell;
+      g.drawImage(mist, x + across * w - wide / 2, y + (look.soft ? down - 120 : down) * k - wide / 3 - 3 * z * life, wide, (wide * 2) / 3);
     }
     g.restore();
   }
@@ -424,7 +431,7 @@
 
   function prepare(given) {
     ({ make, dpr } = given);
-    look = { ...HERE, ...given.look };
+    look = { ...HERE, ...given.look, soft: Boolean(given.look) };
     // Five stones and two tufts, as from the pond: of those an island has the lowest stones, which lie well along a bank.
     const flat = [...(given.stones ?? [])].sort((a, b) => a.height / a.width - b.height / b.width);
     stones = flat.length > 4 ? flat.slice(0, 5) : STONES.map((shape) => lift(given.pond, shape));

@@ -1797,7 +1797,7 @@ function begin(state) {
   frameIsland([], true);
   if (!other) buildGround();
   Menu.visits(shown !== 'own');
-  if (shown === 'own') S.hints.groups ??= openGroups(S); // what was open before is no news
+  if (shown === 'own') S.hints.opened ??= toldUpTo(S) ?? openUpTo(S); // what was open before is no news
   Voyage.look();
 }
 

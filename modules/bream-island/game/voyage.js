@@ -30,13 +30,18 @@ function lockOf(id) {
   if (shown !== 'own' || S.everywhere || !window.opensAfter(id) || islesOf(S).some(([, isle]) => owned(isle).some((piece) => rootOf(piece.id) === id))) return 0;
   return Math.max(0, window.opensAfter(id) - paintedByMe(S));
 }
-const openGroups = (state) => { const have = paintedByMe(state); return window.GROUPS.filter(({ after }) => after <= have).length; };
+// Up to where the groups are open: the highest `after` that is reached.
+const openUpTo = (state) => { const have = paintedByMe(state); return Math.max(0, ...window.GROUPS.map(({ after }) => after).filter((after) => after <= have)); };
+// How far that has been said. At first, when there were only three, a save counted the groups instead: hints.groups.
+const toldUpTo = (state) => state.hints.opened ?? [0, 3, 7, 11][state.hints.groups];
 // Once for each group that opens, over the cards. True when it is said now.
 function tellGroups(wait) {
-  const open = openGroups(S);
-  if (shown !== 'own' || open <= (S.hints.groups ?? open)) { S.hints.groups ??= open; return false; }
-  const here = window.GROUPS.slice(S.hints.groups, open).some(({ cards: ids }) => CARDS.some(({ id }) => ids.includes(id)));
-  S.hints.groups = open;
+  const open = openUpTo(S);
+  const told = toldUpTo(S) ?? open;
+  S.hints.opened = told;
+  if (shown !== 'own' || open <= told) return false;
+  const here = window.GROUPS.some(({ after, cards: ids }) => after > told && after <= open && CARDS.some(({ id }) => ids.includes(id)));
+  S.hints.opened = open;
   if (S.everywhere || !here) return false; // those of another island are found there
   say('De nouveaux dessins sont ouverts', 4200, () => ({ x: width / 2, y: handTop() - 6 }), wait);
   return true;
@@ -126,6 +131,7 @@ const Clouds = (() => {
       layer.classList.add('shut');
     },
     open() { layer.classList.remove('shut', 'now'); },
+    dense: () => Number(getComputedStyle(layer, '::before').opacity) > 0.99,
     gone() { layer.classList.remove('on', 'shut', 'now'); },
   };
 })();
@@ -164,6 +170,9 @@ function endCrossing() {
 // Between two pictures. True when the island is another one now.
 function crossOver() {
   if (!crossing || crossing.over || crossing.k < 1 || !ready[crossing.isle]) return false;
+  // The clouds keep a time of their own, and on a busy phone they come a little later than they are counted here.
+  crossing.full ??= performance.now();
+  if (!Clouds.dense() && performance.now() - crossing.full < 900) return false;
   crossing.over = true;
   crossing.swap();
   Voyage.close(); // behind the clouds
