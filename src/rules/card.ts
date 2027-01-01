@@ -1,7 +1,8 @@
 // What the stamp of a postcard says (docs/design/2026-12-26-app/PLAN.md, section 13): BREAM:C1, then in base45 a few bytes with the day,
 // the steps if they are told, one of four greetings, the name, and every piece by its number, its place and how far it is painted. All of it
 // is in the small alphabet of QR codes. The card of another island than the first is a BREAM:C2, which begins with the number of that island and is the
-// same after it; a Bream from before the archipelago says of it that it is a newer one. A card comes from anybody: whatever is not exactly such a text is no card.
+// same after it; a Bream from before the archipelago says of it that it is a newer one. An island that is broader than those could be is a BREAM:C3: the number of
+// the island, whichever it is, and places that take one bit more. A card comes from anybody: whatever is not exactly such a text is no card.
 import { addDays, daysBetween, mondayOf } from './day';
 
 type CardPiece = { id: string; x: number; y: number; paint: number };
@@ -21,9 +22,9 @@ export const ISLES = ['home', 'japon', 'ouest', 'hiver'];
 const HELLOS = 4;
 export const LETTERS = 24; // of a name
 const BYTES = 48; // and that many bytes: a name of signs that take four each is cut sooner, and the code stays small
-const MOST = 31; // pieces on a card
 const INNER = 19; // the first places: the only ones the island had until it became broader
-const PLACES = 31; // all of them
+const OLDER = 31; // with those two steps from the middle: all that a C1 and a C2 can tell, and as many pieces
+const PLACES = 41; // all of them, as many as the game has (a test holds it against game.js)
 const OWN = 40; // texts of one's own cards that are remembered
 const FIRST = '2026-01-01'; // days are counted from here, in two bytes
 const HEAD = 'BREAM:C';
@@ -39,18 +40,20 @@ export const STAMP = { cx: 870, cy: 204, box: 270 };
 // numbers after those, so that older cards show what they always did.
 export function placeOf(index: number): { x: number; y: number } {
   if (index >= INNER) {
-    const [near, left] = [Math.floor((index - INNER) / 2), (index - INNER) % 2 === 1];
-    return left ? { x: near, y: near + 2 } : { x: near + 2, y: near };
+    const [far, from] = index >= OLDER ? [3, OLDER] : [2, INNER];
+    const [near, left] = [Math.floor((index - from) / 2), (index - from) % 2 === 1];
+    return left ? { x: near, y: near + far } : { x: near + far, y: near };
   }
   const [row, side] = [Math.floor(index / 3), index % 3];
   return { x: row + (side === 1 ? 1 : 0), y: row + (side === 2 ? 1 : 0) };
 }
 
 function placeAt(x: number, y: number): number | null {
-  if (!Number.isInteger(x) || !Number.isInteger(y) || x < 0 || y < 0 || Math.abs(x - y) > 2) return null;
+  if (!Number.isInteger(x) || !Number.isInteger(y) || x < 0 || y < 0 || Math.abs(x - y) > 3) return null;
   const [near, far] = [Math.min(x, y), Math.abs(x - y)];
-  const index = far === 2 ? INNER + near * 2 + (y > x ? 1 : 0) : near * 3 + (x > y ? 1 : y > x ? 2 : 0);
-  return index < (far === 2 ? PLACES : INNER) ? index : null;
+  if (far < 2) { const index = near * 3 + (x > y ? 1 : y > x ? 2 : 0); return index < INNER ? index : null; }
+  const index = (far === 2 ? INNER : OLDER) + near * 2 + (y > x ? 1 : 0);
+  return index < (far === 2 ? OLDER : PLACES) ? index : null;
 }
 
 // ------------------------------------------------------------------ the name
@@ -132,9 +135,20 @@ function bytesOf(text: string): number[] | null {
 
 /** The text of the code. A piece that this list does not know, or that stands where no card can say, is left out. */
 export function pack(card: Postcard): string {
-  const { put, bytes } = writer();
+  const taken = new Set<number>();
+  const pieces = card.pieces.flatMap(({ id, x, y, paint }) => {
+    const number = PIECES.findIndex(([known]) => known === id);
+    const place = placeAt(x, y);
+    if (number < 0 || place === null || taken.has(place)) return [];
+    taken.add(place);
+    return [{ number, place, share: Math.max(0, paint) / PIECES[number][1], painted: paint > PIECES[number][1] - 0.5 }];
+  });
   const isle = Math.max(0, ISLES.indexOf(card.isle ?? 'home'));
-  if (isle) put(isle, 4);
+  const version = pieces.some(({ place }) => place >= OLDER) ? 3 : isle ? 2 : 1; // the oldest that can tell it: most friends can read that
+  const wide = version === 3 ? 6 : 5; // bits of a place, and of how many there are
+
+  const { put, bytes } = writer();
+  if (version > 1) put(isle, 4);
   put(Math.min(0xffff, Math.max(0, daysBetween(FIRST, card.day))), 16);
   put(card.steps === null ? 0 : 1, 1);
   put(card.hello >= 0 && card.hello < HELLOS ? Math.floor(card.hello) : 0, 2);
@@ -144,34 +158,27 @@ export function pack(card: Postcard): string {
   put(name.length, 6);
   for (let i = 0; i < name.length; i += 1) put(name.charCodeAt(i), 8);
 
-  const taken = new Set<number>();
-  const pieces = card.pieces.flatMap(({ id, x, y, paint }) => {
-    const number = PIECES.findIndex(([known]) => known === id);
-    const place = placeAt(x, y);
-    if (number < 0 || place === null || taken.has(place)) return [];
-    taken.add(place);
-    return [{ number, place, share: Math.max(0, paint) / PIECES[number][1], painted: paint > PIECES[number][1] - 0.5 }];
-  }).slice(0, MOST);
-  put(pieces.length, 5);
+  put(pieces.length, wide);
   for (const { number, place, share, painted } of pieces) {
     put(number, 6);
-    put(place, 5);
+    put(place, wide);
     put(painted ? 1 : 0, 1);
     if (!painted) put(Math.min(63, Math.floor(share * 64) || 0), 6);
   }
-  return `${HEAD}${isle ? 2 : 1}${base45(bytes)}`;
+  return `${HEAD}${version}${base45(bytes)}`;
 }
 
 /** The card a code carries. 'newer': one that a later Bream wrote. null: no card, or a broken one. */
 export function unpack(text: unknown): Postcard | 'newer' | null {
   if (typeof text !== 'string' || text.length > 400 || !text.startsWith(HEAD)) return null;
   const version = text[HEAD.length];
-  if (version >= '3' && version <= '9') return 'newer';
-  const bytes = version === '1' || version === '2' ? bytesOf(text.slice(HEAD.length + 1)) : null;
+  if (version >= '4' && version <= '9') return 'newer';
+  const bytes = version >= '1' && version <= '3' ? bytesOf(text.slice(HEAD.length + 1)) : null;
   if (!bytes) return null;
   try {
     const bits = reader(bytes);
-    const number = version === '2' ? bits.take(4) : 0;
+    const number = version === '1' ? 0 : bits.take(4);
+    const wide = version === '3' ? 6 : 5;
     if (number >= ISLES.length) return 'newer';
     if (version === '2' && !number) return null; // the first island has the older kind of card
     const day = addDays(FIRST, bits.take(16));
@@ -185,13 +192,13 @@ export function unpack(text: unknown): Postcard | 'newer' | null {
 
     const taken = new Set<number>();
     const pieces: CardPiece[] = [];
-    for (let left = bits.take(5); left > 0; left -= 1) {
+    for (let left = bits.take(wide); left > 0; left -= 1) {
       const known = PIECES[bits.take(6)]; // a piece of a later Bream is left out
-      const place = bits.take(5);
+      const place = bits.take(wide);
       const share = bits.take(1) === 1 ? 1 : bits.take(6) / 64;
       if (taken.has(place)) return null;
       taken.add(place);
-      if (known && place < PLACES) pieces.push({ id: known[0], ...placeOf(place), paint: Math.floor(share * known[1]) });
+      if (known && place < (version === '3' ? PLACES : OLDER)) pieces.push({ id: known[0], ...placeOf(place), paint: Math.floor(share * known[1]) });
     }
     return bits.done() ? { ...(number && { isle: ISLES[number] }), day, steps, hello, name, pieces } : null;
   } catch {

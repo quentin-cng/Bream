@@ -76,8 +76,40 @@ function wear(isle) {
 
 // { isle, swap, name, k: how far the clouds have closed, 0 to 1, over: the other island is there, and they open }
 let crossing = null;
-const CLOSE = 0.6; // seconds
+const CLOSE = 0.6; // seconds, as in index.html
 const OPEN = 0.8;
+
+// The clouds are a layer of the page, not of the canvas: the browser moves them by itself, so they go on while the other land is being made, which
+// takes a phone half a second. They come from both sides and close; on them stands where one is going.
+const Clouds = (() => {
+  const layer = document.getElementById('clouds');
+  const name = layer.querySelector('b');
+  let made = false;
+  function gather() {
+    made = true;
+    const all = Array.from({ length: 12 }, (_, i) => {
+      const cloud = Object.assign(new Image(), { alt: '' });
+      cloud.style.cssText = `top:${(Math.floor(i / 2) + 0.5) * (100 / 6)}%;--side:${i % 2 ? 1 : -1};--wide:${128 + 14 * (i % 4)};--late:${0.02 * (i % 7)}s`;
+      return cloud;
+    });
+    layer.prepend(...all);
+  }
+  const dress = () => { const night = dusk > 0.5; layer.classList.toggle('night', night); layer.querySelectorAll('img').forEach((cloud, i) => { cloud.src = IMG[`cloud-${(i % 3) + 1}${night ? '-dusk' : ''}`].src; }); };
+  return {
+    // now: they are there at once
+    close(text, now) {
+      if (!made) gather();
+      dress();
+      name.textContent = text;
+      layer.classList.toggle('now', now);
+      layer.classList.add('on');
+      layer.getBoundingClientRect(); // they begin outside
+      layer.classList.add('shut');
+    },
+    open() { layer.classList.remove('shut', 'now'); },
+    gone() { layer.classList.remove('on', 'shut', 'now'); },
+  };
+})();
 
 // Goes over to an island, whose pictures may have to come first. swap: lays it on the screen. name: clouds close, with that on them. Without a
 // name it is there at once, or the clouds are there until it is.
@@ -85,11 +117,13 @@ function cross(isle, swap, name = '') {
   ashore();
   if (!name && ready[isle]) { swap(); return; }
   const one = crossing = { isle, swap, name, k: name ? 0 : 1, over: false };
+  Clouds.close(name, !name);
   Menu.sails(true);
   closet(isle).then(wake, (error) => {
     console.warn('The pictures of the island did not come', error);
     if (crossing !== one) return;
     one.over = true; // the clouds open again over the island that was there
+    Voyage.close();
     if (name) say('L’île est trop loin pour l’instant', 2600, () => ({ x: width / 2, y: handTop() - 6 }), 900);
     wake();
   });
@@ -97,7 +131,7 @@ function cross(isle, swap, name = '') {
 }
 
 function ashore() {
-  if (crossing) Menu.sails(false);
+  if (crossing) { Menu.sails(false); Clouds.gone(); }
   crossing = null;
 }
 
@@ -113,38 +147,17 @@ function crossOver() {
   if (!crossing || crossing.over || crossing.k < 1 || !ready[crossing.isle]) return false;
   crossing.over = true;
   crossing.swap();
+  Voyage.close(); // behind the clouds
   return true;
 }
 
 function moveCrossing(dt) {
   if (!crossing) return false;
+  // They open once the other island has been drawn: its first picture takes longest.
+  if (crossing.over && !crossing.opens) { crossing.opens = true; Clouds.open(); return true; }
   crossing.k = clamp(crossing.k + (crossing.over ? -dt / OPEN : dt / CLOSE));
   if (crossing.over && !crossing.k) ashore();
   return Boolean(crossing);
-}
-
-// Clouds come from both sides and close; on them stands where one is going.
-function drawCrossing() {
-  if (!crossing) return;
-  const k = ease(crossing.k);
-  const white = clamp(k * 1.7 - 0.7);
-  if (!quiet.matches) {
-    for (let i = 0; i < 12; i += 1) {
-      const side = i % 2 ? 1 : -1;
-      const image = IMG[`cloud-${(i % 3) + 1}`];
-      const w = Math.max(width, height * 0.62) * (0.95 + 0.12 * (i % 4));
-      const h = (w * image.height) / image.width;
-      const late = clamp(k * 1.35 - 0.05 * (i % 7));
-      ctx.globalAlpha = clamp(k * 3);
-      ctx.drawImage(image, width / 2 - w / 2 + side * lerp(width / 2 + w / 2, width * 0.2, late), (height * (Math.floor(i / 2) + 0.5)) / 6 - h / 2, w, h);
-    }
-  }
-  ctx.globalAlpha = quiet.matches ? k : white;
-  ctx.fillStyle = tone(CREAM);
-  ctx.fillRect(0, 0, width, height);
-  ctx.globalAlpha = white;
-  if (crossing.name) words(ctx, crossing.name, width / 2, height * 0.45, clamp(Math.min(30 * large, ((width - 48) / textWidth(crossing.name, 100)) * 100), 16, 44), tone(INK));
-  ctx.globalAlpha = 1;
 }
 
 // One goes to another island of one's own. What is being painted here waits; from now on the steps paint there.
@@ -164,67 +177,191 @@ function travel(to) {
 
 // ---------------------------------------------------------------- the page with all islands
 
+// One island close by, in its own sky, and those beside it small and far away; a finger draws the next one near. What scrolls is a row of empty fields over
+// the picture, one for each island: where it stands says how near each of them is. Only transform and opacity change, which the browser does without drawing
+// anything anew, and the game behind stands still as long as the page covers it.
 const Voyage = (() => {
-  const [page, sail, shut, list, foot] = ['isles', 'sail', 'shut', 'isles-list', 'isles-foot'].map((id) => document.getElementById(id));
+  const [page, sail, shut, list, stage, foot, go, dots, skies] = ['isles', 'sail', 'shut', 'isles-list', 'isles-stage', 'isles-foot', 'isles-go', 'isles-dots', 'isles-skies'].map((id) => document.getElementById(id));
   const slot = (isle) => `sight${isle[0].toUpperCase()}${isle.slice(1)}`; // the phone takes letters only
   const sights = {}; // how each island looked when it was last seen: a picture as text
+  const slides = {}; // by island: { button, hang: it and its clouds, holds: its picture, tint, air, dot, shown: what hangs there }
   let open = false;
-  let picked = ''; // a closed one that was touched: what it asks for is at the foot
+  let since = 0; // when it was opened
+  let picked = ''; // the one in the middle
+  let [apart, high] = [1, 1]; // the size of a field, in points: so far it is from one to the next
 
   const sightKept = (isle) => (sights[isle] ??= Phone.saved(slot(isle))[0] || '');
   const sightOf = (isle) => sightKept(isle) || (IMG[`isle-${isle}`]?.src ?? ''); // else as it may become
-  const drawingsLeft = (n) => (!figures ? 'Peins encore un peu' : n === 1 ? 'Encore 1 dessin à peindre' : `Encore ${n} dessins à peindre`);
+  const el = (tag, className, ...inside) => { const one = Object.assign(document.createElement(tag), { className }); one.append(...inside); return one; };
 
+  const LOCK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.4 11V8a4.6 4.6 0 0 1 9.2 0v3" fill="none"/><path d="M5.4 10.8h13.2v9.4H5.4z"/></svg>';
+  function build() {
+    const cloud = (n, className) => { const one = Object.assign(new Image(), { alt: '', className }); one.dataset.n = n; return one; };
+    for (const { id, name } of window.ISLES) {
+      const holds = el('span', 'holds');
+      const lock = el('span', 'lock');
+      lock.innerHTML = LOCK;
+      const hang = el('div', 'hang', holds, cloud(1, 'mist a'), cloud(2, 'mist b'), cloud(3, 'mist c'), cloud(2, 'mist d'), lock);
+      const button = el('button', 'isle');
+      button.dataset.isle = id;
+      button.addEventListener('click', ({ clientX, clientY, detail }) => {
+        if (picked !== id) { glideTo(id); return; }
+        // A finger on one that is far away, up at a side, draws it near.
+        const { left, top } = list.getBoundingClientRect();
+        const [u, v] = [(clientX - left) / apart, (clientY - top) / high];
+        const beside = detail && v < 0.42 ? window.ISLES[window.ISLES.findIndex((isle) => isle.id === id) + (u > 0.7 ? 1 : u < 0.3 ? -1 : 0)]?.id : id;
+        if (beside && beside !== id) glideTo(beside); else choose();
+      });
+      const dot = el('button', '');
+      dot.dataset.to = id;
+      dot.setAttribute('aria-label', name);
+      dot.addEventListener('click', () => glideTo(id));
+      const tint = el('i', `tint ${id}`);
+      const air = el('i', `air ${id}`, ...Array.from({ length: 9 }, (_, i) => { const bit = el('i', ''); bit.style.cssText = `left:${(i * 37 + 9) % 100}%;--n:${i};--size:${0.7 + ((i * 7) % 5) * 0.16}`; return bit; }));
+      skies.append(tint, air);
+      stage.append(hang);
+      list.append(button);
+      dots.append(dot);
+      slides[id] = { button, hang, holds, tint, air, dot, shown: null };
+    }
+  }
+
+  // What hangs in a slide: a picture, or for the island one is on a canvas of this moment.
+  function hangUp(id, thing) {
+    const one = slides[id];
+    if (typeof thing === 'string') {
+      if (one.shown === thing) return;
+      const image = Object.assign(new Image(), { alt: '', decoding: 'async', src: thing });
+      one.holds.replaceChildren(image);
+    } else one.holds.replaceChildren(thing);
+    one.shown = thing;
+  }
+
+  const drawingsLeft = (n) => (!figures ? 'Peins encore un peu' : n === 1 ? 'Encore 1 dessin à peindre' : `Encore ${n} dessins à peindre`);
+  // The state of each island on its slide, and of the one in the middle on the paper below.
   function write() {
     const at = isleOf(S);
     const all = Object.fromEntries(islesOf(S));
-    list.replaceChildren(...window.ISLES.map(({ id, name }) => {
+    for (const { id, name } of window.ISLES) {
       const left = missingFor(id, S);
-      const button = document.createElement('button');
-      button.className = `isle${left ? ' far' : ''}${id === at ? ' here' : ''}`;
-      const image = Object.assign(new Image(), { src: sightOf(id), alt: '' });
-      const paper = Object.assign(document.createElement('span'), { className: 'paper' });
-      paper.append(Object.assign(document.createElement('b'), { textContent: name }), Object.assign(document.createElement('small'), {
-        textContent: left ? (figures ? `Encore ${left} dessin${left > 1 ? 's' : ''}` : 'Plus tard') : id === at ? 'Tu es ici' : !all[id] ? 'À découvrir' : figures ? `${cardsPainted(all[id])} sur ${handOf(id).length}` : 'À toi',
-      }));
-      button.append(image, paper);
-      button.dataset.isle = id;
-      button.addEventListener('click', () => choose(id));
-      return button;
-    }));
-    const left = picked ? missingFor(picked, S) : 0;
-    const [done, of] = [cardsPainted(S), handOf(at).length];
-    foot.querySelector('small').textContent = left ? 'Pour ouvrir cette île' : 'Tes pas peignent en ce moment';
-    foot.querySelector('b').textContent = ISLE[left ? picked : at].name;
-    foot.querySelector('span').textContent = left ? drawingsLeft(left) : figures ? `${done} sur ${of}` : '';
-    foot.querySelector('i').style.width = `${100 * (left ? 1 - left / ISLE[picked].opens : done / of)}%`;
+      slides[id].hang.classList.toggle('far', left > 0);
+      slides[id].button.setAttribute('aria-label', left ? `${name}, ${drawingsLeft(left).toLowerCase()}` : name);
+      slides[id].dot.classList.toggle('far', left > 0);
+    }
+    const left = missingFor(picked, S);
+    const [done, of] = [all[picked] ? cardsPainted(all[picked]) : 0, handOf(picked).length];
+    foot.querySelector('b').textContent = ISLE[picked].name;
+    foot.querySelector('small').textContent = left ? drawingsLeft(left) : !all[picked] ? 'À découvrir' : [picked === at && 'Tu es ici', figures && `${done} sur ${of}`].filter(Boolean).join(' · ') || 'À toi';
+    foot.querySelector('div').style.opacity = left || all[picked] ? 1 : 0;
+    foot.querySelector('div i').style.transform = `scaleX(${left ? 1 - left / ISLE[picked].opens : done / of})`;
+    go.textContent = left ? 'Encore fermée' : picked === at ? 'Revenir ici' : all[picked] ? 'Y aller' : 'Découvrir';
+    go.disabled = left > 0;
+    go.classList.toggle('first', !left && picked !== at);
   }
 
-  function choose(isle) {
-    if (missingFor(isle, S)) { picked = isle; Phone.feel('selection'); write(); return; }
+  // Lays the slides, their skies and the dots as far as the finger has drawn them.
+  let laying = 0;
+  function lay() {
+    laying = 0;
+    const at = list.scrollLeft / apart;
+    window.ISLES.forEach(({ id }, i) => {
+      const { hang, tint, air, dot } = slides[id];
+      const side = Math.sign(i - at);
+      const off = Math.min(1, Math.abs(i - at));
+      const gone = clamp(Math.abs(i - at) - 1); // further than the next one: not to be seen
+      hang.style.transform = `translate3d(${(side * apart * (0.33 * off + 0.24 * gone)).toFixed(1)}px, ${(-high * ((side > 0 ? 0.36 : 0.31) * off - 0.05 * gone)).toFixed(1)}px, 0) scale(${(1 - 0.62 * off - 0.1 * gone).toFixed(4)})`;
+      hang.style.opacity = ((1 - 0.1 * off) * (1 - gone)).toFixed(3);
+      hang.style.zIndex = off < 0.5 ? 1 : 0;
+      tint.style.opacity = (1 - off).toFixed(3);
+      air.classList.toggle('on', off < 0.5);
+      dot.style.transform = `scale(${(1 - 0.35 * off).toFixed(3)})`;
+      dot.style.opacity = (1 - 0.5 * off).toFixed(3);
+    });
+    skies.firstElementChild.style.transform = `translate3d(${(-at * 2.2).toFixed(3)}%, 0, 0)`;
+    const near = window.ISLES[clamp(Math.round(at), 0, window.ISLES.length - 1)].id;
+    if (near !== picked) pick(near);
+  }
+  let fetching = 0;
+  function pick(id) {
+    if (picked && open) Phone.feel('selection');
+    picked = id;
+    write();
+    // One that is looked at for a while may be the next: its pictures come already.
+    clearTimeout(fetching);
+    if (open && !missingFor(id, S)) fetching = setTimeout(() => { if (open && picked === id) closet(id).catch(() => {}); }, 450);
+  }
+  list.addEventListener('scroll', () => { laying ||= requestAnimationFrame(lay); }, { passive: true });
+  const placeOf = (id) => window.ISLES.findIndex((isle) => isle.id === id) * apart;
+  const glideTo = (id) => list.scrollTo({ left: placeOf(id), behavior: quiet.matches ? 'instant' : 'smooth' });
+  function measure() {
+    [apart, high] = [list.clientWidth || 1, list.clientHeight || 1];
+  }
+  window.addEventListener('resize', () => { if (!open) return; const id = picked; measure(); list.scrollLeft = placeOf(id); lay(); });
+
+  function choose() {
+    if (crossing) return;
+    if (missingFor(picked, S)) { Phone.feel('selection'); return; }
     Phone.feel('light');
-    show(false);
-    travel(isle);
+    if (picked === isleOf(S)) { show(false); return; }
+    keep();
+    travel(picked); // the page stays until the clouds have closed over it
+  }
+
+  // The island one is on, as it is now. The picture is kept for when one is on another; that is done while nothing moves.
+  let fresh = null; // { isle, canvas }: not kept yet
+  let keeping = 0;
+  function keep() {
+    clearTimeout(keeping);
+    if (!fresh) return;
+    const { isle, canvas } = fresh;
+    fresh = null;
+    const was = sights[isle];
+    const take = (blob) => asText(blob).then((text) => { if (sights[isle] !== was) return; sights[isle] = text; Phone.save(slot(isle), text); });
+    canvas.toBlob((blob) => {
+      if (!blob) return;
+      if (blob.type === 'image/webp') { take(blob); return; }
+      // Safari writes no WebP, and a PNG of this size is too heavy to keep.
+      const [small, g] = make(360, (360 * canvas.height) / canvas.width);
+      g.imageSmoothingQuality = 'high';
+      g.drawImage(canvas, 0, 0, small.width, small.height);
+      small.toBlob((png) => { free(small); if (png) take(png); });
+    }, 'image/webp', 0.86);
   }
 
   function show(on) {
     if (on === open) return;
     if (on) {
-      if (shown !== 'own' || alone || crossing) return;
-      picked = '';
+      if (shown !== 'own' || alone || crossing || !ground) return;
       letGo();
       hush();
+      if (!slides.home) build();
       S.hints.isles = openIsles(S);
       save();
-      page.style.setProperty('--sky', `url("${IMG.sky.src}")`);
-      write();
       look();
-      sendPictures(0, () => open); // this island as it is now
-    }
+      const night = dusk > 0.5;
+      page.classList.toggle('night', night);
+      for (const cloud of stage.querySelectorAll('.mist')) cloud.src = IMG[`cloud-${cloud.dataset.n}${night ? '-dusk' : ''}`].src;
+      page.style.setProperty('--sky', `url("${IMG[night ? 'sky-dusk' : 'sky'].src}")`);
+      const here = isleOf(S);
+      for (const { id } of window.ISLES) if (id !== here) hangUp(id, sightOf(id));
+      const canvas = sightNow();
+      const old = slides[here].shown;
+      hangUp(here, canvas);
+      if (old instanceof HTMLCanvasElement) free(old);
+      fresh = { isle: here, canvas };
+      keeping = setTimeout(keep, 2500);
+      measure();
+      list.scrollLeft = placeOf(here);
+      picked = '';
+      lay();
+      since = performance.now();
+    } else { clearTimeout(fetching); keep(); }
     open = on;
     page.classList.toggle('open', on);
     page.inert = !on;
+    sounds();
     wake();
+    if (on) setTimeout(wake, 400);
   }
 
   // A dot on the button: an island is open that one has not been told of.
@@ -236,7 +373,8 @@ const Voyage = (() => {
   }
 
   sail.addEventListener('click', () => { Phone.feel('selection'); show(true); });
-  shut.addEventListener('click', () => { Phone.feel('light'); show(false); });
+  shut.addEventListener('click', () => { if (crossing) return; Phone.feel('light'); show(false); });
+  go.addEventListener('click', choose);
 
   return {
     look,
@@ -249,16 +387,11 @@ const Voyage = (() => {
     },
     close: () => show(false),
     get open() { return open; },
-    // The picture that was made of one's own island, for this page, smaller.
-    saw(isle, canvas) {
-      const [small, g] = make(320, (320 * canvas.height) / canvas.width);
-      g.imageSmoothingQuality = 'high';
-      g.drawImage(canvas, 0, 0, small.width, small.height);
-      sights[isle] = small.toDataURL('image/webp', 0.85);
-      free(small);
-      Phone.save(slot(isle), sights[isle]);
-      if (open) write();
+    // Nothing of the game is to be seen any more: the page has come all the way.
+    get covers() { return open && performance.now() - since > 320; },
+    forget() {
+      fresh = null;
+      for (const { id } of window.ISLES) { if (sightKept(id)) Phone.save(slot(id), ''); sights[id] = ''; }
     },
-    forget() { for (const { id } of window.ISLES) { if (sightKept(id)) Phone.save(slot(id), ''); sights[id] = ''; } },
   };
 })();

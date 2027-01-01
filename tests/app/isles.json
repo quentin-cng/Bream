@@ -13,7 +13,7 @@
   {"tap": "=Accueil"}, {"wait": 700},
   {"tap": "[aria-label=\"Entrer sur ton île\"]"}, {"wait": 2500},
   {"tap": "#sail"}, {"sees": ["Tes îles", "Le Far West"]}, {"wait": 700}, {"picture": "02-isles"},
-  {"tap": "[data-isle=japon]"}, {"until": "page('!crossing && isleOf(S)') === 'japon'"}, {"wait": 900}, {"picture": "03-japon"},
+  {"tap": "[data-to=japon]"}, {"wait": 900}, {"picture": "02b-japon"}, {"tap": "#isles-go"}, {"until": "page('!crossing && isleOf(S)') === 'japon'"}, {"wait": 900}, {"picture": "03-japon"},
   {"tap": "[aria-label=Revenir]"}, {"wait": 2500}, {"picture": "04-home"},
   {"eval": "[kept().isle, kept().pieces.length, kept().isles.home.pieces.length, document.body.innerText.includes('Peindre le moulin')]", "expect": ["japon", 3, 5, false]},
 

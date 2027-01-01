@@ -86,32 +86,94 @@
   #sail.new svg { animation: sail 2.4s ease-in-out infinite; }
   @keyframes sail { 50% { translate: 0 -3px; } }
 
-  /* All islands on one page, in the sky (voyage.js). */
+  /* All islands, one after the other, each in its sky (voyage.js). Only transform and opacity move here: the browser does that by itself. */
   #isles {
-    position: absolute; inset: 0; overflow: hidden auto; display: flex; flex-direction: column; box-sizing: border-box; padding: calc(var(--top) + 10px) 12px calc(var(--bottom) + 14px);
-    background: #7fabdc var(--sky) center / cover; opacity: 0; visibility: hidden; transition: opacity .25s, visibility .25s; touch-action: pan-y;
+    position: absolute; inset: 0; isolation: isolate; overflow: hidden; display: flex; flex-direction: column; box-sizing: border-box; padding: calc(var(--top) + 10px) 0 calc(var(--bottom) + 14px);
+    background: #7fabdc; opacity: 0; visibility: hidden; transition: opacity .28s, visibility .28s;
   }
   #isles.open { opacity: 1; visibility: visible; }
-  #isles::before { content: ''; position: absolute; inset: 0; background: #2d2c5c; opacity: calc(var(--dusk) * .55); pointer-events: none; }
-  #isles h1 { position: relative; align-self: flex-start; margin: 0; padding: 9px 18px 8px; font: inherit; font-size: 1.12em; }
+  #isles-skies, #isles-skies > * { position: absolute; inset: 0; pointer-events: none; }
+  #isles-skies { overflow: hidden; }
+  #isles-skies > :first-child { inset: 0 -9% 0 0; background: var(--sky) center / cover; will-change: transform; }
+  .tint { opacity: 0; will-change: opacity; }
+  .tint.home { background: linear-gradient(#5b97d600 55%, #fff3d9b0); }
+  .tint.japon { background: linear-gradient(#e58fb2e0, #f9c9d2d8 45%, #fff0e4e8); }
+  .tint.ouest { background: linear-gradient(#d9743fdd, #f3ac62d8 48%, #ffe2a8ea); }
+  .tint.hiver { background: linear-gradient(#5f7fc0e0, #a9c5ead8 50%, #f4f8ffee); }
+  .night .tint.home { background: none; }
+  .night .tint.japon { background: linear-gradient(#43275fd8, #a45580c8 55%, #eba79ad0); }
+  .night .tint.ouest { background: linear-gradient(#3a1f4fd8, #a8483fd0 55%, #f0a45cd8); }
+  .night .tint.hiver { background: linear-gradient(#1b2450e0, #3f588fd0 55%, #a9bfe0d0); }
+  /* What is in the air there: petals, dust, snow. */
+  .air { opacity: 0; transition: opacity .5s; }
+  .air.on { opacity: 1; }
+  .air i { position: absolute; top: -4%; width: calc(11px * var(--size)); height: calc(11px * var(--size)); border-radius: 50%; animation: fall 9s linear calc(var(--n) * -1.37s) infinite paused; will-change: transform; }
+  #isles.open .air.on i { animation-play-state: running; }
+  .air.home i { display: none; }
+  .air.japon i { border-radius: 80% 8% 80% 30%; background: #f7a8bf; box-shadow: inset -2px -2px 0 #e987a655; }
+  .air.hiver i { background: #fff; opacity: .92; animation-name: snow; animation-duration: 11s; }
+  .air.ouest i { top: calc(18% + var(--n) * 7%); left: -4% !important; background: #b9793f; opacity: .5; animation-name: dust; animation-duration: 8s; scale: .62; }
+  @keyframes fall { to { transform: translate3d(-90px, 112vh, 0) rotate(560deg); } }
+  @keyframes snow { 50% { transform: translate3d(26px, 56vh, 0); } to { transform: translate3d(-14px, 112vh, 0); } }
+  @keyframes dust { 40% { transform: translate3d(44vw, 14px, 0); } to { transform: translate3d(112vw, -8px, 0); } }
+
+  #isles h1 { position: relative; flex: none; align-self: flex-start; margin: 0 12px; padding: 9px 18px 8px; font: inherit; font-size: 1.12em; }
   #shut { right: 12px; top: calc(var(--top) + 10px); width: 40px; height: 40px; border-radius: 50%; }
   #shut::before { content: ''; position: absolute; inset: -9px; }
   #shut svg { position: absolute; inset: 0; width: 22px; height: 22px; margin: auto; fill: none; stroke: var(--ink); stroke-width: 3.4; stroke-linecap: round; }
-  #isles-list { position: relative; flex: 1 0 auto; display: grid; grid-template-columns: 1fr 1fr; align-content: center; gap: 6px 10px; width: 100%; max-width: 620px; margin: 10px auto 18px; }
-  .isle { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; text-align: center; transition: scale .12s; }
-  .isle:nth-child(even) { translate: 0 26px; }
-  .isle:active { scale: .97; }
-  .isle img { width: 100%; height: min(29vh, 60vw, 330px); object-fit: contain; object-position: bottom; }
-  .isle.far img { opacity: .5; filter: saturate(.45); }
-  .isle .paper { position: relative; display: block; max-width: 100%; margin-top: -8px; padding: 6px 13px 6px; border-radius: 15px; }
-  .isle b, .isle small { display: block; font-weight: inherit; }
-  .isle small, #isles-foot small, #isles-foot span { font-size: .8em; color: #7a5d40; }
-  .isle.here .paper { background: #f9e6b5; }
-  #isles-foot { position: relative; flex: none; width: 100%; max-width: 420px; margin: 26px auto 0; padding: 12px 16px 15px; }
-  #isles-foot p { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 10px; margin: 2px 0 9px; }
-  #isles-foot b { font-weight: inherit; font-size: 1.1em; }
-  #isles-foot div { height: 10px; overflow: hidden; border-radius: 5px; background: #e4d6b8; }
-  #isles-foot i { display: block; height: 100%; border-radius: 5px; background: #f3b04f; transition: width .3s; }
+  #isles-deck { position: relative; flex: 1 1 0; min-height: 0; }
+  #isles-stage, #isles-list { position: absolute; inset: 0; }
+  #isles-stage { pointer-events: none; }
+  #isles-list { z-index: 2; display: flex; overflow: auto hidden; scroll-snap-type: x mandatory; overscroll-behavior: contain; touch-action: pan-x; scrollbar-width: none; }
+  #isles-list::-webkit-scrollbar { display: none; }
+  .isle { flex: 0 0 100%; height: 100%; scroll-snap-align: center; scroll-snap-stop: always; touch-action: pan-x; }
+  .isle:focus-visible { outline-offset: -6px; }
+  .hang { position: absolute; inset: 9% 2.5% 0; will-change: transform, opacity; }
+  .holds { position: absolute; inset: 0; animation: hang 5.5s ease-in-out infinite alternate paused; will-change: transform; }
+  .holds > * { position: static; display: block; width: 100%; height: 100%; object-fit: contain; }
+  #isles.open .holds { animation-play-state: running; }
+  @keyframes hang { from { transform: translate3d(0, -5px, 0); } to { transform: translate3d(0, 7px, 0); } }
+  /* One that is closed lies in the clouds. */
+  .mist, .lock { position: absolute; opacity: 0; transition: opacity .3s; pointer-events: none; }
+  .mist { width: 92%; }
+  .mist.a { left: -4%; top: 62%; }
+  .mist.b { left: 16%; top: 53%; }
+  .mist.c { left: -2%; top: 41%; }
+  .mist.d { left: 4%; top: 71%; }
+  .hang.far .mist { opacity: .96; }
+  .hang.far .holds > * { opacity: .7; }
+  .lock { left: 50%; top: 52%; width: 58px; height: 58px; margin: -29px; border: 2.5px solid var(--ink); border-radius: 50%; background: #fff9ec; box-shadow: 0 3.5px var(--ink); }
+  .lock svg { position: absolute; inset: 0; width: 34px; height: 34px; margin: auto; fill: #f3b04f; stroke: var(--ink); stroke-width: 2.2; stroke-linejoin: round; }
+  .hang.far .lock { opacity: 1; }
+
+  #isles-dots { position: relative; flex: none; display: flex; justify-content: center; margin: 2px 0 8px; }
+  #isles-dots button { width: 30px; height: 30px; opacity: .5; }
+  #isles-dots button::before { content: ''; display: block; width: 11px; height: 11px; margin: auto; box-sizing: border-box; border: 2.5px solid var(--ink); border-radius: 50%; background: #f3b04f; }
+  #isles-dots button.far::before { background: #fff9ec; }
+  #isles-foot { position: relative; flex: none; width: calc(100% - 24px); max-width: 420px; margin: 0 auto; padding: 13px 16px 17px; text-align: center; }
+  #isles-foot b { display: block; font-weight: inherit; font-size: 1.36em; line-height: 1.15; }
+  #isles-foot small { display: block; margin: 3px 0 9px; font-size: .88em; color: #7a5d40; }
+  #isles-foot div { height: 9px; margin: 0 8% 13px; overflow: hidden; border-radius: 5px; background: #e4d6b8; }
+  #isles-foot div i { display: block; height: 100%; border-radius: 5px; background: #f3b04f; transform-origin: 0 0; transition: transform .3s; }
+  #isles-go:disabled { background: #efe6d2; color: #8a745c; box-shadow: none; }
+  @media (max-height: 620px) { #isles-foot { padding: 9px 14px 13px; } #isles-foot small { margin-bottom: 6px; } #isles-foot div { margin-bottom: 9px; } #isles-dots { margin: 0; } }
+
+  /* The clouds on the way from one to the other, over everything. */
+  #clouds { position: absolute; inset: 0; overflow: hidden; visibility: hidden; pointer-events: none; }
+  #clouds.on { visibility: visible; pointer-events: auto; }
+  #clouds::before { content: ''; position: absolute; inset: 0; background: #fff6e6; opacity: 0; transition: opacity .8s ease-out; }
+  #clouds.shut::before { opacity: 1; transition: opacity .34s .26s ease-in; }
+  #clouds img { position: absolute; left: 50%; width: max(calc(var(--wide) * 1vw), calc(var(--wide) * .62vh)); translate: -50% -50%; transform: translate3d(calc(var(--side) * 118%), 0, 0); transition: transform .8s cubic-bezier(.4, 0, .7, .4); will-change: transform; }
+  #clouds.shut img { transform: translate3d(calc(var(--side) * 16%), 0, 0); transition: transform calc(.6s - var(--late)) var(--late) cubic-bezier(.2, .7, .3, 1); }
+  #clouds b { position: absolute; left: 24px; right: 24px; top: 42%; text-align: center; font-weight: inherit; font-size: clamp(24px, 8.4vw, 44px); line-height: 1.1; opacity: 0; transition: opacity .25s; animation: hang 1.6s ease-in-out infinite alternate; will-change: transform, opacity; }
+  #clouds.shut b { opacity: 1; transition: opacity .25s .3s; }
+  #clouds.now *, #clouds.now::before { transition: none; }
+  #clouds.night::before { background: #d3b3c4; }
+  @media (prefers-reduced-motion: reduce) {
+    .holds, .air i, #clouds b { animation: none; }
+    .air { display: none; }
+    #clouds img { display: none; }
+  }
 
   /* In the new app it is the way back: a cross drawn in ink (menu.js). */
   #dots svg { position: absolute; inset: 0; width: 22px; height: 22px; margin: auto; fill: none; stroke: var(--ink); stroke-width: 3.4; stroke-linecap: round; }
@@ -170,11 +232,14 @@
     <button id="erase" class="key gone">Tout effacer</button>
   </section>
   <section id="isles" aria-label="Tes îles" inert>
+    <div id="isles-skies" aria-hidden="true"><i></i></div>
     <h1 class="paper">Tes îles</h1>
     <button id="shut" class="paper" aria-label="Fermer"><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M5.6 5.9Q12.2 9.9 16.5 16.3M16.3 5.5Q12.1 12.1 5.7 16.4"/></svg></button>
-    <div id="isles-list"></div>
-    <div id="isles-foot" class="paper" aria-live="polite"><small></small><p><b></b><span></span></p><div><i></i></div></div>
+    <div id="isles-deck"><div id="isles-stage" aria-hidden="true"></div><div id="isles-list"></div></div>
+    <div id="isles-dots"></div>
+    <div id="isles-foot" class="paper" aria-live="polite"><b></b><small></small><div><i></i></div><button id="isles-go" class="key"></button></div>
   </section>
+  <div id="clouds" aria-hidden="true"><b></b></div>
   <button id="again" class="paper" hidden>Touche pour réessayer</button>
 </div>
 <div id="safe"></div>

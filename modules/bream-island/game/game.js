@@ -8,8 +8,8 @@ const SIDE = (W * 1024) / 880; // side of its square picture
 const MID = 560 / 1024; // height of the lawn's middle in the picture
 const U = W / 2; // the unit of land.js
 const ROWS = 12; // x + y goes from 0 to this
-const BROAD = 2; // x - y goes from -2 to 2
-const PLACES = 31; // as many as a postcard can tell: src/rules/card.ts
+const BROAD = 3; // x - y goes from -3 to 3
+const PLACES = 41; // as many as a postcard can tell: src/rules/card.ts
 const PACE = 900; // steps a second while the button that walks is held
 const INK = '#3A2718';
 const CREAM = '#FFF6E3';
@@ -1834,7 +1834,6 @@ function fadeAll() {
 
 function draw(t) {
   drawGame(t);
-  drawCrossing();
 }
 
 function drawGame(t) {
@@ -2390,7 +2389,7 @@ let drawn = 0;
 let busyLast = true;
 
 // The game alone has its paint and its air to be heard; at the edge of a screen of the app it paints in silence.
-const sounds = () => { const here = !alone && !Phone.away && arrived; Sound.scene({ paint: here && !party && (Boolean(pour) || walking) && drawings().length > 0, air: here ? (isEvening() ? 'night' : 'day') : null }); };
+const sounds = () => { const here = !alone && !Phone.away && arrived; Sound.scene({ paint: here && !party && !Voyage.open && (Boolean(pour) || walking) && drawings().length > 0, air: here ? (isEvening() ? 'night' : 'day') : null }); };
 
 function wake() {
   calm = false;
@@ -2549,6 +2548,13 @@ function update(t, dt) {
 function frame(at) {
   asked = 0;
   if (Phone.away) return;
+  if (Voyage.covers) { // the page with the islands lies over all: nothing moves but the clouds that come over it
+    if (!crossing) return;
+    const dt = Math.min(0.05, (now() - last) / 1000);
+    last = now();
+    try { if (!crossOver()) moveCrossing(dt); } finally { last = now(); asked ||= requestAnimationFrame(frame); }
+    return;
+  }
   if (calm && at - beat < 28) { asked = requestAnimationFrame(frame); return; }
   beat = at;
   const t = now();

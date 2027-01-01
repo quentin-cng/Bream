@@ -18,7 +18,7 @@ if (process.argv.includes('--looks')) {
   const game = path.join(assets, '..');
   const tests = path.resolve(import.meta.dirname, '../../tests/island');
   const held = fs.mkdtempSync(path.join(os.tmpdir(), 'bream-looks-'));
-  const places = [[0, 0], [1, 0], [0, 1], [1, 1], [2, 1], [1, 2], [2, 2], [3, 2], [2, 3], [3, 3]];
+  const places = [[0, 0], [1, 0], [0, 1], [2, 0], [1, 1], [0, 2], [2, 1], [1, 2], [2, 2], [3, 1]];
   // The page sends them here.
   const came = {};
   const server = http.createServer((ask, answer) => {
@@ -32,12 +32,8 @@ if (process.argv.includes('--looks')) {
     const stands = '${isle}' === 'home' ? ['maison-3', 'grove', 'moulin', 'pond', 'verger', 'garden', 'fontaine', 'serre', 'kiosque', 'prairie'] : mine.map((one) => one.id);
     ready['${isle}'] ?? await closet('${isle}');
     begin({ ...fresh(), isle: '${isle}', seen: true, order: 40, pieces: painted(stands.slice(0, 10).map((id, i) => [id, ...${JSON.stringify(places)}[i]])) });
-    chosen = false;
-    sent.clear();
-    const before = heard('picture').length;
-    await sendPicture(false, () => true);
-    if (heard('picture').length === before || !lastOf('save').slot.startsWith('sight')) return 'no picture';
-    await fetch('http://127.0.0.1:${port}/${isle}', { method: 'POST', mode: 'no-cors', body: lastOf('save').island });
+    await new Promise((go) => setTimeout(go, 1500)); // who lives there is at home
+    await fetch('http://127.0.0.1:${port}/${isle}', { method: 'POST', mode: 'no-cors', body: sightNow().toDataURL('image/webp', 0.86) });
     return 'sent';
   })()`;
   const names = ['home', ...folders];

@@ -623,7 +623,7 @@
   // The island around these cells ({ x, y }, whole or on their way). margin: grass around the places. close: how wide a gap is still
   // filled. round: how round its corners are. bite: how deep the shore cuts in between two clods.
   function shape(cells, options = {}) {
-    const o = { margin: 0.06, close: 0.9, round: 0.45, bite: 0.15, seed: 3, ...options };
+    const o = { margin: 0.14, close: 0.9, round: 0.45, bite: 0.15, seed: 3, ...options };
     const ground = field(cells, o);
     // How deep inside the land a point (x - y, x + y) lies.
     const depth = (px, py) => {

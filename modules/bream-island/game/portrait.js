@@ -148,6 +148,21 @@ function cutOut({ c, g, k: fine, x0, y0 }, pieces, sheets) {
   return { cut, lies: { x: x - left0, y: y - top0, w: right1 - x, h: bottom1 - y, unit: k * fine } };
 }
 
+// The island on the screen as it stands, by day, on a canvas of its own: for « Tes îles » (voyage.js). The land is not made again, so it is there at once.
+const SIGHT = 720;
+function sightNow() {
+  const pieces = [...S.pieces];
+  let [x0, x1, y0, y1] = boundsOf(pieces);
+  [x0, x1, y0, y1] = [x0 - 6, x1 + 6, y0 - 26, y1 + 10];
+  const k = SIGHT / (x1 - x0);
+  const [c, g] = make(SIGHT, (y1 - y0) * k);
+  g.imageSmoothingQuality = 'high';
+  for (const sheet of [ground, laneSheet]) g.drawImage(sheet.canvas, (sheet.x - x0) * k, (sheet.y - y0) * k, sheet.w * k, sheet.h * k);
+  const view = { c, g, form: ground.form, k, cam: { z: k / dpr, x: (-x0 * k) / dpr, y: (-y0 * k) / dpr }, ground: { ...ground, canvas: c, x: x0, y: y0, w: c.width / k, h: c.height / k }, dusk: 0 };
+  paintLife(view, pieces, ground.wild, []);
+  return c;
+}
+
 const asText = (blob) => new Promise((done, failed) => {
   const reader = new FileReader();
   reader.onload = () => done(reader.result);
@@ -194,7 +209,6 @@ async function sendPicture(evening, wanted) {
     await breathe();
     if (!wanted()) return;
     const { cut, lies } = cutOut(view, pieces, sheets);
-    if (!evening) Voyage.saw(isle, cut);
     await breathe();
     if (!wanted()) return;
     const uri = await asText(await new Promise((done) => cut.toBlob(done, 'image/png')));
