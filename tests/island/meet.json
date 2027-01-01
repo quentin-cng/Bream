@@ -32,6 +32,7 @@
   {"eval":"Math.abs(cam.z - far) < 0.01","expect":true},
   {"eval":"touchOne('pomme')","expect":"pomme"},
   {"wait":900},
+  {"eval":"hand.scroll += cardRect(CARDS.findIndex((k) => k.id === 'prairie')).x - 102; 1"},
   {"drag":[[143,800],[170,650],[200,420]],"ms":500,"stop":300},
   {"wait":900},
   {"eval":"JSON.stringify([meeting, drag, S.pieces.length >= 6])","expect":"[null,null,true]"},

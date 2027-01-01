@@ -104,23 +104,97 @@ function cardSize() {
   return { w, h: 108 };
 }
 
-const handRoom = () => Math.max(0, CARDS.length * cardSize().w + (CARDS.length - 1) * 8 - (width - 24));
+// The sorts that are in this hand: { name, from: its first card, to }. Between two of them is more air.
+const SORT_GAP = 10;
+let sorted = { of: null, list: [] };
+function sorts() {
+  if (sorted.of !== CARDS) {
+    const list = [];
+    CARDS.forEach(({ id }, i) => {
+      const { name } = window.SORTS[window.sortOf(id)];
+      if (list.at(-1)?.name === name) list.at(-1).to = i; else list.push({ name, from: i, to: i });
+    });
+    sorted = { of: CARDS, list };
+  }
+  return sorted.list;
+}
+const handWide = () => CARDS.length * cardSize().w + (CARDS.length - 1) * 8 + (sorts().length - 1) * SORT_GAP;
+const handRoom = () => Math.max(0, handWide() - (width - 24));
 
 function cardRect(i) {
   const { w, h } = cardSize();
-  const total = CARDS.length * w + (CARDS.length - 1) * 8;
+  const total = handWide();
   const x0 = total <= width - 24 ? (width - total) / 2 : 12 - hand.scroll;
-  return { x: x0 + i * (w + 8), y: height - safe.bottom - h - 12, w, h };
+  return { x: x0 + i * (w + 8) + sorts().findIndex(({ to }) => i <= to) * SORT_GAP, y: height - safe.bottom - h - 12, w, h };
+}
+
+// The sorts stand over the cards as small papers: one that is touched brings its cards.
+let picked = null; // the one that was touched, until the cards are moved by hand
+function tabs() {
+  const list = sorts();
+  if (list.length < 2) return [];
+  const wide = (size) => list.map(({ name }) => textWidth(name, size) + size * 1.35);
+  const sum = (size) => wide(size).reduce((all, one) => all + one, 0);
+  const room = width - 24 - (list.length - 1) * 5;
+  const most = 14 * Math.min(large, 1.25);
+  const size = Math.min(most, (most * room) / sum(most));
+  const w = wide(size);
+  let x = (width - sum(size) - (list.length - 1) * 5) / 2;
+  return list.map((sort, i) => { const at = x; x += w[i] + 5; return { sort, x: at, y: cardsTop() - 31, w: w[i], h: 28, size }; });
+}
+const tabAt = (p) => (p.y < handTop() - 4 || p.y >= cardsTop() - 1 ? null : tabs().find(({ x, w }) => p.x >= x - 3 && p.x <= x + w + 3)?.sort ?? null);
+function pickTab(sort) {
+  picked = sort;
+  hush(); // what was said of a card goes with it
+  const first = cardRect(sort.from);
+  hand.back = null;
+  const end = clamp(hand.scroll + first.x - 12, 0, handRoom());
+  Object.assign(hand, { speed: 0, back: { end, off: hand.scroll - end, speed: 0, at: now() } });
+  Phone.feel('selection');
+}
+// Which one is in front: the one that was touched, else that of the first card that is more than half to be seen; at the end, the last.
+function frontSort() {
+  const list = sorts();
+  if (picked && list.includes(picked)) return picked;
+  if (handRoom() && hand.scroll >= handRoom() - 2) return list.at(-1);
+  return list.find(({ to }) => { const r = cardRect(to); return r.x + r.w / 2 > 12; }) ?? list.at(-1);
+}
+function drawTabs(low) {
+  const front = frontSort();
+  for (const { sort, x, y, w, h, size } of tabs()) {
+    const at = y + low;
+    paper(ctx, x, at, w, h, 12, tone(sort === front ? '#F3B04F' : PAPER));
+    words(ctx, sort.name, x + w / 2, at + h / 2 + 0.5, size, tone(INK));
+  }
 }
 
 const cardFaces = {};
+function padlock(g, x, y, size) {
+  g.save();
+  g.translate(x, y);
+  g.scale(size / 20, size / 20);
+  g.lineWidth = 2.6;
+  g.strokeStyle = INK;
+  g.beginPath();
+  g.arc(0, -3, 4.6, Math.PI, 0);
+  g.lineTo(4.6, 1);
+  g.moveTo(-4.6, 1);
+  g.lineTo(-4.6, -3);
+  g.stroke();
+  round(g, -7.5, -1, 15, 11, 3);
+  g.fillStyle = '#F3B04F';
+  g.fill();
+  g.stroke();
+  g.restore();
+}
 // A card is kept as a picture. It shows the painting, which is what the walking will bring.
 function cardFace(card) {
   const stored = storedFor(card.id); // what is on the shelf lies on its card, as large as it was
   const kind = stored.length ? KIND[stored.at(-1).id] : card;
   const { w, h } = cardSize();
   const size = 16 * Math.min(large, 1.15);
-  const key = `${w} ${dpr} ${size} ${figures} ${stored.length && `${stored.length} ${kind.id}`}`;
+  const lock = lockOf(card.id);
+  const key = `${w} ${dpr} ${size} ${figures} ${figures ? lock : lock > 0} ${stored.length && `${stored.length} ${kind.id}`}`;
   let face = cardFaces[card.id];
   if (face?.key === key) return face;
   const [c, g] = make((w + 6) * dpr, (h + 10) * dpr);
@@ -147,7 +221,8 @@ function cardFace(card) {
   g.beginPath();
   g.rect(well.x + 1, 2, well.w - 2, well.y + well.h - 3);
   g.clip();
-  g.drawImage(IMG[kind.art], well.x + well.w / 2 - (bx + bw / 2) * side, well.y + well.h - 4 - (by + bh) * side, side, side);
+  if (lock) g.globalAlpha = 0.55;
+  g.drawImage(IMG[lock ? `${kind.art}-ink` : kind.art], well.x + well.w / 2 - (bx + bw / 2) * side, well.y + well.h - 4 - (by + bh) * side, side, side);
   g.restore();
   // What it takes to paint it: so many steps, or one to three pairs of boots.
   g.translate(w / 2, h - 16);
@@ -157,6 +232,13 @@ function cardFace(card) {
     const small = Math.min(1, (w - 24) / g.measureText(text).width);
     g.scale(small, small);
     words(g, text, 0, 0, size);
+  } else if (lock) { // closed: so many drawings are still to be painted
+    const text = figures ? `Encore ${lock}` : 'Plus tard';
+    g.font = `${size}px ${FONT}`;
+    const wide = g.measureText(text).width + 20;
+    g.scale(Math.min(1, (w - 13) / wide), Math.min(1, (w - 13) / wide));
+    padlock(g, -wide / 2 + 7, -1, 17);
+    words(g, text, -wide / 2 + 20, 0, size, INK, 'left');
   } else if (figures) {
     const text = count(kind.steps);
     g.font = `${size}px ${FONT}`;
@@ -191,9 +273,20 @@ function stretched(scroll) {
 
 // A tapped card shows what to do with it, whole.
 function tapCard(card) {
+  if (lockOf(CARDS[card].id)) { tellLock(card); return; }
   shows = { card, at: now() + (roam ? ROAM.back : 0) }; // from near one would not see where it goes: first the whole island
   endRoam();
   showCard(card);
+}
+
+// A closed one says what opens it.
+function tellLock(card) {
+  const left = lockOf(CARDS[card].id);
+  endRoam();
+  showCard(card);
+  Phone.feel('selection');
+  say(figures ? `Encore ${left} dessin${left > 1 ? 's' : ''} à peindre` : 'Peins encore un peu pour l’ouvrir', 2400, () => { const r = cardRect(card); return { x: r.x + r.w / 2, y: r.y + 1 }; });
+  said.card = true;
 }
 
 function showCard(card) {
@@ -209,6 +302,7 @@ function moveHand(t, dt) {
     card.out = clamp(card.out + (out ? dt / 0.08 : -dt / 0.12));
     card.press = clamp(card.press + (touch?.mode === 'card' && touch.card === i ? dt / 0.1 : -dt / 0.15));
   });
+  if (touch?.mode === 'scroll') picked = null;
   if (touch?.mode === 'card' || touch?.mode === 'scroll') return;
   // It rolls on after the finger, slower and slower; past its end it comes back like a spring.
   const { back } = hand;
@@ -288,6 +382,7 @@ function drawHand(t, low = 0) {
     shade(-r.w / 2 + 6, -r.h / 2 + 6, r.w - 12, r.h - 36, 10, 'rgb(215,205,225)'); // in the picture it is evening too
     ctx.restore();
   });
+  drawTabs(low * (height - handTop()));
   if (show) drawDemo(show, t);
 }
 
@@ -365,19 +460,19 @@ function drawCounter() {
   ctx.globalAlpha = 1;
 }
 
-// In the app the button with the moon is at the right edge there: a paper as high as that stays beside it.
-const asideAt = (top) => (Phone.shell && top < safe.top + 112 ? 62 : 12);
+// In the app the buttons with the moon and the islands are at the right edge there: a paper as high as those stays beside them.
+const asideAt = (top) => (Phone.shell && top < safe.top + (shown === 'own' ? 166 : 112) ? 62 : 12);
 
 // ---------------------------------------------------------------- one thing said in passing
 
-let said = null; // { text, at, ms, where: () => { x, y } }
+let said = null; // { text, at, ms, where: () => { x, y, under } }
 function say(text, ms, where, wait = 0) { said = { text, at: now() + wait, ms, where }; }
 function hush() { if (said) said.ms = Math.min(said.ms, now() - said.at + 200); } // it goes softly
 function drawSaid(t) {
   if (!said) return;
   if (t - said.at > said.ms || drag) { said = null; return; }
-  const { x, y } = said.where();
-  hint(said.text, x, y, { alpha: passing(t - said.at, said.ms) });
+  const { x, y, under } = said.where();
+  hint(said.text, x, y, { alpha: passing(t - said.at, said.ms), under });
 }
 
 // What someone says who was touched: the name, and under it the words, in as many lines as they need.

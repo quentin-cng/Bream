@@ -26,7 +26,7 @@ export function createIsland(
     const { island, shots } = keep.get();
     if (last && from?.island === island && from.shots === shots) return last;
     from = { island, shots };
-    const state = island && !spoken ? { ...island, evening: evening([...island.pieces, ...(island.shelf ?? [])], new Date(now())) } : island;
+    const state = island && !spoken ? { ...island, evening: evening([island, ...Object.values(island.isles ?? {})].flatMap(({ pieces, shelf = [] }) => [...pieces, ...shelf]), new Date(now())) } : island;
     const there = shots.flatMap((shot) => { const uri = pictures.uri(shot.at); return uri ? [{ ...shot, uri }] : []; });
     last = { state, picture: there.find((shot) => shot.evening === state?.evening) ?? there[0] ?? null };
     return last;

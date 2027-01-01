@@ -1,6 +1,6 @@
 // What the app keeps of itself (docs/design/2026-12-26-app/PLAN.md, section 5): read, repaired and written as one JSON text. No React and
 // no phone here. An old file loads for ever: a new field needs a default below and nothing else, and unknown fields are passed through.
-import type { IslandState } from '../game/messages';
+import type { Isle, IslandState } from '../game/messages';
 import type { Weight } from '../health/source';
 import { planOf, type Plan } from '../rules/plan';
 
@@ -68,19 +68,27 @@ const shot = (value: unknown): Shot | null =>
     ? { at: value.at as number, w: value.w as number, h: value.h as number, evening: truth(value.evening), lies: liesOf(value.lies) }
     : null;
 
+const isle = (value: Loose): Isle => ({
+  pieces: list(value.pieces, (piece) =>
+    object(piece) && typeof piece.id === 'string' && Number.isFinite(piece.x) && Number.isFinite(piece.y)
+      ? { ...piece, id: piece.id, x: piece.x as number, y: piece.y as number, paint: number(piece.paint), order: number(piece.order) }
+      : null),
+  ...(Array.isArray(value.shelf) && {
+    shelf: list(value.shelf, (piece) => (object(piece) && typeof piece.id === 'string' ? { id: piece.id, paint: number(piece.paint), order: number(piece.order) } : null)),
+  }),
+});
+
 /** What the page told of the island, with every field there; null when it is nothing of the kind. */
 export function islandState(value: unknown): IslandState | null {
   if (!object(value)) return null;
   const book = value.book;
   return {
     ...value,
-    pieces: list(value.pieces, (piece) =>
-      object(piece) && typeof piece.id === 'string' && Number.isFinite(piece.x) && Number.isFinite(piece.y)
-        ? { ...piece, id: piece.id, x: piece.x as number, y: piece.y as number, paint: number(piece.paint), order: number(piece.order) }
-        : null),
-    ...(Array.isArray(value.shelf) && {
-      shelf: list(value.shelf, (piece) => (object(piece) && typeof piece.id === 'string' ? { id: piece.id, paint: number(piece.paint), order: number(piece.order) } : null)),
-    }),
+    ...isle(value),
+    // Not there in what an older page told: then there is the first island alone.
+    ...('isle' in value && { isle: text(value.isle) || 'home' }),
+    ...('isles' in value && { isles: Object.fromEntries(Object.entries(object(value.isles) ? value.isles : {}).flatMap(([id, one]) => (object(one) ? [[id, isle(one)]] : []))) }),
+    ...('everywhere' in value && { everywhere: truth(value.everywhere) }),
     bank: number(value.bank),
     walked: number(value.walked),
     seen: truth(value.seen),

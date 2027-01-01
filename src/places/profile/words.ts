@@ -56,6 +56,8 @@ export const wordsProfile = (health: string) => ({
   tryout: 'Pour essayer, sur cette version seulement',
   finger: 'Marcher au doigt',
   fingerWhy: 'Un bouton sur l’île donne des pas',
+  isles: 'Tout est ouvert',
+  islesWhy: 'Toutes les îles et tous les dessins',
   big: 'Une grande île déjà peinte',
   again: 'Revoir le début',
   pages: {

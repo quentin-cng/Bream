@@ -52,7 +52,7 @@ export function Profile({ open }: { open: boolean }) {
   const today = days[days.length - 1].date;
   const goal = goalOn(today, save.goals);
   const known = days.some((day) => day.steps !== null);
-  const trying = { finger: state?.finger ?? false, big: state?.big ?? false };
+  const trying = { finger: state?.finger ?? false, big: state?.big ?? false, isles: state?.everywhere ?? false };
   // A phone linked when Bream read less was never asked for the rest.
   const [missing, setMissing] = useState(false);
   useEffect(() => {
@@ -186,6 +186,7 @@ export function Profile({ open }: { open: boolean }) {
           <Rows>
             <Row first name={w.finger} about={w.fingerWhy}><Switch label={w.finger} on={trying.finger} onChange={(on) => speak({ type: 'try', what: 'finger', on })} /></Row>
             <Row name={w.big}><Switch label={w.big} on={trying.big} onChange={(on) => speak({ type: 'try', what: 'big', on })} /></Row>
+            <Row name={w.isles} about={w.islesWhy}><Switch label={w.isles} on={trying.isles} onChange={(on) => speak({ type: 'try', what: 'isles', on })} /></Row>
             <Row name={w.again} onPress={() => { keep.set({ hello: null }); shell.go('home'); }} />
           </Rows>
         </>

@@ -140,6 +140,11 @@ test('painted drawings of the island, today: the island keeps no dates', () => {
   assert.equal(stamps({ island: island(['grove'], 1499) })['ile-1'].day, null);
   assert.equal(stamps({ island: island(['maison-2'], 0) })['ile-1'].day, today);
   assert.equal(stamps({ island: island(['of-another-day']) })['ile-1'].day, null);
+  // All islands count, but not what one finds on coming to another.
+  const found = [0, 1, 2].map((order) => ({ id: 'grove', x: 0, y: order, paint: 1500, order }));
+  const japon = { pieces: [...found, { id: 'puits', x: 1, y: 1, paint: 1500, order: 7 }], shelf: [{ id: 'verger', paint: 2500, order: 8 }] };
+  assert.equal(stamps({ island: { ...island(['grove', 'garden', 'pond']), isle: 'home', isles: { japon } } })['ile-5'].have, 5);
+  assert.equal(stamps({ island: { ...japon, isle: 'japon', isles: { home: island(['grove', 'garden', 'pond']) } } })['ile-5'].have, 5);
   // One that was put away keeps its colours.
   assert.equal(stamps({ island: { ...island(ids.slice(0, 4)), shelf: [{ id: 'phare', paint: 7500, order: 9 }] } })['ile-5'].day, today);
 });

@@ -37,7 +37,7 @@ const shortDay = (day: string) => dayName(day, `${day.slice(0, 4)}-00-00`);
 function walkAround(id: string, post: Postcard) {
   clearTimeout(goingHome);
   visiting = id;
-  speak({ type: 'visit', island: { pieces: post.pieces }, title: `${w.island(post.name)}\u00a0· ${shortDay(post.day)}` });
+  speak({ type: 'visit', island: { isle: post.isle, pieces: post.pieces }, title: `${w.island(post.name)}\u00a0· ${shortDay(post.day)}` });
   shell.enter(); // it takes all pages away
 }
 

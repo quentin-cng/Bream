@@ -16,6 +16,7 @@ import { duration, steps } from '../../numbers';
 import { COUNTS, aimsOf, alsoOf, stepsIn, type Aim } from '../../rules/aims';
 import { unfinished } from '../../rules/brought';
 import { goalOn } from '../../rules/goal';
+import { islesOf } from '../../rules/isles';
 import { beenAway, dueOn, nextWalk, smallOf, weekBefore } from '../../rules/plan';
 import { useRoom } from '../../shell/room';
 import { sheetRoom } from '../../shell/Sheet';
@@ -75,8 +76,8 @@ export function Start() {
   };
   const begin = async () => {
     const session = aim.kind === 'plan' ? { minutes: aim.minutes, brisk: aim.brisk, small: aim.small } : null;
-    const pieces = island.get().state?.pieces;
-    walks.aim({ steps: aim.steps, piece: aim.kind === 'piece' ? next!.id : null, day: day.date, base: Math.floor(day.steps ?? 0), plan: session, paint: pieces && unfinished(pieces, PRICES) });
+    const { state } = island.get(); // all islands: one may go to another on the way
+    walks.aim({ steps: aim.steps, piece: aim.kind === 'piece' ? next!.id : null, day: day.date, base: Math.floor(day.steps ?? 0), plan: session, paint: state ? unfinished(islesOf(state).flatMap(({ pieces }) => pieces), PRICES) : undefined });
     shell.walk(true);
     await walker.begin(draws === true);
   };

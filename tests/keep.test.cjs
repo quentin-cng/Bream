@@ -77,6 +77,16 @@ test('a field of the wrong kind falls back alone, never the whole file', () => {
   assert.deepEqual(save['added-later'], { kept: true });
 });
 
+test('the other islands are read like the first; what is broken of them falls away alone', () => {
+  const pieces = [{ id: 'puits', x: 0, y: 1, paint: 1500, order: 1 }];
+  const of = (island) => { const { isle, isles, everywhere } = read(JSON.stringify({ island: { pieces: [], ...island } }), today).island; return { isle, isles, everywhere }; };
+  assert.deepEqual(of({ isle: 'ouest', isles: { home: { pieces, shelf: [{ id: 'phare', paint: 7500, order: 4 }] } }, everywhere: true }),
+    { isle: 'ouest', isles: { home: { pieces, shelf: [{ id: 'phare', paint: 7500, order: 4 }] } }, everywhere: true });
+  assert.deepEqual(of({ isle: 7, isles: { home: 3, japon: { pieces: [...pieces, { x: 2 }] } }, everywhere: 'yes' }), { isle: 'home', isles: { japon: { pieces } }, everywhere: false });
+  assert.deepEqual(of({ isles: [1] }).isles, {});
+  assert.deepEqual(of({}), { isle: undefined, isles: undefined, everywhere: undefined });
+});
+
 test('an island with a field missing or broken keeps the rest of itself', () => {
   const save = read(JSON.stringify({ island: { pieces: [{ id: 'house', x: 1, y: 2 }, { x: 3 }], bank: 'much', linked: true } }), today);
   assert.deepEqual(save.island, { pieces: [{ id: 'house', x: 1, y: 2, paint: 0, order: 0 }], bank: 0, walked: 0, seen: false, linked: true,

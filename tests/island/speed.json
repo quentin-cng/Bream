@@ -10,7 +10,7 @@
   {"eval":"most < 10 && worst <= 50 ? 'quick' : `too slow: 95 % in ${most.toFixed(1)} ms, slowest ${worst.toFixed(1)} ms`","expect":"quick"},
   {"wait":1200},
   {"eval":"chosen = true; work.length = 0; wake(); 1"},
-  {"drag":[[354,702],[354,702]],"ms":3000,"stop":0},
+  {"drag":[[354,666],[354,666]],"ms":3000,"stop":0},
   {"eval":"new Promise((go) => setTimeout(() => { const all = work.splice(0).sort((a, b) => a - b); const at = (k) => all[Math.floor(k * (all.length - 1))]; window.most = at(0.95); window.worst = at(1); go('walking in the evening: ' + all.length + ' pictures, half in ' + at(0.5).toFixed(1) + ' ms, 95 % in ' + most.toFixed(1) + ' ms, slowest ' + at(1).toFixed(1) + ' ms'); }, 0))"},
   {"eval":"most < 10 && worst <= 50 ? 'quick' : `too slow: 95 % in ${most.toFixed(1)} ms, slowest ${worst.toFixed(1)} ms`","expect":"quick"},
   {"note":"The big island under one and two fingers, by lamplight, which is the most to draw; and the picture that makes it sharp when it rests."},

@@ -13,18 +13,20 @@ import { piece, words } from '../../words';
 import { nameOf } from '../album/folk';
 import { PICTURES } from './pictures';
 import { DrawingSheet } from './Sheet';
-import { CARDS, type Drawing } from './shelf';
+import type { Drawing } from './shelf';
 import { nameOfPiece, useShelf } from './use';
 
 const w = words.drawings;
 
-/** All the drawings: the one that is being painted, those that are, and pale those that can still be. */
+/** All the drawings: the one that is being painted, those that are, and pale those that can still be, now or later. */
 export function All() {
   const shelf = useShelf();
   const { example } = useHistory();
   const { gentle } = useKeep();
   if (!shelf) return null;
-  const { painted, now, next, toCome } = shelf;
+  const { painted, now, next, toCome, of, isle } = shelf;
+  const open = toCome.filter((one) => !one.after);
+  const later = toCome.filter((one) => one.after).sort((a, b) => a.after - b.after);
   const left = !next || gentle ? '' : next.finishes ? w.soon : w.still(next.missing);
   return (
     <Page title={w.title} example={example}>
@@ -42,19 +44,26 @@ export function All() {
         </>
       )}
 
-      <Heading more={w.count(painted.length, CARDS.length)}>{w.painted}</Heading>
+      <Heading more={w.count(painted.length, of, isle)}>{w.painted}</Heading>
       <Grid>
         {painted.map((one) => <One key={one.id} drawing={one} line={one.who.length ? w.lives(one.who.map(nameOf)) : ''} />)}
       </Grid>
 
-      {toCome.length > 0 && (
+      {open.length > 0 && (
         <>
           <Heading>{w.toCome}</Heading>
           <Grid>
-            {toCome.map((one) => (
+            {open.map((one) => (
               <One key={one.id} drawing={one} pale line={one.placed ? w.waits(piece(one.id).done === 'peinte') : gentle ? '' : w.price(one.steps)} />
             ))}
           </Grid>
+        </>
+      )}
+
+      {later.length > 0 && (
+        <>
+          <Heading>{w.later}</Heading>
+          <Grid>{later.map((one) => <One key={one.id} drawing={one} pale line={gentle ? '' : w.after(one.after)} />)}</Grid>
         </>
       )}
     </Page>

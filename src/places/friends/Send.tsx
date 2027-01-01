@@ -37,7 +37,7 @@ export function Send() {
   const face: Face | null = picture && state
     ? {
       name: cardName(name), steps, painted: paintedOn(state.pieces), island: picture, example,
-      code: pack({ day: today, steps: steps?.steps ?? null, hello: 0, name, pieces: [...state.pieces].sort((a, b) => a.order - b.order) }),
+      code: pack({ day: today, steps: steps?.steps ?? null, hello: 0, name, isle: state.isle, pieces: [...state.pieces].sort((a, b) => a.order - b.order) }),
     }
     : null;
   // As large as leaves the switch and the button in sight.

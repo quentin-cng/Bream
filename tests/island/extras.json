@@ -3,11 +3,11 @@
   {"until":"title.className === 'gone'"},
   {"eval":"document.getElementById('safe').style.padding = '59px 0 34px'; dispatchEvent(new Event('resize')); 1"},
   {"wait":400},
-  {"eval":"JSON.stringify([Math.round(document.getElementById('dots').getBoundingClientRect().top), bream.card(0).y + bream.card(0).h, bream.walk().y])","expect":"[69,828,668]"},
+  {"eval":"JSON.stringify([Math.round(document.getElementById('dots').getBoundingClientRect().top), bream.card(0).y + bream.card(0).h, bream.walk().y])","expect":"[69,828,632]"},
   {"picture":"22-notch"},
   {"eval":"Object.assign(bream.state, { seen: true }); bream.state.pieces[2].paint = 900; wake(); 1"},
   {"wait":500},
   {"picture":"23-painter"},
-  {"drag":[[354,668],[354,668]],"ms":900,"stop":0,"picture":"23b-walking-notch"},
+  {"drag":[[354,632],[354,632]],"ms":900,"stop":0,"picture":"23b-walking-notch"},
   {"eval":"bream.state.pieces[2].paint > 900","expect":true}
 ]

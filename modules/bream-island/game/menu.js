@@ -97,7 +97,9 @@ const Menu = (() => {
       owned(own).forEach(dry);
       shown = 'own';
     }
+    ashore();
     begin(fresh(own));
+    Voyage.forget();
     save();
     write();
     read();
@@ -117,6 +119,9 @@ const Menu = (() => {
     } else if (what === 'big') {
       if (want !== (shown === 'big')) showIsland(want ? 'big' : 'own');
       save();
+    } else if (what === 'isles') {
+      mine().everywhere = want;
+      save(mine(), 'own');
     } else return;
     write();
     read();
@@ -259,6 +264,8 @@ const Menu = (() => {
     get open() { return open; },
     close: () => { if (open) show(false); },
     besides: (on) => phone.classList.toggle('alone', on), // the island is alone behind a screen of the app: no button of the page is there
+    visits: (on) => phone.classList.toggle('visit', on), // it is not one's own island: no way to the others
+    sails: (on) => phone.classList.toggle('sailing', on), // on the way to another island: only the way back to the app is there
     // How high the paper over the cards is, with the air above it.
     room: () => (paper ? ask.offsetHeight + 16 : 0),
     dress: (name, value) => phone.style.setProperty(`--${name}`, value),

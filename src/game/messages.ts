@@ -1,7 +1,14 @@
-/** What the page of the island tells of itself. Only the page writes it. */
-export type IslandState = {
+/** The drawings of one island. */
+export type Isle = {
   pieces: { id: string; x: number; y: number; paint: number; order: number }[]; // paint: steps it has had
   shelf?: { id: string; paint: number; order: number }[]; // drawings that were put away: they come back as they were
+};
+
+/** What the page of the island tells of itself: of the island one is on, and of the others. Only the page writes it. */
+export type IslandState = Isle & {
+  isle?: string; // which one it is (modules/bream-island/game/isles.js); not there: the first
+  isles?: Record<string, Isle>; // one's others, by that
+  everywhere?: boolean; // all islands are open, to try them
   bank: number; // steps that no drawing has had yet
   walked: number; // all that the finger has walked
   seen: boolean; // a drawing of one's own has been placed
@@ -15,7 +22,7 @@ export type IslandState = {
 };
 
 /** An island on a card that somebody sent. */
-type IslandCard = { pieces: { id: string; x: number; y: number; paint: number }[] };
+type IslandCard = { isle?: string; pieces: { id: string; x: number; y: number; paint: number }[] };
 
 export type ToIsland =
   | { type: 'enter'; numbers: boolean } // the whole game, with its numbers or without
@@ -28,7 +35,7 @@ export type ToIsland =
   | { type: 'sounds'; on: boolean; air: boolean; steps: boolean } // what one wants to hear of it: modules/bream-island/game/sound.js
   | { type: 'sound'; name: 'find' } // one of the app itself, which has no player of its own
   | { type: 'lay'; id: string } // the first drawing, chosen in the first start
-  | { type: 'try'; what: 'finger' | 'evening' | 'big'; on: boolean }
+  | { type: 'try'; what: 'finger' | 'evening' | 'big' | 'isles'; on: boolean }
   | { type: 'renew' }
   | { type: 'visit'; island: IslandCard; title?: string } // title: on a paper at the top
   | { type: 'home' }

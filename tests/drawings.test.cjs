@@ -14,7 +14,7 @@ require.extensions['.ts'] = (module, filename) => {
 require.extensions['.webp'] = (module, filename) => { module.exports = filename; }; // a picture is its file here
 globalThis.window = globalThis; // pieces.js is a script of the island's page
 
-const { CARDS, shelfOf } = require('../src/places/drawings/shelf.ts');
+const { shelfOf } = require('../src/places/drawings/shelf.ts');
 const { PICTURES } = require('../src/places/drawings/pictures.ts');
 const { wordsDrawings: w } = require('../src/places/drawings/words.ts');
 
@@ -26,8 +26,8 @@ const start = [at('grove', 0), at('garden', 1), at('pond', 2)];
 const folk = ['zephyr', 'pomme', 'gustave'];
 
 test('a new island has three of nineteen, newest first, and the sixteen others to come with their price', () => {
-  assert.equal(CARDS.length, 19);
-  const { painted, now, toCome } = shelfOf(island(start, folk), null, {});
+  const { painted, now, toCome, of } = shelfOf(island(start, folk), null, {});
+  assert.equal(of, 19);
   assert.deepEqual(ids(painted), ['pond', 'garden', 'grove']);
   assert.equal(now, null);
   assert.equal(toCome.length, 16);
@@ -69,7 +69,7 @@ test('who lives in a painted drawing, and since when the first of them', () => {
 });
 
 test('with all nineteen painted only a larger house is left', () => {
-  const all = shelfOf(island(CARDS.map((id, i) => at(id, i))), null, {});
+  const all = shelfOf(island(window.PIECES.filter((piece) => !piece.on).map(({ id }, i) => at(id, i))), null, {});
   assert.equal(all.painted.length, 19);
   assert.deepEqual(ids(all.toCome), ['maison-2']);
 });
