@@ -25,6 +25,10 @@ const rootOf = (id) => (KIND[id].on ? rootOf(KIND[id].on) : id);
 const canvas = document.getElementById('game');
 let ctx = canvas.getContext('2d'); // for the app's picture of the island it is another's for a moment: portrait.js
 const IMG = {};
+// A picture of a piece, and where in its square it lies, for it is stored cut to what is painted (pieces.js): [image, x, y, w, h], in shares of
+// the square. more: nothing for the painting, or '-ink', '-lit', '-body'.
+const artOf = ({ art, cut = [0, 0, 1, 1] }, more = '') => [IMG[`${art}${more}`], ...cut];
+const PLACE = { art: 'place', ...window.ASSETS.place }; // a free place has a picture like a piece's, in ink only
 
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -637,8 +641,8 @@ function paintInto(target, kind, part, side, time, wetness) {
   const [ax, ay, aw, ah] = kind.area;
   const w = Math.ceil(aw * side);
   const h = Math.ceil(ah * side);
-  const image = IMG[kind.art];
-  const put = (g, source) => g.drawImage(source, ax * source.width, ay * source.height, aw * source.width, ah * source.height, 0, 0, w, h);
+  const [image, cx, cy, cw, ch] = artOf(kind);
+  const put = (g, source) => g.drawImage(source, ((ax - cx) / cw) * source.width, ((ay - cy) / ch) * source.height, (aw / cw) * source.width, (ah / ch) * source.height, 0, 0, w, h);
   const unit = side / SIDE; // canvas pixels in a point
   const [first, last] = spanOf(kind);
   // The edge's height at the middle of the picture. It starts below the lowest right of the drawing, so that the fingers come in
@@ -723,9 +727,9 @@ const wetnessNow = (t) => lerp(1, 0.35, clamp((t - wet.at - 300) / 1500));
 // The picture of a placed piece as it stands now: [source, x, y, w, h] in shares of the square picture, and a mill's sails with how far they turned.
 function lookOf(piece, t = now()) {
   const kind = KIND[piece.id];
-  if (shownWhole(piece)) return kind.sails ? [IMG[`${kind.art}-body`], 0, 0, 1, 1, kind.sails, piece._turn || 0] : [IMG[kind.art], 0, 0, 1, 1];
+  if (shownWhole(piece)) return kind.sails ? [...artOf(kind, '-body'), kind.sails, piece._turn || 0] : artOf(kind);
   const paint = shownPaint(piece);
-  if (paint <= 0) return [IMG[`${kind.art}-ink`], 0, 0, 1, 1];
+  if (paint <= 0) return artOf(kind, '-ink');
   const side = Math.min(900, Math.round((SIDE * targetZoom() * dpr) / 20) * 20);
   const wetness = wetnessNow(t);
   const key = `${paint.toFixed(0)} ${side} ${wet.time.toFixed(0)} ${wetness.toFixed(2)}`;
@@ -1118,7 +1122,7 @@ let landing = null; // { piece, from, at }
 let spots = null; // the places for what is carried: { cells, upgrades, at, gone: when they leave, missed: when it was let go beside them }
 let hand = { scroll: 0, speed: 0, back: null }; // the cards: points, points a second; back: on a spring to where they belong
 
-const inkOf = (id) => [IMG[`${KIND[id].art}-ink`], 0, 0, 1, 1];
+const inkOf = (id) => artOf(KIND[id], '-ink');
 
 // A picture whose lawn middle is at (x, y) on screen, `zoom` as the camera's.
 function drawPiece(g, [image, ax, ay, aw, ah, ...sails], x, y, zoom) {
@@ -1344,7 +1348,7 @@ function paperOf(cell) {
     const [c, g] = make(side * res, side * res);
     const to = worldOf(cell);
     g.setTransform(res, 0, 0, res, 0, 0);
-    drawPiece(g, [IMG['place-ink'], 0, 0, 1, 1], side / 2, MID * side, SHEET);
+    drawPiece(g, artOf(PLACE, '-ink'), side / 2, MID * side, SHEET);
     g.globalCompositeOperation = 'destination-out';
     Land.cover(g, papers.form, { U, ox: side / 2 - to.x, oy: MID * side - to.y, left: (to.x - side / 2) / U, right: (to.x + side / 2) / U });
     papers.at.set(key, c);
@@ -1364,7 +1368,7 @@ function drawPlace(cell, t, behind = false) {
   ctx.save();
   if (!behind && hidden(cell)) { diamond(at, cam.z); ctx.clip(); }
   ctx.globalAlpha = come * (1 - go);
-  drawPiece(ctx, [behind ? IMG['place-ink'] : paperOf(cell), 0, 0, 1, 1], at.x, at.y, zoom);
+  drawPiece(ctx, behind ? artOf(PLACE, '-ink') : [paperOf(cell), 0, 0, 1, 1], at.x, at.y, zoom);
   ctx.restore();
 }
 
@@ -1396,7 +1400,8 @@ function drawRim(piece, at, t) {
   const key = `${art} ${Math.round(side)}`;
   if (!rims.has(key)) {
     const [c, g] = make(side + 2 * far, side + 2 * far);
-    for (let i = 0; i < 12; i += 1) g.drawImage(IMG[art], far + far * Math.cos((i / 6) * Math.PI), far + far * Math.sin((i / 6) * Math.PI), side, side);
+    const [image, x, y, w, h] = artOf(KIND[piece.id]);
+    for (let i = 0; i < 12; i += 1) g.drawImage(image, far + far * Math.cos((i / 6) * Math.PI) + x * side, far + far * Math.sin((i / 6) * Math.PI) + y * side, w * side, h * side);
     g.globalCompositeOperation = 'source-in';
     g.fillStyle = '#fffdf2';
     g.fillRect(0, 0, c.width, c.height);
@@ -1575,12 +1580,12 @@ function lamps(glow, t, pieces) {
     if (lifted(piece) || growingOver(piece)) continue;
     const at = standing(piece, t);
     const look = lookOf(piece, t);
-    const lamp = shownWhole(piece) && IMG[`${KIND[piece.id].art}-lit`]; // made by lights.mjs
+    const lamp = shownWhole(piece) && KIND[piece.id].lit; // made by lights.mjs
     glow.globalCompositeOperation = 'destination-out';
     drawPiece(glow, look, at.x, at.y, cam.z);
     if (lamp) {
       glow.globalCompositeOperation = 'source-over';
-      drawPiece(glow, [lamp, 0, 0, 1, 1], at.x, at.y, cam.z);
+      drawPiece(glow, artOf(KIND[piece.id], '-lit'), at.x, at.y, cam.z);
       glow.globalCompositeOperation = 'destination-out';
       if (look[5]) drawSails(glow, look.slice(5), at.x, at.y, side);
     }
@@ -2602,7 +2607,7 @@ function resize() {
   canvas.width = Math.round(width * dpr);
   canvas.height = Math.round(height * dpr);
   Air.prepare({ width, height, top: safe.top, dpr, images: IMG, make });
-  Water.prepare({ make, dpr, pond: IMG.pond, fall: { ...window.ASSETS.fall, image: IMG.fall } });
+  Water.prepare({ make, dpr, pond: artOf(KIND.pond), fall: { ...window.ASSETS.fall, image: IMG.fall } });
   buildBank();
   meeting = null;
   const to = alone?.near ? besideIt() : fit([...S.pieces, ...framed]);

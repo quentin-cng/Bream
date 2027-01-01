@@ -147,7 +147,8 @@ function cardFace(card) {
   g.beginPath();
   g.rect(well.x + 1, 2, well.w - 2, well.y + well.h - 3);
   g.clip();
-  g.drawImage(IMG[kind.art], well.x + well.w / 2 - (bx + bw / 2) * side, well.y + well.h - 4 - (by + bh) * side, side, side);
+  const [image, x, y, wide, high] = artOf(kind);
+  g.drawImage(image, well.x + well.w / 2 - (bx + bw / 2 - x) * side, well.y + well.h - 4 - (by + bh - y) * side, wide * side, high * side);
   g.restore();
   // What it takes to paint it: so many steps, or one to three pairs of boots.
   g.translate(w / 2, h - 16);
