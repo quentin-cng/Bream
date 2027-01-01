@@ -14,10 +14,8 @@
   'use strict';
 
   // The painted pond's water (art/pond.png), and the clearer blue it turns into on its way to the edge.
-  const POND = '#7e9ea3';
-  const WATER = '#8fb7c9';
-  const DEEP = '#6890a8';
-  const FOAM = '#eef4ea';
+  const HERE = { pond: '#7e9ea3', water: '#8fb7c9', deep: '#6890a8', foam: '#eef4ea', end: '#a6c9d6', pale: '186,218,224', blue: '104,144,168', light: '198,226,230', damp: 'rgba(104,120,40,0.3)', fall: null };
+  let look = HERE; // on other islands the water has other colours; fall: what the drawn fall is washed with
   // The drawn loop (water/make-water.mjs): where its lip is in a frame, in its pixels, how wide, and how long a frame stays.
   const LIP = { x: 98, y: 34, w: 150 }; // the crest rises a little over the brook
   const STEP = 110;
@@ -199,15 +197,15 @@
     // A little damp grass along both banks, only once the brook has left the pond.
     const out = list.filter((p) => p.s > w * 0.55);
     ribbon(g, out, 1.8);
-    g.fillStyle = 'rgba(104,120,40,0.3)';
+    g.fillStyle = look.damp;
     g.fill();
 
     ribbon(g, list);
     const [first, final] = [list[0], list[list.length - 1]];
     const run = g.createLinearGradient(first.x, first.y, final.x, final.y);
-    run.addColorStop(0.22, POND);
-    run.addColorStop(0.6, WATER);
-    run.addColorStop(1, '#a6c9d6');
+    run.addColorStop(0.22, look.pond);
+    run.addColorStop(0.6, look.water);
+    run.addColorStop(1, look.end);
     g.fillStyle = run;
     g.fill();
     g.save();
@@ -215,14 +213,14 @@
     for (let i = 0; i < length / 2.2; i++) {
       const p = list[Math.floor(rnd() * list.length)];
       const [bx, by] = beside(p, rnd() * 1.6 - 0.8);
-      g.fillStyle = rnd() < 0.5 ? 'rgba(186,218,224,0.4)' : 'rgba(104,144,168,0.28)';
+      g.fillStyle = rnd() < 0.5 ? `rgba(${look.pale},0.4)` : `rgba(${look.blue},0.28)`;
       g.beginPath();
       g.ellipse(bx, by, 2 + rnd() * 4.5, 1 + rnd() * 1.8, (rnd() - 0.5) * 0.5, 0, 7);
       g.fill();
     }
     // Light in the middle, deeper under the far bank, shallow and pale along the near one; each in two soft strokes.
     g.lineJoin = 'round';
-    for (const [o, colour, wide] of [[0.1, 'rgba(198,226,230,0.3)', w * 0.55], [0.15, 'rgba(198,226,230,0.35)', w * 0.25], [-1, 'rgba(104,144,168,0.45)', 7], [-1, DEEP, 3.4], [1, 'rgba(216,232,224,0.55)', 2.8]]) {
+    for (const [o, colour, wide] of [[0.1, `rgba(${look.light},0.3)`, w * 0.55], [0.15, `rgba(${look.light},0.35)`, w * 0.25], [-1, `rgba(${look.blue},0.45)`, 7], [-1, look.deep, 3.4], [1, 'rgba(216,232,224,0.55)', 2.8]]) {
       trace(g, along(o < 0 ? out : list, o), false); // the deep water stops short of the pond
       g.strokeStyle = colour;
       g.lineWidth = wide;
@@ -381,7 +379,7 @@
   function sparkle(g, { x, y, w, t, z = 1 }) {
     g.save();
     const k = (t / 4600) % 1;
-    g.strokeStyle = FOAM;
+    g.strokeStyle = look.foam;
     g.lineWidth = 0.7 * z;
     g.globalAlpha = 0.65 * Math.min(1, k * 6) * (1 - k);
     g.beginPath();
@@ -426,8 +424,11 @@
 
   function prepare(given) {
     ({ make, dpr } = given);
-    stones = STONES.map((shape) => lift(given.pond, shape));
-    tufts = TUFTS.map((shape) => lift(given.pond, shape));
+    look = { ...HERE, ...given.look };
+    // Five stones and two tufts, as from the pond: of those an island has the lowest stones, which lie well along a bank.
+    const flat = [...(given.stones ?? [])].sort((a, b) => a.height / a.width - b.height / b.width);
+    stones = flat.length > 4 ? flat.slice(0, 5) : STONES.map((shape) => lift(given.pond, shape));
+    tufts = given.tufts?.length > 1 ? given.tufts : TUFTS.map((shape) => lift(given.pond, shape));
     grain = makeGrain();
     mist = makeMist();
     // For every edge it is cut into thousands of strips: from a canvas in a twentieth of the time that takes from a picture.
@@ -435,6 +436,7 @@
     const { image } = given.fall;
     const [copy, g] = make(image.width, image.height);
     g.drawImage(image, 0, 0);
+    if (look.fall) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = look.fall; g.fillRect(0, 0, copy.width, copy.height); }
     drawn = { ...given.fall, image: copy };
     empty(brooks);
     empty(falls);

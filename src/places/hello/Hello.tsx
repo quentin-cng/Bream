@@ -25,7 +25,7 @@ import type { Room } from '../../shell/room';
 import { shell } from '../../shell/state';
 import { piece, words } from '../../words';
 import { nameOf } from '../album/folk';
-import { PICTURES } from '../drawings/pictures';
+import { pictureOf } from '../drawings/pictures';
 import { Example } from '../Example';
 import { setGoal } from '../goal/Goal';
 import { FIRST } from './words';
@@ -194,7 +194,7 @@ function Choice({ room, gentle, chosen, onChange, onLay }: { room: Room; gentle:
               key={id} knock="tick" onPress={() => onChange(id)} accessibilityRole="radio" accessibilityState={{ checked: chosen === id }}
               accessibilityLabel={[the, needs].filter(Boolean).join(', ')} style={[styles.card, chosen === id && styles.chosen]}
             >
-              <Image source={PICTURES[id]} fadeDuration={0} accessible={false} alt="" resizeMode="contain" style={low ? styles.small : styles.drawing} />
+              <Image source={pictureOf(id)} fadeDuration={0} accessible={false} alt="" resizeMode="contain" style={low ? styles.small : styles.drawing} />
               <T as="h3" centre numberOfLines={1} maxFontSizeMultiplier={1.3} style={styles.name}>{the[0].toUpperCase() + the.slice(1)}</T>
               {needs && <T as="small" soft centre numberOfLines={1} maxFontSizeMultiplier={1.3}>{needs}</T>}
               {chosen === id && <View style={styles.tick}><Sign of="check-circle" size={24} colour={C.green} /></View>}

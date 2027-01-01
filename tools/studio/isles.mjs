@@ -9,9 +9,11 @@ import os from 'node:os';
 import path from 'node:path';
 
 const assets = path.resolve(import.meta.dirname, '../../modules/bream-island/game/assets');
+const measures = path.join(import.meta.dirname, 'measured'); // one file for each island
 const folders = fs.readdirSync(assets, { withFileTypes: true }).filter((entry) => entry.isDirectory()).map(({ name }) => name).sort();
 const art = Object.fromEntries(folders.map((isle) => [isle, fs.readdirSync(path.join(assets, isle)).filter((file) => file.endsWith('.webp')).map((file) => file.slice(0, -5)).sort()]));
-fs.writeFileSync(path.join(assets, 'isles.js'), `// Written by tools/studio/isles.mjs.\nwindow.ISLE_ART = ${JSON.stringify(art)};\n`);
+const measured = Object.fromEntries(folders.map((isle) => [isle, path.join(measures, `${isle}.json`)]).filter(([, file]) => fs.existsSync(file)).map(([isle, file]) => [isle, JSON.parse(fs.readFileSync(file, 'utf8'))]));
+fs.writeFileSync(path.join(assets, 'isles.js'), `// Written by tools/studio/isles.mjs.\nwindow.ISLE_ART = ${JSON.stringify(art)};\n// What was measured in the drawings, the folk and the land of each, as in manifest.js: tools/studio/isle-assets.mjs wrote it beside them.\nwindow.ISLE_ASSETS = ${JSON.stringify(measured)};\n`);
 for (const [isle, names] of Object.entries(art)) console.log(`${isle}: ${names.length} pictures`);
 
 if (process.argv.includes('--looks')) {
@@ -28,9 +30,12 @@ if (process.argv.includes('--looks')) {
   await new Promise((go) => server.listen(0, '127.0.0.1', go));
   const { port } = server.address();
   const look = (isle) => `(async () => {
-    const mine = window.HAND('${isle}').sort((a, b) => KIND[b.id].box[3] - KIND[a.id].box[3]);
-    const stands = '${isle}' === 'home' ? ['maison-3', 'grove', 'moulin', 'pond', 'verger', 'garden', 'fontaine', 'serre', 'kiosque', 'prairie'] : mine.map((one) => one.id);
+    // What is only there comes first, as large as it becomes; then the home, the trees, the water, and the tallest of the rest.
     ready['${isle}'] ?? await closet('${isle}');
+    const best = (id) => id === 'house' ? 'maison-3' : KIND[id + '-3']?.isle === '${isle}' ? id + '-3' : id;
+    const worth = ({ id, isle }) => (isle ? 0 : ['house', 'grove', 'pond'].includes(id) ? 1 : 2);
+    const mine = window.HAND('${isle}').sort((a, b) => worth(a) - worth(b) || KIND[b.id].box[3] - KIND[a.id].box[3]).slice(0, 10).map(({ id }) => ({ id: best(id) })).sort((a, b) => KIND[b.id].box[3] - KIND[a.id].box[3]);
+    const stands = '${isle}' === 'home' ? ['maison-3', 'grove', 'moulin', 'pond', 'verger', 'garden', 'fontaine', 'serre', 'kiosque', 'prairie'] : mine.map((one) => one.id);
     begin({ ...fresh(), isle: '${isle}', seen: true, order: 40, pieces: painted(stands.slice(0, 10).map((id, i) => [id, ...${JSON.stringify(places)}[i]])) });
     await new Promise((go) => setTimeout(go, 1500)); // who lives there is at home
     await fetch('http://127.0.0.1:${port}/${isle}', { method: 'POST', mode: 'no-cors', body: sightNow().toDataURL('image/webp', 0.86) });

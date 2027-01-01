@@ -667,7 +667,7 @@
   // gives an empty picture: { ctx, image }, or { ctx, image() } in Node. Call it once, before shape and draw. Back come also the tufts of grass and the
   // mossy stones for both sides of a fall, for the game to put where it needs them.
   const INK = 'rgb(62,36,30)'; // of the lines, and of the shades
-  function prepare({ lawn, parts }, make) {
+  function prepare({ lawn, parts, under = 'rgba(44,78,44,0.76)', edge = 'rgba(84,88,30,0.13)' }, make) {
     kit = {}; // not Object.groupBy: the web view of an Android 13 that had no update has no such thing
     for (const part of parts) (kit[part.group] ||= []).push(part);
     // tilt: how much lower the right half of a block's broken end lies than its left, for its width. keel: how much lower its middle than its
@@ -719,7 +719,7 @@
       return [item, firm];
     }));
     // The rock furthest in lies in the blue shade of the island.
-    return { lawn, dark: veil(kit.deep, 'rgba(62,56,92,0.2)'), firm: veil(kit.grass, 'rgba(0,0,0,0)', true), under: veil(kit.grass, 'rgba(44,78,44,0.76)', true), shade: veil(kit.grass, INK, true), tufts: kit.tuft, banks: [kit['bank-left'], kit['bank-right']] };
+    return { lawn, dark: veil(kit.deep, 'rgba(62,56,92,0.2)'), firm: veil(kit.grass, 'rgba(0,0,0,0)', true), edge, under: veil(kit.grass, under, true), shade: veil(kit.grass, INK, true), tufts: kit.tuft, banks: [kit['bank-left'], kit['bank-right']] };
   }
 
   const lay = (ctx, image, x, y, wide, tall, flip) => {
@@ -773,17 +773,17 @@
     ctx.clip();
     const { image, width, height, across, back } = art.lawn;
     const high = ((across * height) / width) * U;
-    ctx.drawImage(image, ox - (across / 2) * U, oy + back * U, across * U, high);
-    // Broader land goes on in the same painting, turned round: so its edges meet.
+    // Broader land goes on in the same painting, turned round: so its edges meet. It reaches a little under the middle one, or a hairline would show.
     for (const side of [-1, 1]) {
       if (Math.max(-form.bounds.left, form.bounds.right) <= across / 2) break;
       ctx.save();
-      ctx.translate(ox + side * across * U, oy + back * U);
+      ctx.translate(ox + side * (across * U - 2), oy + back * U);
       ctx.scale(-1, 1);
       ctx.drawImage(image, (-across / 2) * U, 0, across * U, high);
       ctx.restore();
     }
-    ctx.strokeStyle = 'rgba(84,88,30,0.13)';
+    ctx.drawImage(image, ox - (across / 2) * U, oy + back * U, across * U, high);
+    ctx.strokeStyle = art.edge;
     for (const wide of [0.14, 0.32, 0.56]) { ctx.lineWidth = wide * U; ctx.stroke(); }
     ctx.restore();
 

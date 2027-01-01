@@ -1,9 +1,9 @@
 // What one's own island has of the drawings: which are painted, which is being painted, and which can still be painted.
 //
-// What is counted are the cards of the game: 19 drawings on the first island, fewer on the others. One that stands twice on the island counts once, and a house made larger is
-// still the house. The three that are there from the beginning count: they are painted and one sees them. One that was put away counts too.
+// What is counted are the cards of the game: 19 drawings on the first island, 16 or 9 on the others. One that stands twice on the island counts once, and
+// a house made larger is still the house. The three that are there from the beginning count: they are painted and one sees them. One that was put away counts too.
 import type { IslandState } from '../../game/messages';
-import { handOf, locksOf } from '../../rules/isles';
+import { growsOn, handOf, locksOf } from '../../rules/isles';
 import { PIECES, cardOf, comersOf, homesOf, under } from '../album/folk';
 
 export type Drawing = {
@@ -47,7 +47,7 @@ export function shelfOf(island: Island, painting: string | null, met: Record<str
   const open = (id: string): Drawing => ({
     id, who: comersOf(id, island.who), since: null, steps: price.get(id)!, placed: island.pieces.some((piece) => piece.id === id && !done(piece)), after: lock(id),
   });
-  const toCome = PIECES.filter(({ id, on }) => id !== painting && hand.includes(cardOf(id)) && (on ? standing.get(cardOf(id))?.id === on : !standing.has(id))).map(({ id }) => open(id));
+  const toCome = PIECES.filter(({ id, on }) => id !== painting && hand.includes(cardOf(id)) && growsOn(id, island.isle) && (on ? standing.get(cardOf(id))?.id === on : !standing.has(id))).map(({ id }) => open(id));
 
   return { painted, now: painting === null ? null : open(painting), toCome, of: hand.length };
 }

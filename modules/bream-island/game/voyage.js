@@ -35,9 +35,11 @@ const openGroups = (state) => { const have = paintedByMe(state); return window.G
 function tellGroups(wait) {
   const open = openGroups(S);
   if (shown !== 'own' || open <= (S.hints.groups ?? open)) { S.hints.groups ??= open; return false; }
+  const here = window.GROUPS.slice(S.hints.groups, open).some(({ cards: ids }) => CARDS.some(({ id }) => ids.includes(id)));
   S.hints.groups = open;
-  if (!S.everywhere) say('De nouveaux dessins sont ouverts', 4200, () => ({ x: width / 2, y: handTop() - 6 }), wait);
-  return !S.everywhere;
+  if (S.everywhere || !here) return false; // those of another island are found there
+  say('De nouveaux dessins sont ouverts', 4200, () => ({ x: width / 2, y: handTop() - 6 }), wait);
+  return true;
 }
 
 // ---------------------------------------------------------------- pictures
@@ -60,13 +62,30 @@ function closet(isle) {
   return closets[isle];
 }
 
+// The drawings as that island has them: one that was painted anew for it has other windows, another chimney, and room for its folk elsewhere. What they
+// cost and who lives there is the same everywhere. The lines stay the same objects: the hand and the others hold on to them.
+let PLAIN = null;
+function dress(isle) {
+  PLAIN ??= KINDS.map((kind) => ({ ...kind }));
+  const own = window.ISLE_ASSETS[isle]?.pieces ?? {};
+  KINDS.forEach((kind, i) => {
+    const plain = PLAIN[i];
+    const other = !plain.isle && own[plain.id];
+    for (const key of Object.keys(kind)) delete kind[key];
+    if (!other) { Object.assign(kind, plain); return; }
+    const { id, art, steps, on, way, who } = plain;
+    Object.assign(kind, { id, art, steps, ...(on && { on }), way, ...(who && { who }) }, window.LOOKS[isle]?.[id], other);
+  });
+}
+
 // Draws with the pictures of that island from now on; true when they are others than before. Those of islands that are not one's own go.
 function wear(isle) {
   HOME ??= { ...IMG };
-  CARDS = handOf(isle);
   for (const id of Object.keys(ready)) if (![isle, 'home', isleOf(mine())].includes(id)) delete ready[id];
-  if (worn === isle) return false;
+  if (worn === isle) { CARDS = handOf(isle); return false; }
   worn = isle;
+  dress(isle);
+  CARDS = handOf(isle);
   for (const name of Object.keys(IMG)) delete IMG[name];
   Object.assign(IMG, HOME, ready[isle]);
   return true;

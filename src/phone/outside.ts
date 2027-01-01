@@ -8,7 +8,7 @@ import { stillOf } from '../game/still';
 import { PRICES } from '../game/useWaiting';
 import { history } from '../health/history';
 import { keep } from '../keep';
-import { PICTURES } from '../places/drawings/pictures';
+import { pictureHere } from '../places/drawings/here';
 import { todayOf, type Today } from '../rules/widget';
 import { walker } from '../walk/here';
 import { source } from '../walk/source';
@@ -44,7 +44,7 @@ let last = Promise.resolve(); // one after the other: an older day must not be w
 async function write() {
   const now = await today();
   if (!now) return;
-  const drawing = now.drawing ? uri(PICTURES[now.drawing.id]) : null;
+  const drawing = now.drawing ? uri(pictureHere(now.drawing.id)) : null;
   const picture = still();
   const next = JSON.stringify([{ ...now, at: 0 }, picture]);
   if (next === written) return;
@@ -89,7 +89,7 @@ if (card?.show) {
     await card.show!({
       name: id ? words.home.pill.name(id) : null,
       target: aim?.steps ?? null,
-      picture: id ? uri(PICTURES[id]) : still(),
+      picture: id ? uri(pictureHere(id)) : still(),
       gentle: keep.get().gentle,
       words: { unit, of, at, paused: words.walk.paused },
     });

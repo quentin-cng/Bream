@@ -100,19 +100,39 @@
   .tint.japon { background: linear-gradient(#e58fb2e0, #f9c9d2d8 45%, #fff0e4e8); }
   .tint.ouest { background: linear-gradient(#d9743fdd, #f3ac62d8 48%, #ffe2a8ea); }
   .tint.hiver { background: linear-gradient(#5f7fc0e0, #a9c5ead8 50%, #f4f8ffee); }
+  .tint.maree { background: linear-gradient(#35b9c8dd, #8fe0dcd8 48%, #ffeccdea); }
+  .tint.braise { background: linear-gradient(#e0762fdd, #f6b058d8 48%, #ffdcb4ea); }
+  .tint.minuit { background: linear-gradient(#5a66c4e0, #a79be0d8 50%, #ead6f4ea); }
   .night .tint.home { background: none; }
   .night .tint.japon { background: linear-gradient(#43275fd8, #a45580c8 55%, #eba79ad0); }
   .night .tint.ouest { background: linear-gradient(#3a1f4fd8, #a8483fd0 55%, #f0a45cd8); }
   .night .tint.hiver { background: linear-gradient(#1b2450e0, #3f588fd0 55%, #a9bfe0d0); }
+  .night .tint.maree { background: linear-gradient(#0c3a4cdd, #4f5a8ad0 55%, #c77f94d4); }
+  .night .tint.braise { background: linear-gradient(#35141fe0, #8a3030d4 55%, #e08a45d4); }
+  .night .tint.minuit { background: linear-gradient(#101338e4, #37297ad8 55%, #7d5aa8d0); }
   /* What is in the air there: petals, dust, snow. */
   .air { opacity: 0; transition: opacity .5s; }
   .air.on { opacity: 1; }
   .air i { position: absolute; top: -4%; width: calc(11px * var(--size)); height: calc(11px * var(--size)); border-radius: 50%; animation: fall 9s linear calc(var(--n) * -1.37s) infinite paused; will-change: transform; }
   #isles.open .air.on i { animation-play-state: running; }
   .air.home i { display: none; }
-  .air.japon i { border-radius: 80% 8% 80% 30%; background: #f7a8bf; box-shadow: inset -2px -2px 0 #e987a655; }
-  .air.hiver i { background: #fff; opacity: .92; animation-name: snow; animation-duration: 11s; }
-  .air.ouest i { top: calc(18% + var(--n) * 7%); left: -4% !important; background: #b9793f; opacity: .5; animation-name: dust; animation-duration: 8s; scale: .62; }
+  /* What drifts there is painted, as on the island itself. */
+  .air i { border-radius: 0; background: none center / contain no-repeat; width: calc(20px * var(--size)); height: calc(20px * var(--size)); }
+  .air.japon i { background-image: url("assets/japon/petal-1.webp"); }
+  .air.japon i:nth-child(3n + 1) { background-image: url("assets/japon/petal-2.webp"); }
+  .air.japon i:nth-child(3n + 2) { background-image: url("assets/japon/leaf-1.webp"); }
+  .air.hiver i { background-image: url("assets/hiver/flake-1.webp"); }
+  .air.hiver i:nth-child(2n + 1) { background-image: url("assets/hiver/flake-2.webp"); }
+  .air.ouest i { background-image: url("assets/ouest/leaf-3.webp"); }
+  .air.maree i { background-image: url("assets/maree/bubble.webp"); }
+  .air.maree i:nth-child(2n + 1) { background-image: url("assets/maree/feather.webp"); }
+  .air.braise i { background-image: url("assets/braise/ember.webp"); }
+  .air.minuit i { background-image: url("assets/minuit/star.webp"); }
+  .air.minuit i:nth-child(2n + 1) { background-image: url("assets/minuit/moth.webp"); }
+  .air.hiver i { animation-name: snow; animation-duration: 11s; }
+  .air.ouest i { top: calc(18% + var(--n) * 7%); left: -4% !important; animation-name: dust; animation-duration: 8s; }
+  .air.maree i, .air.braise i { animation-direction: reverse; animation-duration: 12s; }
+  .air.braise i { scale: .7; }
   @keyframes fall { to { transform: translate3d(-90px, 112vh, 0) rotate(560deg); } }
   @keyframes snow { 50% { transform: translate3d(26px, 56vh, 0); } to { transform: translate3d(-14px, 112vh, 0); } }
   @keyframes dust { 40% { transform: translate3d(44vw, 14px, 0); } to { transform: translate3d(112vw, -8px, 0); } }
@@ -247,6 +267,7 @@
 <script src="assets/manifest.js"></script>
 <script src="assets/isles.js"></script>
 <script src="pieces.js"></script>
+<script src="looks.js"></script>
 <script src="sorts.js"></script>
 <script src="isles.js"></script>
 <script src="talk.js"></script>
@@ -258,6 +279,7 @@
 <script src="land.js"></script>
 <script src="air.js"></script>
 <script src="water.js"></script>
+<script src="weather.js"></script>
 <script src="legs.js"></script>
 <script src="paper.js"></script>
 <script src="menu.js"></script>

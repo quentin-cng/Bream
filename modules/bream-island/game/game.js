@@ -16,10 +16,11 @@ const CREAM = '#FFF6E3';
 const PAPER = '#FFF9EC';
 const FONT = window.LETTERS.family;
 
-const KINDS = window.PIECES.filter((p) => window.ASSETS.pieces[p.id]).map((p) => ({ ...p, ...window.ASSETS.pieces[p.id] }));
+const measured = (p) => window.ISLE_ASSETS[p.isle]?.pieces[p.id] ?? window.ASSETS.pieces[p.id]; // a drawing for one island alone is measured there
+const KINDS = window.PIECES.filter(measured).map((p) => ({ ...p, ...measured(p) })); // as they look on the island on the screen: dress in voyage.js
 const KIND = Object.fromEntries(KINDS.map((k) => [k.id, k]));
 let CARDS = []; // the hand of the island on the screen: voyage.js
-const upgradeOf = (id) => KINDS.find((k) => k.on === id);
+const upgradeOf = (id) => KINDS.find((k) => k.on === id && (!k.isle || k.isle === worn));
 const rootOf = (id) => (KIND[id].on ? rootOf(KIND[id].on) : id);
 
 const canvas = document.getElementById('game');
@@ -59,7 +60,7 @@ function free(...sheets) {
 function moveIn(piece, pieces = S.pieces, shelf = S.shelf) {
   const here = new Set([...pieces, ...shelf].flatMap((p) => p.who || []));
   piece.who = (KIND[piece.id].who || []).map(([name], i) => {
-    const one = piece.who?.[i] || [name, ...Object.keys(window.PEOPLE)].find((other) => !here.has(other))
+    const one = piece.who?.[i] || [name, ...Object.keys(window.PEOPLE).filter((other) => !window.PEOPLE[other].isle)].find((other) => !here.has(other))
       || (i ? undefined : pieces.find((p) => p !== piece && p.who?.length > 1)?.who.pop());
     here.add(one);
     return one;
@@ -1195,7 +1196,7 @@ function drawWild({ x, y, item, flip, scale }, t) {
 // Who moved in. They breathe, now and then they do what they like best (the two musicians never stop), and they hop when they arrive.
 const TICK = 130; // ms a drawn picture shows
 function drawPerson(g, name, x, y, zoom, t, { beat = 0, since = Infinity, flip = false, poke = -1e9, up = 0, tilt = 0, turn = 1, walks } = {}) { // walks: true or false for who is out, on the way or not
-  const person = window.ASSETS.people[name];
+  const person = window.ISLE_ASSETS[window.PEOPLE[name].isle]?.people[name] ?? window.ASSETS.people[name];
   if (!person) return;
   const { high, plays } = window.PEOPLE[name];
   const { frames, width: w, height: h, foot, tall } = person;
@@ -1908,8 +1909,11 @@ function drawGame(t) {
   }
   if (whole > 0) { ctx.globalAlpha = whole; drawFish(t); ctx.globalAlpha = 1; }
   drawDust(t);
+  const weather = !quiet.matches && { isle: worn, images: IMG, t, dusk, width, height, floor: handTop(), whole };
+  if (weather) Weather.draw(ctx, weather);
   drawEvening(t);
   for (const piece of inOrder(S.pieces)) drawSmoke(piece, t);
+  if (weather) Weather.shine(ctx, weather);
   if (whole < 1) { // what lies over the island comes when all the rest is there; the hand rises with it
     if (whole > 0 && shown !== 'visit') drawHand(t, 1 - ease(whole));
     drawStamps(t); // but what has just been painted is seen on the island alone too
@@ -2628,11 +2632,18 @@ function makePictures() {
   free(...landCopies.splice(0));
   const copy = (image) => { const [c, g] = make(image.width, image.height); g.drawImage(image, 0, 0); landCopies.push(c); return c; };
   const loaded = (item) => ({ ...item, image: copy(IMG[item.name]) });
-  const { lawn, parts } = window.ASSETS.land;
-  landArt = Land.prepare({ lawn: loaded(lawn), parts: parts.map(loaded) }, (w, h) => { const [image, g] = make(w, h); return { image, ctx: g }; });
+  const { lawn, parts } = window.ISLE_ASSETS[worn]?.land ?? window.ASSETS.land;
+  landArt = Land.prepare({ lawn: loaded(lawn), parts: parts.map(loaded), ...window.LANDS[worn] }, (w, h) => { const [image, g] = make(w, h); return { image, ctx: g }; });
   makeMasks();
   settled = { key: '', form: null }; // it was made of the parts before
   resize();
+}
+
+// What lines the brook: on the first island it is traced in its pond, the others have stones and grass of their own. And how their water looks.
+function banksOf() {
+  const parts = window.ISLE_ASSETS[worn]?.land?.parts ?? [];
+  const some = (group) => parts.filter((part) => part.group === group).map(({ name }) => IMG[name]);
+  return { stones: some('stone'), tufts: some('tuft'), look: window.LANDS[worn]?.water };
 }
 
 // What the phone keeps for itself above and below, and how large its text is. The app learns the first a moment after the page has opened.
@@ -2655,7 +2666,7 @@ function resize() {
   canvas.width = Math.round(width * dpr);
   canvas.height = Math.round(height * dpr);
   Air.prepare({ width, height, top: safe.top, dpr, images: IMG, make });
-  Water.prepare({ make, dpr, pond: artOf(KIND.pond), fall: { ...window.ASSETS.fall, image: IMG.fall } });
+  Water.prepare({ make, dpr, pond: artOf(KIND.pond), fall: { ...window.ASSETS.fall, image: IMG.fall }, ...banksOf() });
   buildBank();
   meeting = null;
   const to = alone?.near ? besideIt() : fit([...S.pieces, ...framed]);
@@ -2753,7 +2764,7 @@ function start() {
 }
 
 const wanted = ['icon-steps', 'place-ink', 'fall', ...window.ASSETS.air, window.ASSETS.land.lawn.name, ...window.ASSETS.land.parts.map((part) => part.name),
-  ...window.ASSETS.sprites, ...Object.keys(window.ASSETS.people), ...window.ISLES.map(({ id }) => `isle-${id}`), ...KINDS.filter((k) => !k.isle).flatMap((k) => [k.art, `${k.art}-ink`, ...(k.sails ? [`${k.art}-body`, 'sails'] : []), ...(k.lit ? [`${k.art}-lit`] : [])])];
+  ...window.ASSETS.sprites, ...Object.keys(window.ASSETS.people), ...window.ISLES.map(({ id }) => `isle-${id}`), ...KINDS.filter((k) => !k.isle || k.isle === 'home').flatMap((k) => [k.art, `${k.art}-ink`, ...(k.sails ? [`${k.art}-body`, 'sails'] : []), ...(k.lit ? [`${k.art}-lit`] : [])])];
 
 // A picture that does not come is asked for again, twice by itself, then whenever the page is touched.
 const again = document.getElementById('again');
