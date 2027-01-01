@@ -5,6 +5,7 @@ They go to modules/bream-island/game/assets/<island>/, where a picture stands in
 takes the place of a provisional one under the same name, of the same size. This overwrites: once there are paintings in a folder, run it no more
 for that island. Afterwards: node tools/studio/isles.mjs. Needs numpy and Pillow."""
 import glob
+import json
 import os
 import sys
 from multiprocessing import Pool
@@ -17,6 +18,9 @@ LAND = ('meadow', 'grass-', 'tufts', 'vines', 'flowers', 'crumbs', 'fall-stones'
 ROCK = ('rock-', 'crumbs')
 TREES = ('grove', 'verger', 'cabane', 'fontaine')
 ROOFS = ('etal', 'house', 'maison', 'boulangerie', 'moulin', 'botte')
+# A drawing is stored cut to what is painted of its square, and a picture that stands in for it is cut alike: [x, y, w, h], in shares of the square.
+with open(os.path.join(ASSETS, 'manifest.js'), encoding='utf-8') as manifest:
+    CUTS = {name: piece['cut'] for name, piece in json.loads(manifest.read().split('window.ASSETS = ', 1)[1].rstrip().rstrip(';'))['pieces'].items() if 'cut' in piece}
 # The drawings each island has (pieces.js, isles.js); a house grows on all of them.
 HANDS = {
     'japon': ('house', 'maison-2', 'maison-3', 'prairie', 'grove', 'puits', 'garden', 'pond', 'verger', 'fontaine', 'kiosque', 'cabane'),
@@ -106,8 +110,20 @@ def tint(isle, name, a):
 def make(job):
     isle, file = job
     name = os.path.basename(file)[:-5]
-    before = np.array(Image.open(file).convert('RGBA'))
+    picture = Image.open(file).convert('RGBA')
+    box = None
+    cut = CUTS.get(name.removesuffix('-body'))
+    if cut:  # the colours go by the height in the whole square
+        side = round(picture.width / cut[2])
+        x, y = round(cut[0] * side), round(cut[1] * side)
+        box = (x, y, x + picture.width, y + picture.height)
+        square = Image.new('RGBA', (side, side))
+        square.paste(picture, box)
+        picture = square
+    before = np.array(picture)
     after = tint(isle, name, before)
+    if box:
+        before, after = (part[box[1]:box[3], box[0]:box[2]] for part in (before, after))
     if (np.abs(after.astype(int) - before.astype(int)).max(-1) * (before[..., 3] > 20)).mean() < .5:
         return  # nothing of it changes: the one of the first island does
     Image.fromarray(after).save(os.path.join(ASSETS, isle, f'{name}.webp'), quality=82, method=4)

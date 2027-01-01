@@ -5,7 +5,7 @@ import '../../modules/bream-island/game/isles.js';
 import '../../modules/bream-island/game/sorts.js';
 
 const { PIECES, ISLES, HAND, opensAfter } = globalThis as unknown as {
-  PIECES: { id: string; steps: number; on?: string }[];
+  PIECES: { id: string; steps: number; on?: string; isle?: string }[];
   ISLES: { id: string; name: string }[];
   HAND: (isle?: string) => { id: string }[];
   opensAfter: (id: string) => number;
@@ -15,6 +15,9 @@ const root = (id: string): string => { const on = KIND.get(id)?.on; return on ? 
 
 /** The ids of its cards: what can be painted there. */
 export const handOf = (isle?: string): string[] => HAND(isle).map(({ id }) => id);
+
+/** Whether that drawing can be had there: the larger bakery belongs to the first island alone. */
+export const growsOn = (id: string, isle = 'home'): boolean => (KIND.get(id)?.isle ?? isle) === isle;
 
 /** What it is called; null for the first, which is simply the island. */
 export const nameOfIsle = (isle?: string): string | null => (isle && isle !== 'home' ? ISLES.find(({ id }) => id === isle)?.name ?? null : null);

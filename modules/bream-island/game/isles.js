@@ -12,6 +12,12 @@ window.ISLES = [
     hand: ['house', 'prairie', 'grove', 'puits', 'garden', 'etal', 'botte', 'boulangerie', 'moulin', 'montgolfiere'] },
   { id: 'hiver', name: 'L’île d’hiver', opens: 18, starts: [['grove', 0, 0], ['prairie', 0, 1], ['pond', 1, 1]],
     hand: ['house', 'prairie', 'grove', 'puits', 'pond', 'serre', 'chaumiere', 'kiosque', 'cabane', 'observatoire'] },
+  { id: 'maree', name: 'La Marée Haute', opens: 24, starts: [['grove', 0, 0], ['ancre', 1, 0], ['pond', 1, 1]],
+    hand: ['house', 'grove', 'pond'] },
+  { id: 'braise', name: 'La Belle Braise', opens: 30, starts: [['grove', 0, 0], ['geyser', 0, 1], ['pond', 1, 1]],
+    hand: ['house', 'grove', 'pond'] },
+  { id: 'minuit', name: 'L’île de Minuit', opens: 36, starts: [['grove', 0, 0], ['lit', 1, 0], ['pond', 1, 1]],
+    hand: ['house', 'grove', 'pond'] },
 ];
 // The cards of an island, as pieces.js has them: a house that is made larger is no card.
 window.HAND = (isle) => {

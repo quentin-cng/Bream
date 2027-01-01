@@ -6,6 +6,7 @@
 //   letRoam(speed)     they are gone; it was `speed` fast, in points a second
 //   moveRoam(t, dt)    what goes on by itself; true while the view moves
 //   endRoam()          back to the whole island
+//   readyNear()        while nothing moves: one more picture made ready to be seen from near
 'use strict';
 
 const ROAM = {
@@ -32,6 +33,25 @@ function edges(z) {
   const k = z / whole.z;
   const side = (at, a, b) => { const [least, most] = [b - (b - at) * k, a + (at - a) * k]; return least > most ? [(least + most) / 2, (least + most) / 2] : [least, most]; };
   return [side(whole.x, 0, width), side(whole.y, Math.min(safe.top + 40, whole.y), handTop())];
+}
+
+// A browser keeps its pictures no larger than they were drawn so far. The first time two fingers bring the island nearer, all of them would have to
+// be read once more, in one go, and the island would stand still under the fingers. So each is drawn in its full size before, where nobody sees it.
+// The same for the lights of the evening, which come on in all windows at once.
+const nearby = new Set(); // the names of those that are ready
+function readyNear() {
+  const whole = S.pieces.filter((piece) => shownWhole(piece));
+  const nameOf = (piece) => KIND[piece.id].art;
+  const names = [
+    ...whole.map((piece) => (KIND[piece.id].sails ? `${nameOf(piece)}-body` : nameOf(piece))),
+    ...S.pieces.filter((piece) => shownPaint(piece) <= 0).map((piece) => `${nameOf(piece)}-ink`),
+    ...S.pieces.flatMap((piece) => piece.who || []), 'bream-nage', 'sails',
+    ...whole.map((piece) => `${nameOf(piece)}-lit`),
+  ];
+  const next = names.find((name) => IMG[name] && !nearby.has(name));
+  if (!next) return;
+  nearby.add(next);
+  sheet('near', 64, 64)[1].drawImage(IMG[next], 0, 0);
 }
 
 const pulledOut = (off, size) => size * (1 - 1 / ((off * ROAM.give) / size + 1));

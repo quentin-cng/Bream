@@ -4,7 +4,7 @@ import { Image, StyleSheet, View } from 'react-native';
 import { Card } from '../../look/Card';
 import { T } from '../../look/T';
 import { words } from '../../words';
-import { PICTURES } from '../drawings/pictures';
+import { pictureHere } from '../drawings/here';
 
 const w = words.home.back;
 
@@ -12,7 +12,7 @@ const w = words.home.back;
 export function Back({ steps, gentle, painting }: { steps: number; gentle: boolean; painting: string | null }) {
   const theirs = useRef(painting); // the drawing they went to: it may be whole in a moment
   theirs.current ??= painting;
-  const picture = theirs.current && PICTURES[theirs.current];
+  const picture = theirs.current && pictureHere(theirs.current);
   return (
     <Card style={styles.card}>
       {picture ? <Image source={picture} resizeMode="contain" style={styles.picture} accessible={false} alt="" /> : null}

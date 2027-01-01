@@ -71,9 +71,9 @@
     return one;
   }
 
-  // How deep inside the land every point of the grid lies (below 0: outside), once the gaps between the places are filled in. That is
+  // How deep inside the land of one part every point of the grid lies (below 0: outside), once the gaps between the places are filled in. That is
   // a closing: swell the places by `margin + close`, then shrink the result by `close`. Then its corners are rounded off.
-  function field(cells, { margin, close, round }) {
+  function closed(cells, { margin, close, round }) {
     const at = cells.map(({ x, y }) => [x - y, x + y]);
     const pad = 1.2 + margin + close;
     const i0 = Math.floor((Math.min(...at.map((p) => p[0])) - pad) * GRID);
@@ -82,13 +82,14 @@
     const h = Math.ceil((Math.max(...at.map((p) => p[1])) + pad) * GRID) - j0 + 1;
     const swell = margin + close;
     const out = new Float32Array(w * h).fill(99); // distance to the places, less the swelling
-    for (const [cx, cy] of at) {
+    at.forEach(([cx, cy], n) => {
       const { left, top, side, far } = placeAt(cx, cy, swell);
+      const less = (1 - (cells[n].grown ?? 1)) * (swell + 0.3); // one that goes in the midst of the sky shrinks there
       const [from, to] = [Math.max(0, left - i0), Math.min(w, left - i0 + side)];
       for (let j = Math.max(0, top - j0), end = Math.min(h, top - j0 + side); j < end; j += 1) {
-        for (let i = from, n = j * w + from, k = (j + j0 - top) * side + from + i0 - left; i < to; i += 1, n += 1, k += 1) if (far[k] < out[n]) out[n] = far[k];
+        for (let i = from, n = j * w + from, k = (j + j0 - top) * side + from + i0 - left; i < to; i += 1, n += 1, k += 1) if (far[k] + less < out[n]) out[n] = far[k] + less;
       }
-    }
+    });
     // Distance to the line where `values` cross 0, for every point whose value lies between `low` and 0; the line is far away and smooth, so one of its
     // points every fifth of a unit will do. The grid is done in tiles: the point of the line that is nearest to any place in a tile is hardly
     // further from the middle of the tile than the nearest one to that, so only a few have to be looked at for each place.
@@ -146,6 +147,46 @@
     return { deep, w, h, i0, j0 };
   }
 
+  // The cells in parts: what touches, even at a corner, is one. A little more than a place apart still is, for land springs past its place.
+  const gapOf = (one, two) => Math.max(Math.abs(one.x - two.x), Math.abs(one.y - two.y));
+  function partsOf(cells) {
+    const left = [...cells];
+    const parts = [];
+    while (left.length) {
+      const part = [left.shift()];
+      for (const one of part) for (let i = left.length - 1; i >= 0; i -= 1) if (gapOf(one, left[i]) < 1.06) part.push(...left.splice(i, 1));
+      parts.push(part);
+    }
+    return parts;
+  }
+
+  // The same for all of the land: each part is a land of its own, with the sky between them. Where a place on its way comes from one to another,
+  // the gap between these two fills as it comes.
+  function field(cells, o) {
+    const parts = partsOf(cells);
+    const lands = parts.map((part) => closed(part, o));
+    let all = lands[0];
+    if (parts.length > 1) {
+      const [i0, j0] = ['i0', 'j0'].map((k) => Math.min(...lands.map((one) => one[k])));
+      const [w, h] = [Math.max(...lands.map((one) => one.i0 + one.w)) - i0, Math.max(...lands.map((one) => one.j0 + one.h)) - j0];
+      all = { deep: new Float32Array(w * h).fill(-9), w, h, i0, j0, apart: true };
+      const lay = (one, k) => {
+        for (let j = 0, n = 0; j < one.h; j += 1) {
+          for (let i = 0, to = (j + one.j0 - j0) * w + one.i0 - i0; i < one.w; i += 1, n += 1, to += 1) {
+            const [now, then] = [all.deep[to], one.deep[n]];
+            if (then > now) all.deep[to] = k === 1 || then < -0.8 ? then : Math.max(now, -0.8) + (then - Math.max(now, -0.8)) * k;
+          }
+        }
+      };
+      lands.forEach((one) => lay(one, 1));
+      parts.forEach((part, a) => parts.slice(a + 1).forEach((other) => {
+        const near = 2 - Math.min(...part.flatMap((one) => other.map((two) => gapOf(one, two))));
+        if (near > 0) lay(closed([...part, ...other], o), Math.min(1, near));
+      }));
+    }
+    return all;
+  }
+
   // How much further out the shore runs at a point of the ground, by its bumps. For the points of the grid it is reckoned once.
   const bump = (x, y, seed) => Math.max(0, noise(x * 0.8, y * 0.8, seed) - 0.5) * 0.7;
   const bumps = new Map();
@@ -161,8 +202,9 @@
   const CROSS = [[], ['LT'], ['TR'], ['LR'], ['RB'], ['LT', 'RB'], ['TB'], ['LB'], ['BL'], ['BT'], ['TR', 'BL'], ['BR'], ['RL'], ['RT'], ['TL'], []];
 
   // The shore as closed loops with evenly spaced points that run clockwise on the screen: back, right, front, left. It is the outline of
-  // all clods whose middle lies inside; a clod swells as the land reaches it. strips(x): the stretches of land there, each from its back to its front.
-  function outline({ deep, w, h, i0, j0 }, { bite, seed }) {
+  // all clods whose middle lies inside; a clod swells as the land reaches it. strips(x): the stretches of land there, each from its back to its front,
+  // and of which piece of land it is, when there are more: pieces, from the back to the front, are { left, right, front }.
+  function outline({ deep, w, h, i0, j0, apart }, { bite, seed }) {
     const depthAt = (x, y) => {
       const [i, j] = [Math.round(x * GRID) - i0, Math.round(y * GRID) - j0];
       return i < 0 || j < 0 || i >= w || j >= h ? -9 : deep[j * w + i];
@@ -216,7 +258,29 @@
       const loop = [];
       while (next.has(key)) { loop.push(spot.get(key)); const to = next.get(key); next.delete(key); key = to; }
       const area = loop.reduce((sum, p, i) => { const q = loop[(i + 1) % loop.length]; return sum + p[0] * q[1] - q[0] * p[1]; }, 0);
-      if (loop.length > 12 && Math.abs(area) > 0.15) loops.push(spaced(rounded(area > 0 ? loop : loop.reverse())));
+      if (loop.length > 12 && Math.abs(area) > 0.15) loops.push(spaced(rounded(loop.reverse())));
+    }
+    // Which piece of land a point of the grid belongs to. Only asked for where there are parts.
+    const pieces = [];
+    let label = null;
+    if (apart) {
+      const of = new Int16Array(w * h).fill(-1);
+      for (let first = 0; first < land.length; first += 1) {
+        if (land[first] <= 0 || of[first] >= 0) continue;
+        const id = pieces.length;
+        const piece = { id, left: 1e9, right: -1e9, front: -1e9, size: 0 };
+        const todo = [first];
+        of[first] = id;
+        while (todo.length) {
+          const n = todo.pop();
+          const [x, y] = [(i0 + (n % w)) / GRID, (j0 + Math.floor(n / w)) / GRID];
+          Object.assign(piece, { left: Math.min(piece.left, x), right: Math.max(piece.right, x), front: Math.max(piece.front, y), size: piece.size + 1 });
+          for (const m of [n - 1, n + 1, n - w, n + w]) if (land[m] > 0 && of[m] < 0) { of[m] = id; todo.push(m); }
+        }
+        pieces.push(piece);
+      }
+      label = (x, y) => { const at = (Math.round(y * GRID) - j0) * w - i0; return Math.max(of[at + Math.floor(x * GRID)], of[at + Math.ceil(x * GRID)]); };
+      pieces.sort((a, b) => a.front - b.front);
     }
     const strips = (x) => {
       const [g, out] = [x * GRID - i0, []];
@@ -228,7 +292,7 @@
         if (last <= 0 && now <= 0) { last = now; continue; }
         const here = (j0 + j - 1 + last / (last - now)) / GRID;
         if (last <= 0 && now > 0) back = here;
-        if (last > 0 && now <= 0) out.push([back, here]);
+        if (last > 0 && now <= 0) out.push(label ? [back, here, label(x, (back + here) / 2)] : [back, here]);
         last = now;
       }
       return out;
@@ -239,7 +303,7 @@
       const j = Math.round(y * GRID) - j0;
       return i < 0 || j < 0 || i >= w || j >= h ? -9 : land[j * w + i];
     };
-    return { loops, used, strips, inside };
+    return { loops, used, strips, inside, pieces };
   }
 
   // The earth fills every notch in the shore that is narrower than a disc of 2 points of the grid across the ground and 4 down it: swell the land by
@@ -631,13 +695,15 @@
       const [a, b] = [i - ground.i0, j - ground.j0];
       return a < 0 || b < 0 || a >= ground.w || b >= ground.h ? -9 : ground.deep[b * ground.w + a];
     };
-    const { loops, used, strips, inside } = outline(ground, o);
+    const { loops, used, strips, inside, pieces } = outline(ground, o);
     const bounds = { left: 1e9, right: -1e9, back: 1e9, front: -1e9, tip: -1e9 }; // units of U across, units of U down the screen
     for (const [x, y] of loops.flat()) {
       bounds.left = Math.min(bounds.left, x); bounds.right = Math.max(bounds.right, x);
       bounds.back = Math.min(bounds.back, y / 2); bounds.front = Math.max(bounds.front, y / 2);
     }
-    const rock = columns({ strips, used }, bounds);
+    // Each piece of land has its own rock, one that lies further to the front before the others.
+    const rock = pieces.length < 2 ? columns({ strips, used }, bounds) : pieces.filter(({ size }) => size > 30).flatMap(({ id, left, right }, i) => columns({ strips: (x) => strips(x).filter((strip) => strip[2] === id), used }, { left, right })
+      .map((one) => ({ ...one, near: one.near + 1000 * i })));
     for (const { low } of rock) for (const [, y] of low) bounds.tip = Math.max(bounds.tip, y);
     // Vines and roots that hang from under the grass, on rock that others leave in sight: { item, x, y: units on the screen, scale, flip, near }.
     // A root holds on to the rock, a vine may dangle a little way below it.
@@ -667,7 +733,7 @@
   // gives an empty picture: { ctx, image }, or { ctx, image() } in Node. Call it once, before shape and draw. Back come also the tufts of grass and the
   // mossy stones for both sides of a fall, for the game to put where it needs them.
   const INK = 'rgb(62,36,30)'; // of the lines, and of the shades
-  function prepare({ lawn, parts }, make) {
+  function prepare({ lawn, parts, under = 'rgba(44,78,44,0.76)', edge = 'rgba(84,88,30,0.13)' }, make) {
     kit = {}; // not Object.groupBy: the web view of an Android 13 that had no update has no such thing
     for (const part of parts) (kit[part.group] ||= []).push(part);
     // tilt: how much lower the right half of a block's broken end lies than its left, for its width. keel: how much lower its middle than its
@@ -719,7 +785,7 @@
       return [item, firm];
     }));
     // The rock furthest in lies in the blue shade of the island.
-    return { lawn, dark: veil(kit.deep, 'rgba(62,56,92,0.2)'), firm: veil(kit.grass, 'rgba(0,0,0,0)', true), under: veil(kit.grass, 'rgba(44,78,44,0.76)', true), shade: veil(kit.grass, INK, true), tufts: kit.tuft, banks: [kit['bank-left'], kit['bank-right']] };
+    return { lawn, dark: veil(kit.deep, 'rgba(62,56,92,0.2)'), firm: veil(kit.grass, 'rgba(0,0,0,0)', true), edge, under: veil(kit.grass, under, true), shade: veil(kit.grass, INK, true), tufts: kit.tuft, banks: [kit['bank-left'], kit['bank-right']] };
   }
 
   const lay = (ctx, image, x, y, wide, tall, flip) => {
@@ -773,17 +839,17 @@
     ctx.clip();
     const { image, width, height, across, back } = art.lawn;
     const high = ((across * height) / width) * U;
-    ctx.drawImage(image, ox - (across / 2) * U, oy + back * U, across * U, high);
-    // Broader land goes on in the same painting, turned round: so its edges meet.
+    // Broader land goes on in the same painting, turned round: so its edges meet. It reaches a little under the middle one, or a hairline would show.
     for (const side of [-1, 1]) {
       if (Math.max(-form.bounds.left, form.bounds.right) <= across / 2) break;
       ctx.save();
-      ctx.translate(ox + side * across * U, oy + back * U);
+      ctx.translate(ox + side * (across * U - 2), oy + back * U);
       ctx.scale(-1, 1);
       ctx.drawImage(image, (-across / 2) * U, 0, across * U, high);
       ctx.restore();
     }
-    ctx.strokeStyle = 'rgba(84,88,30,0.13)';
+    ctx.drawImage(image, ox - (across / 2) * U, oy + back * U, across * U, high);
+    ctx.strokeStyle = art.edge;
     for (const wide of [0.14, 0.32, 0.56]) { ctx.lineWidth = wide * U; ctx.stroke(); }
     ctx.restore();
 
@@ -827,7 +893,10 @@
       for (const points of loops) { points.forEach(([x, y], i) => ctx[i ? 'lineTo' : 'moveTo'](ox + x * U, oy + y * down * U)); ctx.closePath(); }
       ctx.fill();
     };
-    for (const { item, x, y, wide, tall, at, flip } of form.rock) if (before(...at)) lay(ctx, item.image, ox + x * U, oy + y * U, wide * U, tall * U, flip);
+    // A rock hides the water only where the lawn lies over its top. Of any other the upper edge is to be seen, straight as it was cut out: there the
+    // water runs down over it.
+    const bare = ({ x, y, wide }) => [-0.9, -0.45, 0, 0.45, 0.9].some((share) => { const at = fall.x + share * fall.half; return at > x && at < x + wide && form.inside(at, 2 * y) < 0; });
+    for (const one of form.rock) if (before(...one.at) && !bare(one)) lay(ctx, one.item.image, ox + one.x * U, oy + one.y * U, one.wide * U, one.tall * U, one.flip);
     ctx.globalCompositeOperation = 'destination-out'; // the rock begins under the lawn
     fill(form.loops, 0.5);
     ctx.globalCompositeOperation = 'source-over';

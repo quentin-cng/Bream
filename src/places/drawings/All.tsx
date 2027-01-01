@@ -11,7 +11,7 @@ import { Page } from '../../shell/Page';
 import { shell } from '../../shell/state';
 import { piece, words } from '../../words';
 import { nameOf } from '../album/folk';
-import { PICTURES } from './pictures';
+import { pictureHere } from './here';
 import { DrawingSheet } from './Sheet';
 import type { Drawing } from './shelf';
 import { nameOfPiece, useShelf } from './use';
@@ -34,7 +34,7 @@ export function All() {
         <>
           <Heading>{w.now}</Heading>
           <Press accessibilityLabel={[nameOfPiece(now.id), left].filter(Boolean).join(', ')} onPress={() => shell.sheet(<DrawingSheet id={now.id} toCome />)} style={styles.now}>
-            <Image source={PICTURES[now.id]} fadeDuration={0} accessible={false} alt="" style={styles.small} />
+            <Image source={pictureHere(now.id)} fadeDuration={0} accessible={false} alt="" style={styles.small} />
             <View style={styles.far}>
               <T as="h3">{nameOfPiece(now.id)}</T>
               {left ? <T as="small" soft>{left}</T> : null}
@@ -78,7 +78,7 @@ function One({ drawing: { id }, line, pale }: { drawing: Drawing; line: string; 
   return (
     <Press accessibilityLabel={[nameOfPiece(id), line].filter(Boolean).join(', ')} onPress={() => shell.sheet(<DrawingSheet id={id} toCome={pale} />)} style={styles.one}>
       <View style={styles.card}>
-        <Image source={PICTURES[id]} fadeDuration={0} accessible={false} alt="" style={[styles.picture, pale && styles.pale]} />
+        <Image source={pictureHere(id)} fadeDuration={0} accessible={false} alt="" style={[styles.picture, pale && styles.pale]} />
       </View>
       <T as="small" strong centre>{nameOfPiece(id)}</T>
       {line ? <T as="small" soft centre>{line}</T> : null}

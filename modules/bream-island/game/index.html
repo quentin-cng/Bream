@@ -76,6 +76,7 @@
   #sail { display: none; right: 12px; top: calc(var(--top) + 118px); width: 40px; height: 40px; border-radius: 50%; opacity: 0; visibility: hidden; transition: opacity .25s, visibility .25s, translate .08s, box-shadow .08s; }
   .shell #sail { display: block; }
   #title.gone ~ #sail { opacity: 1; visibility: visible; }
+  .film #title.gone ~ :is(#light, #sail) { opacity: 0; visibility: hidden; }
   .alone #title.gone ~ #sail, .visit #title.gone ~ #sail, .sailing #title.gone ~ #sail, .sailing #title.gone ~ #light { opacity: 0; visibility: hidden; }
   #sail:active { translate: 0 3px; box-shadow: 0 .5px var(--ink); }
   #sail::before { content: ''; position: absolute; inset: -4px -9px -9px; }
@@ -100,19 +101,39 @@
   .tint.japon { background: linear-gradient(#e58fb2e0, #f9c9d2d8 45%, #fff0e4e8); }
   .tint.ouest { background: linear-gradient(#d9743fdd, #f3ac62d8 48%, #ffe2a8ea); }
   .tint.hiver { background: linear-gradient(#5f7fc0e0, #a9c5ead8 50%, #f4f8ffee); }
+  .tint.maree { background: linear-gradient(#35b9c8dd, #8fe0dcd8 48%, #ffeccdea); }
+  .tint.braise { background: linear-gradient(#e0762fdd, #f6b058d8 48%, #ffdcb4ea); }
+  .tint.minuit { background: linear-gradient(#5a66c4e0, #a79be0d8 50%, #ead6f4ea); }
   .night .tint.home { background: none; }
   .night .tint.japon { background: linear-gradient(#43275fd8, #a45580c8 55%, #eba79ad0); }
   .night .tint.ouest { background: linear-gradient(#3a1f4fd8, #a8483fd0 55%, #f0a45cd8); }
   .night .tint.hiver { background: linear-gradient(#1b2450e0, #3f588fd0 55%, #a9bfe0d0); }
+  .night .tint.maree { background: linear-gradient(#0c3a4cdd, #4f5a8ad0 55%, #c77f94d4); }
+  .night .tint.braise { background: linear-gradient(#35141fe0, #8a3030d4 55%, #e08a45d4); }
+  .night .tint.minuit { background: linear-gradient(#101338e4, #37297ad8 55%, #7d5aa8d0); }
   /* What is in the air there: petals, dust, snow. */
   .air { opacity: 0; transition: opacity .5s; }
   .air.on { opacity: 1; }
   .air i { position: absolute; top: -4%; width: calc(11px * var(--size)); height: calc(11px * var(--size)); border-radius: 50%; animation: fall 9s linear calc(var(--n) * -1.37s) infinite paused; will-change: transform; }
   #isles.open .air.on i { animation-play-state: running; }
   .air.home i { display: none; }
-  .air.japon i { border-radius: 80% 8% 80% 30%; background: #f7a8bf; box-shadow: inset -2px -2px 0 #e987a655; }
-  .air.hiver i { background: #fff; opacity: .92; animation-name: snow; animation-duration: 11s; }
-  .air.ouest i { top: calc(18% + var(--n) * 7%); left: -4% !important; background: #b9793f; opacity: .5; animation-name: dust; animation-duration: 8s; scale: .62; }
+  /* What drifts there is painted, as on the island itself. */
+  .air i { border-radius: 0; background: none center / contain no-repeat; width: calc(20px * var(--size)); height: calc(20px * var(--size)); }
+  .air.japon i { background-image: url("assets/japon/petal-1.webp"); }
+  .air.japon i:nth-child(3n + 1) { background-image: url("assets/japon/petal-2.webp"); }
+  .air.japon i:nth-child(3n + 2) { background-image: url("assets/japon/leaf-1.webp"); }
+  .air.hiver i { background-image: url("assets/hiver/flake-1.webp"); }
+  .air.hiver i:nth-child(2n + 1) { background-image: url("assets/hiver/flake-2.webp"); }
+  .air.ouest i { background-image: url("assets/ouest/leaf-3.webp"); }
+  .air.maree i { background-image: url("assets/maree/bubble.webp"); }
+  .air.maree i:nth-child(2n + 1) { background-image: url("assets/maree/feather.webp"); }
+  .air.braise i { background-image: url("assets/braise/ember.webp"); }
+  .air.minuit i { background-image: url("assets/minuit/star.webp"); }
+  .air.minuit i:nth-child(2n + 1) { background-image: url("assets/minuit/moth.webp"); }
+  .air.hiver i { animation-name: snow; animation-duration: 11s; }
+  .air.ouest i { top: calc(18% + var(--n) * 7%); left: -4% !important; animation-name: dust; animation-duration: 8s; }
+  .air.maree i, .air.braise i { animation-direction: reverse; animation-duration: 12s; }
+  .air.braise i { scale: .7; }
   @keyframes fall { to { transform: translate3d(-90px, 112vh, 0) rotate(560deg); } }
   @keyframes snow { 50% { transform: translate3d(26px, 56vh, 0); } to { transform: translate3d(-14px, 112vh, 0); } }
   @keyframes dust { 40% { transform: translate3d(44vw, 14px, 0); } to { transform: translate3d(112vw, -8px, 0); } }
@@ -155,6 +176,11 @@
   #isles-foot small { display: block; margin: 3px 0 9px; font-size: .88em; color: #7a5d40; }
   #isles-foot div { height: 9px; margin: 0 8% 13px; overflow: hidden; border-radius: 5px; background: #e4d6b8; }
   #isles-foot div i { display: block; height: 100%; border-radius: 5px; background: #f3b04f; transform-origin: 0 0; transition: transform .3s; }
+  #isles-foot p { display: flex; gap: 10px; margin: 0; }
+  #isles-foot .key { flex: 1 1 0; padding: 6px 8px; }
+  #isles-film { display: flex; align-items: center; justify-content: center; gap: 6px; }
+  #isles-film svg { flex: none; width: 1.05em; height: 1.05em; fill: #fff9ec; stroke: var(--ink); stroke-width: 2.6; stroke-linejoin: round; }
+  #isles-foot p:has(#isles-film:not([hidden])) .key { font-size: min(.94em, 4.1vw); }
   #isles-go:disabled { background: #efe6d2; color: #8a745c; box-shadow: none; }
   @media (max-height: 620px) { #isles-foot { padding: 9px 14px 13px; } #isles-foot small { margin-bottom: 6px; } #isles-foot div { margin-bottom: 9px; } #isles-dots { margin: 0; } }
 
@@ -237,7 +263,7 @@
     <button id="shut" class="paper" aria-label="Fermer"><svg viewBox="0 0 22 22" aria-hidden="true"><path d="M5.6 5.9Q12.2 9.9 16.5 16.3M16.3 5.5Q12.1 12.1 5.7 16.4"/></svg></button>
     <div id="isles-deck"><div id="isles-stage" aria-hidden="true"></div><div id="isles-list"></div></div>
     <div id="isles-dots"></div>
-    <div id="isles-foot" class="paper" aria-live="polite"><b></b><small></small><div><i></i></div><button id="isles-go" class="key"></button></div>
+    <div id="isles-foot" class="paper" aria-live="polite"><b></b><small></small><div><i></i></div><p><button id="isles-film" class="key first"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.6v14.8L19.4 12z"/></svg><span>La voir grandir</span></button><button id="isles-go" class="key"></button></p></div>
   </section>
   <div id="clouds" aria-hidden="true"><b></b></div>
   <button id="again" class="paper" hidden>Touche pour réessayer</button>
@@ -247,6 +273,7 @@
 <script src="assets/manifest.js"></script>
 <script src="assets/isles.js"></script>
 <script src="pieces.js"></script>
+<script src="looks.js"></script>
 <script src="sorts.js"></script>
 <script src="isles.js"></script>
 <script src="talk.js"></script>
@@ -258,6 +285,7 @@
 <script src="land.js"></script>
 <script src="air.js"></script>
 <script src="water.js"></script>
+<script src="weather.js"></script>
 <script src="legs.js"></script>
 <script src="paper.js"></script>
 <script src="menu.js"></script>
@@ -265,6 +293,7 @@
 <script src="roam.js"></script>
 <script src="portrait.js"></script>
 <script src="voyage.js"></script>
+<script src="film.js"></script>
 <script src="game.js"></script>
 <script src="read.js"></script>
 </body>

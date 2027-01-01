@@ -9,7 +9,7 @@ import { typicalDay } from '../../rules/goal';
 import { shell } from '../../shell/state';
 import { words } from '../../words';
 import { nameOf, under } from '../album/folk';
-import { PICTURES } from './pictures';
+import { pictureHere } from './here';
 import { nameOfPiece, useShelf } from './use';
 
 const w = words.drawings;
@@ -30,7 +30,7 @@ export function DrawingSheet({ id, toCome }: { id: string; toCome?: boolean }) {
 
   return (
     <View style={styles.all}>
-      <View style={styles.card}><Image source={PICTURES[id]} fadeDuration={0} accessible={false} alt="" style={styles.picture} /></View>
+      <View style={styles.card}><Image source={pictureHere(id)} fadeDuration={0} accessible={false} alt="" style={styles.picture} /></View>
       <T as="h1" centre>{nameOfPiece(id)}</T>
       {who.length > 0 && <T centre>{done ? w.lives(who) : w.comes(who)}</T>}
       {done?.since ? <T soft centre>{w.since(done.since, today)}</T> : null}

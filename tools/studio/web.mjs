@@ -13,7 +13,7 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 
-const MOST = 256; // files a private link takes in one go
+const MOST = 400; // files: a private link takes 256 in one go, the rest in a second
 const PACKS = 8;
 const LARGE = 8 * 1024; // from here on a picture of the app is a file of its own
 const TYPES = { png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', webp: 'image/webp', gif: 'image/gif', svg: 'image/svg+xml', ttf: 'font/ttf', otf: 'font/otf', woff: 'font/woff', woff2: 'font/woff2' };
@@ -95,7 +95,8 @@ for (const isle of isles) {
     held[name] = data(path.join(game, 'assets', isle, file));
     where[name] = isle;
   }
-  fs.rmSync(path.join(game, 'assets', isle), { recursive: true });
+  for (const file of fs.readdirSync(path.join(game, 'assets', isle))) if (!island.includes(`assets/${isle}/${file}`)) fs.rmSync(path.join(game, 'assets', isle, file));
+  if (!fs.readdirSync(path.join(game, 'assets', isle)).length) fs.rmdirSync(path.join(game, 'assets', isle));
   fs.writeFileSync(path.join(game, `assets/pack-${isle}.js`), `Object.assign(window.PACK ??= {}, ${JSON.stringify(held)});\n`);
 }
 packs.forEach(({ pictures: held }, i) => fs.writeFileSync(path.join(game, `assets/pack-${i + 1}.js`), `Object.assign(window.PACK ??= {}, ${JSON.stringify(held)});\n`));

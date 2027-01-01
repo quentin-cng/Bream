@@ -63,6 +63,7 @@ const Menu = (() => {
   }
 
   dots.addEventListener('click', () => {
+    if (film) { Phone.feel('light'); endFilm(true); return; }
     if (!Phone.shell) { show(!open); return; }
     Phone.feel('light');
     Phone.tell({ type: 'back' });
@@ -89,6 +90,7 @@ const Menu = (() => {
 
   // What « Tout effacer » does; from the app it is always one's own island, and that is the one that is seen after it.
   function startOver() {
+    endFilm();
     letGo();
     Phone.feel('rigid');
     const own = mine();
@@ -108,6 +110,7 @@ const Menu = (() => {
 
   // A switch of the menu, set from the app.
   function tryOut(what, on) {
+    endFilm();
     const want = Boolean(on);
     if (what === 'finger') {
       mine().finger = want;
@@ -265,6 +268,7 @@ const Menu = (() => {
     close: () => { if (open) show(false); },
     besides: (on) => phone.classList.toggle('alone', on), // the island is alone behind a screen of the app: no button of the page is there
     visits: (on) => phone.classList.toggle('visit', on), // it is not one's own island: no way to the others
+    films: (on) => phone.classList.toggle('film', on), // the island grows once more: only the way out of that is there
     sails: (on) => phone.classList.toggle('sailing', on), // on the way to another island: only the way back to the app is there
     // How high the paper over the cards is, with the air above it.
     room: () => (paper ? ask.offsetHeight + 16 : 0),

@@ -30,7 +30,7 @@
   {"eval":"document.body.innerText.includes('Te revoilà')","expect":false},
 
   {"note":"For whoever wants no numbers there is none in it."},
-  {"tap":"=Profil"}, {"wait":700}, {"drag":[[200,700],[200,320]]}, {"wait":700}, {"tap":"[aria-label=\"Sans les nombres\"]"}, {"until":"kept().gentle"},
+  {"tap":"=Profil"}, {"wait":700}, {"eval":"document.querySelector('[aria-label=\"Sans les nombres\"]').scrollIntoView({block: 'center'}); 1"}, {"wait":700}, {"tap":"[aria-label=\"Sans les nombres\"]"}, {"until":"kept().gentle"},
   {"eval":"later(100)","expect":100},
   {"until":"!window.gone"}, {"sees":["Te revoilà","tous tes pas sont pour ton île"]}, {"wait":600}, {"picture":"07-gentle"}
 ]

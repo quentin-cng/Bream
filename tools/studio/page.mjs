@@ -393,7 +393,7 @@ if (unknown !== undefined) refuse(`unknown step: ${JSON.stringify(unknown)}`);
 // A mistyped "expect" would be no expectation at all.
 for (const step of steps) for (const word of Object.keys(step)) if (![...KINDS, 'expect', 'ms', 'stop', 'frames', 'twice'].includes(word)) refuse(`"${word}" means nothing in ${JSON.stringify(step).slice(0, 160)}`);
 fs.mkdirSync(out, { recursive: true });
-for (const name of fs.readdirSync(out)) if (/^wrong-\d+\.png$/.test(name)) fs.rmSync(path.join(out, name)); // of the last time
+for (const name of fs.readdirSync(out)) if (/^wrong-\d+\.png$/.test(name)) fs.rmSync(path.join(out, name), { force: true }); // of the last time; another page that starts now may be quicker
 
 const server = await serve(path.dirname(page));
 let browser;

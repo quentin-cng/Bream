@@ -2,7 +2,7 @@
 // the steps if they are told, one of four greetings, the name, and every piece by its number, its place and how far it is painted. All of it
 // is in the small alphabet of QR codes. The card of another island than the first is a BREAM:C2, which begins with the number of that island and is the
 // same after it; a Bream from before the archipelago says of it that it is a newer one. An island that is broader than those could be is a BREAM:C3: the number of
-// the island, whichever it is, and places that take one bit more. A card comes from anybody: whatever is not exactly such a text is no card.
+// the island, whichever it is, and places that take one bit more. A BREAM:C4 is a C3 whose pieces take two bits more, for the drawings after the 64th. A card comes from anybody: whatever is not exactly such a text is no card.
 import { addDays, daysBetween, mondayOf } from './day';
 
 type CardPiece = { id: string; x: number; y: number; paint: number };
@@ -14,10 +14,70 @@ export const PIECES: [id: string, steps: number][] = [
   ['house', 3000], ['maison-2', 4500], ['maison-3', 7000], ['prairie', 1000], ['grove', 1500], ['puits', 1500], ['garden', 2000],
   ['pond', 2000], ['etal', 2500], ['verger', 2500], ['fontaine', 3000], ['serre', 3500], ['chaumiere', 4000], ['kiosque', 4000],
   ['botte', 4500], ['boulangerie', 5000], ['cabane', 5500], ['moulin', 6000], ['montgolfiere', 6500], ['phare', 7500], ['observatoire', 8000],
+  // >>> islands: tools/studio/catalogue.mjs writes these lines
+  ['boulangerie-2', 6500],
+  ['boulangerie-3', 9000],
+  ['serre-2', 5000],
+  ['serre-3', 7500],
+  ['phare-2', 9000],
+  ['phare-3', 11000],
+  ['botte-2', 6000],
+  ['botte-3', 8500],
+  ['observatoire-2', 9500],
+  ['observatoire-3', 12000],
+  ['the', 4500],
+  ['the-2', 6000],
+  ['the-3', 8500],
+  ['pont', 3500],
+  ['lanternes', 3000],
+  ['bain', 5000],
+  ['sable', 2000],
+  ['carpes', 2500],
+  ['limonade', 4500],
+  ['limonade-2', 6000],
+  ['limonade-3', 8500],
+  ['gare', 5500],
+  ['couleurs', 3000],
+  ['forge', 4000],
+  ['roulotte', 3500],
+  ['cactus', 2000],
+  ['chocolat', 4500],
+  ['chocolat-2', 6000],
+  ['chocolat-3', 8500],
+  ['patinoire', 4000],
+  ['tricot', 3500],
+  ['igloo', 5000],
+  ['poste', 3000],
+  ['sapin', 2500],
+  ['navire', 4500],
+  ['navire-2', 6000],
+  ['navire-3', 8500],
+  ['coiffeur', 4000],
+  ['filets', 3000],
+  ['glacier', 2500],
+  ['manege', 5500],
+  ['ancre', 2000],
+  ['verrerie', 4500],
+  ['verrerie-2', 6000],
+  ['verrerie-3', 8500],
+  ['fournee', 4000],
+  ['geyser', 3000],
+  ['cloche', 3500],
+  ['cristaux', 2500],
+  ['artifice', 5000],
+  ['etoiles', 4500],
+  ['etoiles-2', 6000],
+  ['etoiles-3', 8500],
+  ['planetaire', 5500],
+  ['lueurs', 3000],
+  ['reves', 5000],
+  ['lit', 2500],
+  ['theatre', 4000],
+  // <<< islands
 ];
 
 // The islands by their number: as with the pieces, new ones go to the end (a test holds it against isles.js).
-export const ISLES = ['home', 'japon', 'ouest', 'hiver'];
+export const ISLES = ['home', 'japon', 'ouest', 'hiver', 'maree', 'braise', 'minuit'];
 
 const HELLOS = 4;
 export const LETTERS = 24; // of a name
@@ -144,8 +204,9 @@ export function pack(card: Postcard): string {
     return [{ number, place, share: Math.max(0, paint) / PIECES[number][1], painted: paint > PIECES[number][1] - 0.5 }];
   });
   const isle = Math.max(0, ISLES.indexOf(card.isle ?? 'home'));
-  const version = pieces.some(({ place }) => place >= OLDER) ? 3 : isle ? 2 : 1; // the oldest that can tell it: most friends can read that
-  const wide = version === 3 ? 6 : 5; // bits of a place, and of how many there are
+  const version = pieces.some(({ number }) => number >= 64) ? 4 : pieces.some(({ place }) => place >= OLDER) ? 3 : isle ? 2 : 1; // the oldest that can tell it: most friends can read that
+  const wide = version > 2 ? 6 : 5; // bits of a place, and of how many there are
+  const kinds = version > 3 ? 8 : 6; // bits of the number of a piece
 
   const { put, bytes } = writer();
   if (version > 1) put(isle, 4);
@@ -160,7 +221,7 @@ export function pack(card: Postcard): string {
 
   put(pieces.length, wide);
   for (const { number, place, share, painted } of pieces) {
-    put(number, 6);
+    put(number, kinds);
     put(place, wide);
     put(painted ? 1 : 0, 1);
     if (!painted) put(Math.min(63, Math.floor(share * 64) || 0), 6);
@@ -172,13 +233,14 @@ export function pack(card: Postcard): string {
 export function unpack(text: unknown): Postcard | 'newer' | null {
   if (typeof text !== 'string' || text.length > 400 || !text.startsWith(HEAD)) return null;
   const version = text[HEAD.length];
-  if (version >= '4' && version <= '9') return 'newer';
-  const bytes = version >= '1' && version <= '3' ? bytesOf(text.slice(HEAD.length + 1)) : null;
+  if (version >= '5' && version <= '9') return 'newer';
+  const bytes = version >= '1' && version <= '4' ? bytesOf(text.slice(HEAD.length + 1)) : null;
   if (!bytes) return null;
   try {
     const bits = reader(bytes);
     const number = version === '1' ? 0 : bits.take(4);
-    const wide = version === '3' ? 6 : 5;
+    const wide = version >= '3' ? 6 : 5;
+    const kinds = version === '4' ? 8 : 6;
     if (number >= ISLES.length) return 'newer';
     if (version === '2' && !number) return null; // the first island has the older kind of card
     const day = addDays(FIRST, bits.take(16));
@@ -193,12 +255,12 @@ export function unpack(text: unknown): Postcard | 'newer' | null {
     const taken = new Set<number>();
     const pieces: CardPiece[] = [];
     for (let left = bits.take(wide); left > 0; left -= 1) {
-      const known = PIECES[bits.take(6)]; // a piece of a later Bream is left out
+      const known = PIECES[bits.take(kinds)]; // a piece of a later Bream is left out
       const place = bits.take(wide);
       const share = bits.take(1) === 1 ? 1 : bits.take(6) / 64;
       if (taken.has(place)) return null;
       taken.add(place);
-      if (known && place < (version === '3' ? PLACES : OLDER)) pieces.push({ id: known[0], ...placeOf(place), paint: Math.floor(share * known[1]) });
+      if (known && place < (version >= '3' ? PLACES : OLDER)) pieces.push({ id: known[0], ...placeOf(place), paint: Math.floor(share * known[1]) });
     }
     return bits.done() ? { ...(number && { isle: ISLES[number] }), day, steps, hello, name, pieces } : null;
   } catch {
@@ -232,7 +294,7 @@ export const tellsSteps = (postcard: { steps: boolean; gentle?: unknown }, gentl
 
 /** How many drawings have their colours. A house that is being made larger was painted before. */
 export function paintedOn(pieces: { id: string; paint: number }[]): number {
-  return pieces.filter(({ id, paint }) => id === 'maison-2' || id === 'maison-3' || paint > (PIECES.find(([known]) => known === id)?.[1] ?? Infinity) - 0.5).length;
+  return pieces.filter(({ id, paint }) => /-[23]$/.test(id) || paint > (PIECES.find(([known]) => known === id)?.[1] ?? Infinity) - 0.5).length;
 }
 
 /** The texts of one's own cards with one more, so that one of them is known again when it comes back as a picture. */

@@ -5,7 +5,7 @@ import { C, ROUND, SIDE } from '../../look/theme';
 import { shell } from '../../shell/state';
 import { words } from '../../words';
 import { All } from './All';
-import { PICTURES } from './pictures';
+import { pictureHere } from './here';
 import { DrawingSheet } from './Sheet';
 import { nameOfPiece, useShelf } from './use';
 
@@ -21,7 +21,7 @@ export function Drawings() {
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.row} contentContainerStyle={styles.cards}>
         {shelf.painted.map(({ id }) => (
           <Press key={id} accessibilityLabel={nameOfPiece(id)} onPress={() => shell.sheet(<DrawingSheet id={id} />)} style={styles.card}>
-            <Image source={PICTURES[id]} fadeDuration={0} accessible={false} alt="" style={styles.picture} />
+            <Image source={pictureHere(id)} fadeDuration={0} accessible={false} alt="" style={styles.picture} />
           </Press>
         ))}
       </ScrollView>

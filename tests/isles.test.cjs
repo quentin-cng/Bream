@@ -19,6 +19,7 @@ const game = path.join(__dirname, '../modules/bream-island/game');
 require(path.join(game, 'pieces.js'));
 require(path.join(game, 'isles.js'));
 require(path.join(game, 'assets/isles.js'));
+
 const { allDrawings, handOf, nameOfIsle } = require('../src/rules/isles.ts');
 const { shelfOf } = require('../src/places/drawings/shelf.ts');
 
@@ -49,25 +50,57 @@ test('one can open every island with what the islands before it have to paint', 
   }
 });
 
-test('the list of the pictures is that of the folders, and each stands in for one there is', () => {
+test('the list of the pictures is that of the folders, and each is one that the island uses', () => {
   const assets = path.join(game, 'assets');
+  const drifts = fs.readFileSync(path.join(game, 'weather.js'), 'utf8');
   const folders = fs.readdirSync(assets, { withFileTypes: true }).filter((entry) => entry.isDirectory()).map(({ name }) => name).sort();
   assert.deepEqual(Object.keys(window.ISLE_ART).sort(), folders, 'run: node tools/studio/isles.mjs');
   for (const isle of folders) {
     assert.ok(window.ISLES.some(({ id }) => id === isle), `${isle} is no island`);
     const there = fs.readdirSync(path.join(assets, isle)).filter((file) => file.endsWith('.webp')).map((file) => path.parse(file).name).sort();
     assert.deepEqual([...window.ISLE_ART[isle]].sort(), there, 'run: node tools/studio/isles.mjs');
-    for (const name of there) assert.ok(fs.existsSync(path.join(assets, `${name}.webp`)) || window.PIECES.some((piece) => piece.isle === isle && name.startsWith(piece.id)), `${isle}/${name}`);
+    const { pieces, people, land } = window.ISLE_ASSETS[isle];
+    const used = new Set(['sky', 'sky-dusk', 'card-ground', ...Object.keys(people), land.lawn.name, ...land.parts.map((part) => part.name), ...there.filter((name) => new RegExp(`'${name}'|images\\.${name}\\b`).test(drifts))]);
+    for (const id of Object.keys(pieces)) for (const more of ['', '-ink', '-lit', '-body']) used.add(`${KIND.get(id).art}${more}`);
+    if (used.has('moulin')) used.add('sails');
+    for (const name of there) assert.ok(used.has(name), `${isle}/${name} is used by nothing`);
+    for (const { id } of window.PIECES.filter((piece) => (piece.isle ? piece.isle === isle : handOf(isle).includes(piece.on ? 'house' : piece.id)))) {
+      assert.ok(pieces[id], `${isle}/${id} is not measured`);
+      for (const more of ['', '-ink']) assert.ok(there.includes(`${KIND.get(id).art}${more}`), `${isle}/${id}${more}`);
+    }
+    assert.equal(Object.keys(people).length, 4, `${isle}: who lives only there`);
+    for (const name of Object.keys(people)) assert.ok(there.includes(name) && window.PEOPLE[name].isle === isle, name);
   }
   for (const { id } of window.ISLES) assert.ok(fs.existsSync(path.join(assets, `isle-${id}.webp`)), `no look of ${id}: node tools/studio/isles.mjs --looks`);
+});
+
+test('a picture that stands in for another without measures of its own has its size', () => {
+  // Width and height as they stand in the head of a WebP file, in its three kinds.
+  const sizeOf = (file) => {
+    const head = fs.readFileSync(file).subarray(0, 30);
+    const kind = head.toString('latin1', 12, 16);
+    if (kind === 'VP8X') return [head.readUIntLE(24, 3) + 1, head.readUIntLE(27, 3) + 1];
+    if (kind === 'VP8L') return [(head.readUInt32LE(21) & 0x3fff) + 1, ((head.readUInt32LE(21) >> 14) & 0x3fff) + 1];
+    return [head.readUInt16LE(26) & 0x3fff, head.readUInt16LE(28) & 0x3fff];
+  };
+  const assets = path.join(game, 'assets');
+  for (const [isle, names] of Object.entries(window.ISLE_ART)) {
+    for (const name of names) {
+      const home = path.join(assets, `${name}.webp`);
+      const own = window.ISLE_ASSETS[isle]; // what is measured may have any
+      const measured = Object.keys(own.pieces).some((id) => name.startsWith(KIND.get(id).art)) || [own.land.lawn, ...own.land.parts].some((part) => part.name === name) || name === 'sails';
+      if (fs.existsSync(home) && !measured) assert.deepEqual(sizeOf(path.join(assets, isle, `${name}.webp`)), sizeOf(home), `${isle}/${name}`);
+    }
+  }
 });
 
 test('the app counts the drawings of the island one is on among the cards it has', () => {
   const at = (id, order) => ({ id, x: 0, y: order, paint: KIND.get(id).steps, order });
   const { painted, toCome, of } = shelfOf({ isle: 'japon', who: [], pieces: [at('grove', 0), at('prairie', 1), at('pond', 2), at('house', 9)] }, null, {});
-  assert.deepEqual([painted.length, of], [4, 10]);
+  assert.deepEqual([painted.length, of], [4, 16]);
   assert.ok(toCome.some(({ id }) => id === 'maison-2') && !toCome.some(({ id }) => id === 'moulin'));
-  assert.deepEqual(toCome.filter(({ id }) => id !== 'maison-2').length, 6);
+  assert.deepEqual(toCome.filter(({ id }) => id !== 'maison-2').length, 12);
+  assert.ok(toCome.some(({ id }) => id === 'the') && !toCome.some(({ id }) => ['the-2', 'limonade', 'boulangerie-2'].includes(id)), 'what is only on another island is not told of here');
   assert.deepEqual([nameOfIsle('japon'), nameOfIsle('home'), nameOfIsle(undefined), nameOfIsle('mars')], ['L’île japonaise', null, null, null]);
   assert.equal(allDrawings({ pieces: [at('grove', 0)], isles: { ouest: { pieces: [at('grove', 0), at('botte', 5)] } } }).length, 2);
 });

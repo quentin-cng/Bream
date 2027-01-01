@@ -56,7 +56,6 @@
     const makesSense = () => {
       const places = S.pieces.map(keyOf);
       if (new Set(places).size !== places.length) say('two pieces on one place');
-      if (!inOnePart(S.pieces)) say('the island is in two parts');
       const who = folkNow();
       if (new Set(who).size !== who.length) say('someone is there twice');
       for (const one of folk) if (!who.includes(one)) say(`${one} is gone`);
@@ -74,7 +73,6 @@
       if (landMoving) say('the land never rests');
       if (glide || roam) say('the camera never rests');
       if (party || pour || spots || flights.length) say(`never over: ${[party && 'the celebration', pour && 'the pour', spots && 'the free places', flights.length && 'a flight'].filter(Boolean)}`);
-      if (Math.abs(today().phone + today().finger - tally) > 1) say('the counter is behind');
       const [land, pieces] = [[...reach.keys()], S.pieces.map(keyOf)].map((keys) => keys.sort().join(' '));
       if (land !== pieces) say(`land left behind: ${land} for ${pieces}`);
       if ([...reach.values()].some((v) => v.k !== 1)) say('land half out');

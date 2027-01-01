@@ -35,6 +35,27 @@
   };
   requestAnimationFrame(watch);
 
+  // The phone has ended the page, and the view makes it anew: whether the picture was there all the time until the living one stood again. What
+  // the view of a phone says is said by the page itself here, and its process takes as long to begin again as the app takes to hear of it.
+  window.shows = () => {
+    let all = 1;
+    for (let at = document.querySelector('img')?.parentElement; at; at = at.parentElement) all *= getComputedStyle(at).opacity; // the img itself is never seen
+    return all;
+  };
+  window.ended = async () => {
+    const next = () => new Promise(requestAnimationFrame);
+    const anew = () => { try { return !living('window.over') && stands(); } catch { return false; } };
+    living("window.over = true; Phone.tell({ type: 'gone' })");
+    const began = performance.now();
+    while (shows() < 1 && performance.now() - began < 1000) await next();
+    const late = performance.now() - began;
+    if (late > 300) return `the picture came only after ${Math.round(late)} ms`;
+    living('location.reload()');
+    let [frames, bare] = [0, 0];
+    while (!anew()) { await next(); frames += 1; bare += shows() < 1; }
+    return bare ? `the sky alone in ${bare} of ${frames} frames` : true;
+  };
+
   // By how many points the living one stands beside the picture, how much of the outline differs, and how much brighter it is.
   window.covers = async () => {
     const picture = document.querySelector('img');

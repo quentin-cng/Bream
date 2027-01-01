@@ -28,7 +28,7 @@ import type { Walk } from '../../walk/walker';
 import { useWalks, walks } from '../../walk/walks';
 import { words } from '../../words';
 import { nameOf } from '../album/folk';
-import { PICTURES } from '../drawings/pictures';
+import { pictureHere } from '../drawings/here';
 import { Example } from '../Example';
 import { Send } from '../friends/Send';
 import { PlanPage } from '../plan/PlanPage';
@@ -185,7 +185,7 @@ function Drawing({ drawing, spare, gentle, low, told }: { drawing: Brought | nul
   const { id, from, to, price, whole } = drawing;
   return (
     <View accessible style={[styles.drawing, low && styles.drawingTight]}>
-      <Image source={PICTURES[id]} accessible={false} alt="" style={styles.picture} />
+      <Image source={pictureHere(id)} accessible={false} alt="" style={styles.picture} />
       <View style={[styles.fill, styles.painting]}>
         <View style={styles.named}>
           <T as="h3" style={styles.fits}>{w.name(id)}</T>

@@ -43,7 +43,7 @@
   {"note":"In the evening first what belongs to it; a drawing that is not painted yet has nobody."},
   {"eval":"outside(22); lookOut(); 1"},
   {"until":"dusk === 1"},
-  {"eval":"spoke = false; touchOne('leonie'); meeting.says === TALK.leonie.evening","expect":true},
+  {"eval":"spoke = false; touchOne('zephyr'); meeting.says === TALK.zephyr.evening","expect":true},
   {"wait":1300},
   {"picture":"m4-evening"},
   {"eval":"meet(S.pieces.find((p) => p.id === 'moulin'), 'basile'); meeting.left","expect":true},

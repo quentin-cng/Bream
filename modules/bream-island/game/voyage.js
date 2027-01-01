@@ -30,14 +30,21 @@ function lockOf(id) {
   if (shown !== 'own' || S.everywhere || !window.opensAfter(id) || islesOf(S).some(([, isle]) => owned(isle).some((piece) => rootOf(piece.id) === id))) return 0;
   return Math.max(0, window.opensAfter(id) - paintedByMe(S));
 }
-const openGroups = (state) => { const have = paintedByMe(state); return window.GROUPS.filter(({ after }) => after <= have).length; };
+// Up to where the groups are open: the highest `after` that is reached.
+const openUpTo = (state) => { const have = paintedByMe(state); return Math.max(0, ...window.GROUPS.map(({ after }) => after).filter((after) => after <= have)); };
+// How far that has been said. At first, when there were only three, a save counted the groups instead: hints.groups.
+const toldUpTo = (state) => state.hints.opened ?? [0, 3, 7, 11][state.hints.groups];
 // Once for each group that opens, over the cards. True when it is said now.
 function tellGroups(wait) {
-  const open = openGroups(S);
-  if (shown !== 'own' || open <= (S.hints.groups ?? open)) { S.hints.groups ??= open; return false; }
-  S.hints.groups = open;
-  if (!S.everywhere) say('De nouveaux dessins sont ouverts', 4200, () => ({ x: width / 2, y: handTop() - 6 }), wait);
-  return !S.everywhere;
+  const open = openUpTo(S);
+  const told = toldUpTo(S) ?? open;
+  S.hints.opened = told;
+  if (shown !== 'own' || open <= told) return false;
+  const here = window.GROUPS.some(({ after, cards: ids }) => after > told && after <= open && CARDS.some(({ id }) => ids.includes(id)));
+  S.hints.opened = open;
+  if (S.everywhere || !here) return false; // those of another island are found there
+  say('De nouveaux dessins sont ouverts', 4200, () => ({ x: width / 2, y: handTop() - 6 }), wait);
+  return true;
 }
 
 // ---------------------------------------------------------------- pictures
@@ -60,13 +67,30 @@ function closet(isle) {
   return closets[isle];
 }
 
+// The drawings as that island has them: one that was painted anew for it has other windows, another chimney, and room for its folk elsewhere. What they
+// cost and who lives there is the same everywhere. The lines stay the same objects: the hand and the others hold on to them.
+let PLAIN = null;
+function dress(isle) {
+  PLAIN ??= KINDS.map((kind) => ({ ...kind }));
+  const own = window.ISLE_ASSETS[isle]?.pieces ?? {};
+  KINDS.forEach((kind, i) => {
+    const plain = PLAIN[i];
+    const other = !plain.isle && own[plain.id];
+    for (const key of Object.keys(kind)) delete kind[key];
+    if (!other) { Object.assign(kind, plain); return; }
+    const { id, art, steps, on, way, who } = plain;
+    Object.assign(kind, { id, art, steps, ...(on && { on }), way, ...(who && { who }) }, window.LOOKS[isle]?.[id], other);
+  });
+}
+
 // Draws with the pictures of that island from now on; true when they are others than before. Those of islands that are not one's own go.
 function wear(isle) {
   HOME ??= { ...IMG };
-  CARDS = handOf(isle);
   for (const id of Object.keys(ready)) if (![isle, 'home', isleOf(mine())].includes(id)) delete ready[id];
-  if (worn === isle) return false;
+  if (worn === isle) { CARDS = handOf(isle); return false; }
   worn = isle;
+  dress(isle);
+  CARDS = handOf(isle);
   for (const name of Object.keys(IMG)) delete IMG[name];
   Object.assign(IMG, HOME, ready[isle]);
   return true;
@@ -74,7 +98,7 @@ function wear(isle) {
 
 // ---------------------------------------------------------------- the way there
 
-// { isle, swap, name, k: how far the clouds have closed, 0 to 1, over: the other island is there, and they open }
+// { isle, swap, name, k: how far the clouds have closed, 0 to 1, over: the other island is there, and they open, film: it is the film of this one }
 let crossing = null;
 const CLOSE = 0.6; // seconds, as in index.html
 const OPEN = 0.8;
@@ -107,6 +131,7 @@ const Clouds = (() => {
       layer.classList.add('shut');
     },
     open() { layer.classList.remove('shut', 'now'); },
+    dense: () => Number(getComputedStyle(layer, '::before').opacity) > 0.99,
     gone() { layer.classList.remove('on', 'shut', 'now'); },
   };
 })();
@@ -139,12 +164,15 @@ function ashore() {
 function endCrossing() {
   const one = crossing;
   ashore();
-  if (one && !one.over && ready[one.isle]) one.swap();
+  if (one && !one.over && !one.film && ready[one.isle]) one.swap();
 }
 
 // Between two pictures. True when the island is another one now.
 function crossOver() {
   if (!crossing || crossing.over || crossing.k < 1 || !ready[crossing.isle]) return false;
+  // The clouds keep a time of their own, and on a busy phone they come a little later than they are counted here.
+  crossing.full ??= performance.now();
+  if (!Clouds.dense() && performance.now() - crossing.full < 900) return false;
   crossing.over = true;
   crossing.swap();
   Voyage.close(); // behind the clouds
@@ -181,7 +209,7 @@ function travel(to) {
 // the picture, one for each island: where it stands says how near each of them is. Only transform and opacity change, which the browser does without drawing
 // anything anew, and the game behind stands still as long as the page covers it.
 const Voyage = (() => {
-  const [page, sail, shut, list, stage, foot, go, dots, skies] = ['isles', 'sail', 'shut', 'isles-list', 'isles-stage', 'isles-foot', 'isles-go', 'isles-dots', 'isles-skies'].map((id) => document.getElementById(id));
+  const [page, sail, shut, list, stage, foot, go, grows, dots, skies] = ['isles', 'sail', 'shut', 'isles-list', 'isles-stage', 'isles-foot', 'isles-go', 'isles-film', 'isles-dots', 'isles-skies'].map((id) => document.getElementById(id));
   const slot = (isle) => `sight${isle[0].toUpperCase()}${isle.slice(1)}`; // the phone takes letters only
   const sights = {}; // how each island looked when it was last seen: a picture as text
   const slides = {}; // by island: { button, hang: it and its clouds, holds: its picture, tint, air, dot, shown: what hangs there }
@@ -254,6 +282,7 @@ const Voyage = (() => {
     foot.querySelector('small').textContent = left ? drawingsLeft(left) : !all[picked] ? 'À découvrir' : [picked === at && 'Tu es ici', figures && `${done} sur ${of}`].filter(Boolean).join(' · ') || 'À toi';
     foot.querySelector('div').style.opacity = left || all[picked] ? 1 : 0;
     foot.querySelector('div i').style.transform = `scaleX(${left ? 1 - left / ISLE[picked].opens : done / of})`;
+    grows.hidden = picked !== at || !canFilm(); // film.js
     go.textContent = left ? 'Encore fermée' : picked === at ? 'Revenir ici' : all[picked] ? 'Y aller' : 'Découvrir';
     go.disabled = left > 0;
     go.classList.toggle('first', !left && picked !== at);
@@ -277,7 +306,7 @@ const Voyage = (() => {
       dot.style.transform = `scale(${(1 - 0.35 * off).toFixed(3)})`;
       dot.style.opacity = (1 - 0.5 * off).toFixed(3);
     });
-    skies.firstElementChild.style.transform = `translate3d(${(-at * 2.2).toFixed(3)}%, 0, 0)`;
+    skies.firstElementChild.style.transform = `translate3d(${((-at / (window.ISLES.length - 1)) * 8).toFixed(3)}%, 0, 0)`; // it is 9 % broader than the screen: at the last island it still reaches the edge
     const near = window.ISLES[clamp(Math.round(at), 0, window.ISLES.length - 1)].id;
     if (near !== picked) pick(near);
   }
@@ -375,6 +404,7 @@ const Voyage = (() => {
   sail.addEventListener('click', () => { Phone.feel('selection'); show(true); });
   shut.addEventListener('click', () => { if (crossing) return; Phone.feel('light'); show(false); });
   go.addEventListener('click', choose);
+  grows.addEventListener('click', () => { if (watchFilm()) { Phone.feel('light'); keep(); } }); // the page stays until the clouds have closed over it
 
   return {
     look,

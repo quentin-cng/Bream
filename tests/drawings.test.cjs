@@ -15,7 +15,7 @@ require.extensions['.webp'] = (module, filename) => { module.exports = filename;
 globalThis.window = globalThis; // pieces.js is a script of the island's page
 
 const { shelfOf } = require('../src/places/drawings/shelf.ts');
-const { PICTURES } = require('../src/places/drawings/pictures.ts');
+const { pictureOf } = require('../src/places/drawings/pictures.ts');
 const { wordsDrawings: w } = require('../src/places/drawings/words.ts');
 
 const price = Object.fromEntries(window.PIECES.map((piece) => [piece.id, piece.steps]));
@@ -68,16 +68,26 @@ test('who lives in a painted drawing, and since when the first of them', () => {
   assert.deepEqual(shelfOf(island(start, [...folk, 'basile']), null, {}).toCome.find((one) => one.id === 'moulin').who, []);
 });
 
-test('with all nineteen painted only a larger house is left', () => {
-  const all = shelfOf(island(window.PIECES.filter((piece) => !piece.on).map(({ id }, i) => at(id, i))), null, {});
+test('with all nineteen painted only what becomes larger is left', () => {
+  const all = shelfOf(island(window.HAND('home').map(({ id }, i) => at(id, i))), null, {});
   assert.equal(all.painted.length, 19);
-  assert.deepEqual(ids(all.toCome), ['maison-2']);
+  assert.deepEqual(ids(all.toCome), ['maison-2', 'boulangerie-2', 'serre-2', 'phare-2', 'botte-2', 'observatoire-2']);
 });
 
-test('every piece has its small picture, together at most 800 KB', () => {
-  assert.deepEqual(Object.keys(PICTURES).sort(), window.PIECES.map((piece) => piece.id).sort());
-  const size = Object.values(PICTURES).reduce((sum, file) => sum + fs.statSync(file).size, 0);
-  assert.ok(size <= 800 * 1024, `${size}`);
+test('every piece has its small picture, and one of its own on every island it stands on, together at most 5.5 MB', () => {
+  const files = new Set();
+  for (const { id: isle } of window.ISLES) for (const { id, on, isle: only } of window.PIECES) {
+    const card = id.replace(/-[23]$/, '');
+    if ((only && only !== isle) || !window.HAND(isle).some((one) => one.id === card || (card === 'maison' && one.id === 'house'))) continue;
+    const file = pictureOf(id, isle);
+    assert.ok(file && fs.existsSync(file), `${isle}/${id}: node tools/studio/drawings.mjs`);
+    if (isle !== 'home') assert.ok(file.includes(`/${isle}/`), `${id} looks on ${isle} as on the first island`);
+    files.add(file);
+  }
+  assert.equal(pictureOf('the', 'mars'), 0);
+  assert.equal(pictureOf('grove'), pictureOf('grove', 'home'));
+  const size = [...files].reduce((sum, file) => sum + fs.statSync(file).size, 0);
+  assert.ok(size <= 5632 * 1024, `${size}`);
 });
 
 test('the words name who lives there, when they came and what it costs in one’s own days', () => {

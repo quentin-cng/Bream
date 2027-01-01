@@ -2,7 +2,8 @@
 // Draws the land for the islands a player can build and says which fail:   node tests/island/shapes.mjs [--more]
 // None may throw, and every one has rock under it: a save whose land cannot be drawn would lock the player out. On the 19 places in the middle
 // every set that hangs together is drawn, each time. All 31 have far too many: of those as many again are grown by chance, always the same ones
-// (--more: ten times as many), and the full island. They are shared out over the processor's cores but two.
+// (--more: ten times as many), and the full island. An island that comes apart can be drawn too, for an old save or the film: of those a tenth as
+// many, on all the places there are. They are shared out over the processor's cores but two.
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -13,7 +14,7 @@ const here = path.dirname(fileURLToPath(import.meta.url));
 const places = [];
 for (const wide of [[0, 1], [2]]) for (let sum = 0; sum <= 12; sum += 1) for (let x = 0; x <= sum; x += 1) if (wide.includes(Math.abs(2 * x - sum))) places.push({ x, y: sum - x });
 const MIDDLE = 19;
-const cellsOf = (set) => places.filter((_, i) => set & (1 << i));
+const cellsOf = (set) => (Array.isArray(set) ? set.map(([x, y]) => ({ x, y })) : places.filter((_, i) => set & (1 << i)));
 
 // Each worker: draws the land of the sets it is given.
 async function check(sets) {
@@ -36,7 +37,9 @@ async function check(sets) {
       const { earth, stones } = Land.paving(strands, form);
       if (![...earth, ...stones].every(({ x, y }) => form.inside(x, y) > 0)) throw new Error('a way leaves the land');
       Land.wild(form, cells, strands); Land.loose(form);
-      if (![-0.3, 0, 0.3].every((dx) => Number.isFinite(form.under((left + right) / 2 + dx)))) throw new Error('no rock in the middle');
+      if (Array.isArray(set)) {
+        for (const grown of [0.02, 0.5]) Land.shape(cells.map((cell, i) => (i ? cell : { ...cell, grown })));
+      } else if (![-0.3, 0, 0.3].every((dx) => Number.isFinite(form.under((left + right) / 2 + dx)))) throw new Error('no rock in the middle');
     } catch (error) { failed.push({ set, message: error.message }); }
     slowest = Math.max(slowest, performance.now() - start);
   }
@@ -64,7 +67,16 @@ async function all() {
     }
     if (set >> MIDDLE) grown.add(set);
   }
-  sets.push(...grown);
+  // Any places at all; and the whole island with some taken out of it.
+  const wide = [];
+  for (let sum = 0; sum <= 12; sum += 1) for (let x = 0; x <= sum; x += 1) if (Math.abs(2 * x - sum) <= 3) wide.push([x, sum - x]);
+  const apart = [];
+  while (apart.length < most / 10) {
+    const some = (1 + luck(9)) / 10;
+    const set = wide.filter(() => luck(1000) < some * 1000);
+    if (set.length) apart.push(set);
+  }
+  sets.push(...grown, ...apart);
 
   const cores = Math.max(1, os.availableParallelism() - 2);
   const done = await Promise.all(Array.from({ length: cores }, (_, n) => new Promise((resolve, reject) => {

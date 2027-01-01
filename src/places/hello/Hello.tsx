@@ -25,7 +25,7 @@ import type { Room } from '../../shell/room';
 import { shell } from '../../shell/state';
 import { piece, words } from '../../words';
 import { nameOf } from '../album/folk';
-import { PICTURES } from '../drawings/pictures';
+import { pictureOf } from '../drawings/pictures';
 import { Example } from '../Example';
 import { setGoal } from '../goal/Goal';
 import { FIRST } from './words';
@@ -47,7 +47,11 @@ export function Hello({ room, onAsks }: { room: Room; onAsks(asks: boolean): voi
   const { gentle, goals } = useKeep();
   const { days, status, example } = useHistory();
   const { state } = useIsland();
-  const [before] = useState(state?.seen ?? false); // an island with a drawing of one's own was there when this began
+  // Whether an island with a drawing of one's own was there when this began. Without a save of the app the island says so only when its page is
+  // there, which is after this one: null until then. A drawing that is laid here before that is not taken by an island that has some (layFirst
+  // in the page).
+  const [before, setBefore] = useState(state ? state.seen : null);
+  if (before === null && state) setBefore(state.seen);
   const [choice, setChoice] = useState('puits');
   const install = useInstall(status);
   const today = days[days.length - 1];
@@ -83,7 +87,8 @@ export function Hello({ room, onAsks }: { room: Room; onAsks(asks: boolean): voi
 
   const leave = held === null ? undefined : () => keep.set({ hello: today.date }); // who sees the start once more goes back to the app
 
-  useEffect(() => { if (step === 'health' && !there('health')) next(); }, [step, status, install, linked]);
+  // The pages of the first drawing too: they may have come before the island said that it has one.
+  useEffect(() => { if (['choice', 'health', 'paint'].includes(step) && !there(step)) next(); }, [step, status, install, linked, before]);
   useEffect(() => { onAsks(step !== 'welcome'); }, [step, onAsks]);
   useEffect(() => () => onAsks(false), [onAsks]);
   useLayoutEffect(turned, [step]);
@@ -189,7 +194,7 @@ function Choice({ room, gentle, chosen, onChange, onLay }: { room: Room; gentle:
               key={id} knock="tick" onPress={() => onChange(id)} accessibilityRole="radio" accessibilityState={{ checked: chosen === id }}
               accessibilityLabel={[the, needs].filter(Boolean).join(', ')} style={[styles.card, chosen === id && styles.chosen]}
             >
-              <Image source={PICTURES[id]} fadeDuration={0} accessible={false} alt="" resizeMode="contain" style={low ? styles.small : styles.drawing} />
+              <Image source={pictureOf(id)} fadeDuration={0} accessible={false} alt="" resizeMode="contain" style={low ? styles.small : styles.drawing} />
               <T as="h3" centre numberOfLines={1} maxFontSizeMultiplier={1.3} style={styles.name}>{the[0].toUpperCase() + the.slice(1)}</T>
               {needs && <T as="small" soft centre numberOfLines={1} maxFontSizeMultiplier={1.3}>{needs}</T>}
               {chosen === id && <View style={styles.tick}><Sign of="check-circle" size={24} colour={C.green} /></View>}

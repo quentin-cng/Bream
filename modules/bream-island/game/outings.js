@@ -184,7 +184,7 @@ function moveOutings(t, dt) {
   }
   outings = outings.filter((one) => !one.home);
   // The next one, when nothing else goes on.
-  if (drag || party || pour || meeting || landing || landMoving || glide || walk > 0 || flights.length || (replay && !replay.done) || (alone ? alone.near || strolls() : greeted < 1)) return;
+  if (film || drag || party || pour || meeting || landing || landMoving || glide || walk > 0 || flights.length || (replay && !replay.done) || (alone ? alone.near || strolls() : greeted < 1)) return;
   nextOuting -= dt;
   if (nextOuting > 0) return;
   nextOuting = lerp(...OUT.rest, Math.random());
