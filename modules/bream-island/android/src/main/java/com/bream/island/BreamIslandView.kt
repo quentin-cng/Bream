@@ -7,6 +7,7 @@ import android.content.Intent
 import android.content.pm.ApplicationInfo
 import android.graphics.Color
 import android.os.Build
+import android.os.SystemClock
 import android.util.Log
 import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
@@ -61,7 +62,7 @@ class BreamIslandView(context: Context, appContext: AppContext) : ExpoView(conte
   private var ready = false // the page has said that it listens
   private val waiting = mutableListOf<String>()
   private var there = false // the page has drawn the island
-  private var fell = 0 // how often its process was ended without a word from the page since
+  private var falls = emptyList<Long>() // when its process was ended, of the last minute
   private var opened = 0 // how often it was opened
   private var asleep = false // the app is not in front
   private var fitted = "" // what the page was last told of the screen
@@ -80,6 +81,7 @@ class BreamIslandView(context: Context, appContext: AppContext) : ExpoView(conte
       if (field == value) return
       field = value
       dress()
+      if (value) tryAgain()
     }
 
   init {
@@ -141,11 +143,19 @@ class BreamIslandView(context: Context, appContext: AppContext) : ExpoView(conte
       // Nothing but the island opens here.
       override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest) = !ours(request)
 
-      // The phone ended the page's process, most likely for its memory: start again from the last save, but not for ever.
+      // The phone ended the page's process, most likely for its memory. The app hears of it at once and lays its picture of the island there. The
+      // page starts again from the last save, three times within a minute at most: then it is given up until somebody comes back to it.
       override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
-        fell += 1
+        onMessage(mapOf("data" to """{"type":"gone"}"""))
+        val now = SystemClock.elapsedRealtime()
+        falls = falls.filter { now - it < 60_000 } + now
         drop()
-        if (fell <= 3) open()
+        if (falls.size <= 3) {
+          open()
+        } else {
+          ready = false // what it is told meanwhile is for the page that comes next
+          onMessage(mapOf("data" to """{"type":"back"}""")) // the way out of the game is a button of the page
+        }
         return true
       }
     }
@@ -186,6 +196,7 @@ class BreamIslandView(context: Context, appContext: AppContext) : ExpoView(conte
   fun send(json: String) {
     if (runCatching { JSONObject(json).optString("type") }.getOrNull() == "renew") saves.erase()
     if (!ready) {
+      if (waiting.size > 99) waiting.removeAt(0) // during a walk it is told of the steps every two seconds
       waiting.add(json)
       return
     }
@@ -204,8 +215,13 @@ class BreamIslandView(context: Context, appContext: AppContext) : ExpoView(conte
     if (!asleep) return
     asleep = false
     if (isOpen) rouse()
-    if (fell > 3) { fell = 0; open() } // it had been given up
+    tryAgain()
     send("""{"type":"awake"}""")
+  }
+
+  // A page that had been given up is asked for once more.
+  private fun tryAgain() {
+    if (falls.size > 3) { falls = emptyList(); open() }
   }
 
   override fun onHostDestroy() {}
@@ -222,7 +238,6 @@ class BreamIslandView(context: Context, appContext: AppContext) : ExpoView(conte
     when (message.optString("type")) {
       "ready" -> {
         ready = true
-        fell = 0
         fit()
         val held = waiting.toList()
         waiting.clear()

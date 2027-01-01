@@ -8,6 +8,6 @@ export type IslandViewProps = {
   ref?: Ref<IslandHandle>;
   open: boolean; // it can be seen, alone or as the game
   front: boolean; // the game is on the screen: it is touched, and the phone's own bar at the bottom goes away
-  hear(message: { type: string; [key: string]: unknown }): void;
+  hear(message: { type: string; [key: string]: unknown }): void; // what the page says, and on a phone { type: 'gone' } of the view: the page was ended
   style?: StyleProp<ViewStyle>;
 };

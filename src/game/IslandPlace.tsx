@@ -70,6 +70,8 @@ export function IslandPlace({ scene, room, onStands }: { scene: Scene; room: Roo
   }, [walking]);
 
   const hear = useEffectEvent(async (message: { type: string; [key: string]: unknown }) => {
+    // The phone has ended the page: until it stands once more, its picture is there again.
+    if (message.type === 'gone') { onStands(false); return; }
     if (message.type === 'island') painted.hear(message.island, scene !== 'island');
     island.hear(message);
     hearRead(message);
