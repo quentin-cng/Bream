@@ -13,7 +13,8 @@
   {"eval":"heard('picture').length","expect":1},
 
   {"note":"A larger island, shown again: a picture by day and one in the evening, both cut to it with 2 % of air on nothing. The screen is not touched."},
-  {"eval":"begin({ ...fresh(), seen: true, order: 10, pieces: [...painted([['grove',0,0],['moulin',1,0],['maison-3',0,1],['garden',1,1],['fontaine',2,1],['pond',1,2]]), { id: 'phare', x: 2, y: 2, paint: 3500, order: 9 }] }); save(); 1"},
+  {"eval":"begin({ ...fresh(), seen: true, order: 10, pieces: [...painted([['grove',0,0],['moulin',1,0],['maison-3',0,1],['garden',1,1],['fontaine',2,1],['pond',1,2]]), { id: 'phare', x: 2, y: 2, paint: 3500, order: 9 }] }); save(); window.before = bream.drawn; 1"},
+  {"until":"bream.drawn > before"},
   {"eval":"window.made = []; const old = make; window.make = (...size) => { const sheet = old(...size); made.push(sheet[0]); return sheet; }; window.stand0 = () => JSON.stringify([ctx.canvas.id, cam, width, height, dusk, ground.x, ground.w, streams.size, [...streams.values()].map((s) => [s.flow, s.cover?.canvas.width > 0])]); 1"},
   {"eval":"fromApp({ type: 'show', top: 100, bottom: 430 }); 1"},
   {"wait":1500},

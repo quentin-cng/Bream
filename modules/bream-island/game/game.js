@@ -25,6 +25,10 @@ const rootOf = (id) => (KIND[id].on ? rootOf(KIND[id].on) : id);
 const canvas = document.getElementById('game');
 let ctx = canvas.getContext('2d'); // for the app's picture of the island it is another's for a moment: portrait.js
 const IMG = {};
+// A picture of a piece, and where in its square it lies, for it is stored cut to what is painted (pieces.js): [image, x, y, w, h], in shares of
+// the square. more: nothing for the painting, or '-ink', '-lit', '-body'.
+const artOf = ({ art, cut = [0, 0, 1, 1] }, more = '') => [IMG[`${art}${more}`], ...cut];
+const PLACE = { art: 'place', ...window.ASSETS.place }; // a free place has a picture like a piece's, in ink only
 
 const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -272,6 +276,10 @@ function frameIsland(extra = [], jump = false, ms = 600) {
 }
 
 const targetZoom = () => (glide ? glide.to.z : roam ? roam.sharp : cam.z);
+// How large the whole island is in the game. Alone behind a screen of the app it hangs smaller, but from there one comes into the game: its land
+// and its ways are made for that, so that they are sharp on the way.
+const gameZoom = () => fit(S.pieces, false, null).z;
+const landZoom = () => (alone ? Math.max(targetZoom(), gameZoom()) : targetZoom());
 // The sun and the moon become smaller as the island comes near them. The sky stays as it is while a finger moves the island.
 const skyFor = (z) => ease(clamp((1 - z) / 0.06));
 const smallSky = () => (roam ? roam.sky : glide?.sky !== undefined ? lerp(glide.sky, skyFor(glide.to.z), ease(clamp((now() - glide.at) / glide.ms))) : skyFor(cam.z));
@@ -378,14 +386,14 @@ function growLand() {
   slowLand = now() - from > 9;
 }
 
-function drawLand(rough) {
+function drawLand(rough, zoom = rough ? targetZoom() : landZoom()) {
   const cells = [...reach.values()].map(({ x, y, from, k }) => ({ x: lerp(from.x, x, k), y: lerp(from.y, y, k) }));
   const form = rough ? Land.shape(cells) : landOf(cells);
   const { left, right, back, tip } = form.outer;
   const x = left * U - 3;
   const y = back * U - 3;
   const [w, h] = [(right - left) * U + 6, (tip - back) * U + 12];
-  const res = Math.min(targetZoom() * dpr * (rough ? 0.6 : 1), 4000 / Math.max(w, h));
+  const res = Math.min(zoom * dpr * (rough ? 0.6 : 1), 4000 / Math.max(w, h));
   const [c, g] = (landSheets[rough] ||= make(1, 1));
   const [cw, ch] = [Math.ceil(w * res), Math.ceil(h * res)];
   // Growing the picture is slow, so the rough one is made with room to spare.
@@ -410,15 +418,32 @@ function putLane(g, { x, y, item, scale, flip }, unit, ox, oy, grown = 1) {
   Land.put(g, item, ox + x * unit, oy + (y / 2) * unit, unit * scale * grown, { flip });
 }
 
-// The view came nearer, and rests: the land is made as fine as it is seen.
+// How fine the two sheets are, in pixels for a point of the world.
+const fineness = () => [ground, laneSheet].map(({ canvas: c, w }) => c.width / w);
+
+// The view came nearer, and rests: the land is made as fine as it is seen. For whoever wants less motion it comes without a way there.
 function sharpen() {
-  const wanted = Math.min(targetZoom() * dpr, 4000 / Math.max(ground.w, ground.h));
-  if (!landMoving && ground.canvas.width / ground.w < wanted * 0.98) { drawLand(false); keepLanes(); }
+  const wanted = Math.min(landZoom() * dpr, 4000 / Math.max(ground.w, ground.h));
+  if (!landMoving && Math.min(...fineness()) < wanted * 0.98) { drawLand(false); keepLanes(); }
 }
 
-function keepLanes() {
+// The whole island is back, and nothing moves: what was made for the view from near is made as coarse as the game shows it.
+function coarsen() {
+  if (!touch && !roam) lighten(Math.max(cam.z, gameZoom()));
+}
+
+// The large sheets are let go, the rough one of the land that moves too. The ways are looked at as well, for theirs stays large where only the
+// land was made anew; and the falls' would become smaller only when most of them is empty.
+function lighten(zoom) {
+  if (Math.max(...fineness()) < zoom * dpr * 1.02) return;
+  drawLand(false, zoom);
+  keepLanes(zoom);
+  free(landSheets[true]?.[0], ...Object.keys(scratch).filter((name) => name.startsWith('fall')).map((name) => scratch[name][0]));
+}
+
+function keepLanes(zoom = landZoom()) {
   const { x, y, w, h } = ground;
-  const res = Math.min(targetZoom() * dpr, 4000 / Math.max(w, h));
+  const res = Math.min(zoom * dpr, 4000 / Math.max(w, h));
   const [c, g] = (landSheets.lanes ||= make(1, 1));
   c.width = Math.ceil(w * res);
   c.height = Math.ceil(h * res);
@@ -623,8 +648,8 @@ function paintInto(target, kind, part, side, time, wetness) {
   const [ax, ay, aw, ah] = kind.area;
   const w = Math.ceil(aw * side);
   const h = Math.ceil(ah * side);
-  const image = IMG[kind.art];
-  const put = (g, source) => g.drawImage(source, ax * source.width, ay * source.height, aw * source.width, ah * source.height, 0, 0, w, h);
+  const [image, cx, cy, cw, ch] = artOf(kind);
+  const put = (g, source) => g.drawImage(source, ((ax - cx) / cw) * source.width, ((ay - cy) / ch) * source.height, (aw / cw) * source.width, (ah / ch) * source.height, 0, 0, w, h);
   const unit = side / SIDE; // canvas pixels in a point
   const [first, last] = spanOf(kind);
   // The edge's height at the middle of the picture. It starts below the lowest right of the drawing, so that the fingers come in
@@ -709,9 +734,9 @@ const wetnessNow = (t) => lerp(1, 0.35, clamp((t - wet.at - 300) / 1500));
 // The picture of a placed piece as it stands now: [source, x, y, w, h] in shares of the square picture, and a mill's sails with how far they turned.
 function lookOf(piece, t = now()) {
   const kind = KIND[piece.id];
-  if (shownWhole(piece)) return kind.sails ? [IMG[`${kind.art}-body`], 0, 0, 1, 1, kind.sails, piece._turn || 0] : [IMG[kind.art], 0, 0, 1, 1];
+  if (shownWhole(piece)) return kind.sails ? [...artOf(kind, '-body'), kind.sails, piece._turn || 0] : artOf(kind);
   const paint = shownPaint(piece);
-  if (paint <= 0) return [IMG[`${kind.art}-ink`], 0, 0, 1, 1];
+  if (paint <= 0) return artOf(kind, '-ink');
   const side = Math.min(900, Math.round((SIDE * targetZoom() * dpr) / 20) * 20);
   const wetness = wetnessNow(t);
   const key = `${paint.toFixed(0)} ${side} ${wet.time.toFixed(0)} ${wetness.toFixed(2)}`;
@@ -1106,7 +1131,7 @@ let landing = null; // { piece, from, at }
 let spots = null; // the places for what is carried: { cells, upgrades, at, gone: when they leave, missed: when it was let go beside them }
 let hand = { scroll: 0, speed: 0, back: null }; // the cards: points, points a second; back: on a spring to where they belong
 
-const inkOf = (id) => [IMG[`${KIND[id].art}-ink`], 0, 0, 1, 1];
+const inkOf = (id) => artOf(KIND[id], '-ink');
 
 // A picture whose lawn middle is at (x, y) on screen, `zoom` as the camera's.
 function drawPiece(g, [image, ax, ay, aw, ah, ...sails], x, y, zoom) {
@@ -1332,7 +1357,7 @@ function paperOf(cell) {
     const [c, g] = make(side * res, side * res);
     const to = worldOf(cell);
     g.setTransform(res, 0, 0, res, 0, 0);
-    drawPiece(g, [IMG['place-ink'], 0, 0, 1, 1], side / 2, MID * side, SHEET);
+    drawPiece(g, artOf(PLACE, '-ink'), side / 2, MID * side, SHEET);
     g.globalCompositeOperation = 'destination-out';
     Land.cover(g, papers.form, { U, ox: side / 2 - to.x, oy: MID * side - to.y, left: (to.x - side / 2) / U, right: (to.x + side / 2) / U });
     papers.at.set(key, c);
@@ -1352,7 +1377,7 @@ function drawPlace(cell, t, behind = false) {
   ctx.save();
   if (!behind && hidden(cell)) { diamond(at, cam.z); ctx.clip(); }
   ctx.globalAlpha = come * (1 - go);
-  drawPiece(ctx, [behind ? IMG['place-ink'] : paperOf(cell), 0, 0, 1, 1], at.x, at.y, zoom);
+  drawPiece(ctx, behind ? artOf(PLACE, '-ink') : [paperOf(cell), 0, 0, 1, 1], at.x, at.y, zoom);
   ctx.restore();
 }
 
@@ -1384,7 +1409,8 @@ function drawRim(piece, at, t) {
   const key = `${art} ${Math.round(side)}`;
   if (!rims.has(key)) {
     const [c, g] = make(side + 2 * far, side + 2 * far);
-    for (let i = 0; i < 12; i += 1) g.drawImage(IMG[art], far + far * Math.cos((i / 6) * Math.PI), far + far * Math.sin((i / 6) * Math.PI), side, side);
+    const [image, x, y, w, h] = artOf(KIND[piece.id]);
+    for (let i = 0; i < 12; i += 1) g.drawImage(image, far + far * Math.cos((i / 6) * Math.PI) + x * side, far + far * Math.sin((i / 6) * Math.PI) + y * side, w * side, h * side);
     g.globalCompositeOperation = 'source-in';
     g.fillStyle = '#fffdf2';
     g.fillRect(0, 0, c.width, c.height);
@@ -1564,12 +1590,12 @@ function lamps(glow, t, pieces) {
     if (lifted(piece) || growingOver(piece)) continue;
     const at = standing(piece, t);
     const look = lookOf(piece, t);
-    const lamp = shownWhole(piece) && IMG[`${KIND[piece.id].art}-lit`]; // made by lights.mjs
+    const lamp = shownWhole(piece) && KIND[piece.id].lit; // made by lights.mjs
     glow.globalCompositeOperation = 'destination-out';
     drawPiece(glow, look, at.x, at.y, cam.z);
     if (lamp) {
       glow.globalCompositeOperation = 'source-over';
-      drawPiece(glow, [lamp, 0, 0, 1, 1], at.x, at.y, cam.z);
+      drawPiece(glow, artOf(KIND[piece.id], '-lit'), at.x, at.y, cam.z);
       glow.globalCompositeOperation = 'destination-out';
       if (look[5]) drawSails(glow, look.slice(5), at.x, at.y, side);
     }
@@ -2412,6 +2438,7 @@ function leave() {
   outings = []; // the picture that the app shows now has everybody at home
   Menu.close();
   save();
+  if (ground) lighten(gameZoom()); // covered it may stay for hours
   Phone.away = true;
   sounds();
   cancelAnimationFrame(asked);
@@ -2464,7 +2491,7 @@ function showAlone({ top, bottom, near, walks, low, again: asked }) {
   lookOut();
   Menu.besides(true);
   if (asked) runReplay(asked); else forgetReplay();
-  if (ground) frameIsland([], jump, 800);
+  if (ground) { frameIsland([], jump, 800); if (jump) sharpen(); }
   if (arrived && !close) sendPictures(2000, () => alone && !alone.near && !strolls());
   wake();
 }
@@ -2566,6 +2593,7 @@ function frame(at) {
     if (alone && !busyLast) readyCard();
     if (crossOver()) last = now(); // it takes a while to make the other land
     busy = update(t, dt);
+    if (!busy) { sharpen(); coarsen(); }
     draw(t);
     busyLast = busy;
     drawn += 1;
@@ -2627,7 +2655,7 @@ function resize() {
   canvas.width = Math.round(width * dpr);
   canvas.height = Math.round(height * dpr);
   Air.prepare({ width, height, top: safe.top, dpr, images: IMG, make });
-  Water.prepare({ make, dpr, pond: IMG.pond, fall: { ...window.ASSETS.fall, image: IMG.fall } });
+  Water.prepare({ make, dpr, pond: artOf(KIND.pond), fall: { ...window.ASSETS.fall, image: IMG.fall } });
   buildBank();
   meeting = null;
   const to = alone?.near ? besideIt() : fit([...S.pieces, ...framed]);

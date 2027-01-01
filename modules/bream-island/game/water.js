@@ -2,7 +2,8 @@
 // Places and sizes are points of the screen, t is milliseconds, z the camera's zoom. Everything painted is kept as a picture;
 // a frame only slides the brook's light streaks, shows the next picture of the loop and lets the mist breathe.
 //
-//   Water.prepare({ make, dpr, pond, fall })          once; pond: the painted pond (assets/pond.webp), its stones line the brook;
+//   Water.prepare({ make, dpr, pond, fall })          once; pond: the painted pond (assets/pond.webp), its stones line the brook:
+//                                                     [image, x, y, w, h], where it lies in its square, in shares of that;
 //                                                     fall: { image, width, height } assets/fall.webp, the size of one of its eight frames
 //   Water.brook(g, { points, w, t, z, lip })          points: [x, y] pairs, the first one in the pond's water, the last one where it
 //                                                     falls; lip: { w, slope } the fall there, the brook opens out to meet it
@@ -62,8 +63,9 @@
   }
 
   // Cuts one thing out of the painted pond.
-  function lift(image, flat) {
-    const k = image.width / 1254;
+  function lift([image, left, top, wide], flat) {
+    const side = image.width / wide; // of the whole square
+    const k = side / 1254;
     const points = [];
     for (let i = 0; i < flat.length; i += 2) points.push([flat[i] * k, flat[i + 1] * k]);
     const xs = points.map((p) => p[0]);
@@ -74,7 +76,7 @@
     trace(g, points);
     g.save();
     g.clip();
-    g.drawImage(image, 0, 0);
+    g.drawImage(image, Math.round(left * side), Math.round(top * side));
     g.restore();
     g.strokeStyle = 'rgba(58,37,23,0.55)';
     g.lineWidth = 1.6 * k;

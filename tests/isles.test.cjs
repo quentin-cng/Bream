@@ -62,6 +62,24 @@ test('the list of the pictures is that of the folders, and each stands in for on
   for (const { id } of window.ISLES) assert.ok(fs.existsSync(path.join(assets, `isle-${id}.webp`)), `no look of ${id}: node tools/studio/isles.mjs --looks`);
 });
 
+test('a picture that stands in for another has its size: both are cut alike', () => {
+  // Width and height as they stand in the head of a WebP file, in its three kinds.
+  const sizeOf = (file) => {
+    const head = fs.readFileSync(file).subarray(0, 30);
+    const kind = head.toString('latin1', 12, 16);
+    if (kind === 'VP8X') return [head.readUIntLE(24, 3) + 1, head.readUIntLE(27, 3) + 1];
+    if (kind === 'VP8L') return [(head.readUInt32LE(21) & 0x3fff) + 1, ((head.readUInt32LE(21) >> 14) & 0x3fff) + 1];
+    return [head.readUInt16LE(26) & 0x3fff, head.readUInt16LE(28) & 0x3fff];
+  };
+  const assets = path.join(game, 'assets');
+  for (const [isle, names] of Object.entries(window.ISLE_ART)) {
+    for (const name of names) {
+      const home = path.join(assets, `${name}.webp`);
+      if (fs.existsSync(home)) assert.deepEqual(sizeOf(path.join(assets, isle, `${name}.webp`)), sizeOf(home), `${isle}/${name}`);
+    }
+  }
+});
+
 test('the app counts the drawings of the island one is on among the cards it has', () => {
   const at = (id, order) => ({ id, x: 0, y: order, paint: KIND.get(id).steps, order });
   const { painted, toCome, of } = shelfOf({ isle: 'japon', who: [], pieces: [at('grove', 0), at('prairie', 1), at('pond', 2), at('house', 9)] }, null, {});

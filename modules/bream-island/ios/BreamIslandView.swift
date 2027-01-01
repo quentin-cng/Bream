@@ -17,6 +17,7 @@ public final class BreamIslandView: ExpoView {
   var front = false {
     didSet {
       web.accessibilityElementsHidden = !front
+      if front { tryAgain() }
       NotificationCenter.default.post(name: Self.screenChanged, object: nil)
     }
   }
@@ -27,7 +28,7 @@ public final class BreamIslandView: ExpoView {
   private let haptics = IslandHaptics()
   private var ready = false // the page has said that it listens
   private var waiting: [String] = []
-  private var fell = 0 // how often its process was ended without a word from the page since
+  private var falls: [Date] = [] // when its process was ended, of the last minute
   private var opened = 0 // how often it was opened
 
   public required init(appContext: AppContext? = nil) {
@@ -99,14 +100,22 @@ public final class BreamIslandView: ExpoView {
   func send(_ json: String) {
     // « Tout effacer »: the files go at once, also when the app is ended before the page has heard of it.
     if (try? JSONSerialization.jsonObject(with: Data(json.utf8)) as? [String: String])?["type"] == "renew" { saves.erase() }
-    guard ready else { waiting.append(json); return }
+    guard ready else {
+      waiting = Array(waiting.suffix(99)) + [json] // during a walk it is told of the steps every two seconds
+      return
+    }
     web.evaluateJavaScript("window.fromApp(\(json))")
   }
 
   @objc private func sleep() { send(#"{"type":"asleep"}"#) }
   @objc private func wake() {
-    if fell > 3 { fell = 0; open() } // it had been given up
+    tryAgain()
     send(#"{"type":"awake"}"#)
+  }
+
+  /// A page that had been given up is asked for once more.
+  private func tryAgain() {
+    if falls.count > 3 { falls = []; open() }
   }
 
   fileprivate func hear(_ text: String) {
@@ -114,7 +123,6 @@ public final class BreamIslandView: ExpoView {
     switch type {
     case "ready":
       ready = true
-      fell = 0
       let held = waiting
       waiting = []
       held.forEach(send)
@@ -134,10 +142,14 @@ public final class BreamIslandView: ExpoView {
 }
 
 extension BreamIslandView: WKNavigationDelegate {
-  /// The phone ended the page's process, most likely for its memory: start again from the last save, but not for ever.
+  /// The phone ended the page's process, most likely for its memory. The app hears of it at once and lays its picture of the island there. The
+  /// page starts again from the last save, three times within a minute at most: then it is given up until somebody comes back to it.
   public func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
-    fell += 1
-    if fell <= 3 { open() }
+    onMessage(["data": #"{"type":"gone"}"#])
+    falls = falls.filter { $0.timeIntervalSinceNow > -60 } + [Date()]
+    if falls.count <= 3 { return open() }
+    ready = false // what it is told meanwhile is for the page that comes next
+    onMessage(["data": #"{"type":"back"}"#]) // the way out of the game is a button of the page
   }
 
   /// Nothing but the island opens here.

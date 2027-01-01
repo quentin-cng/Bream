@@ -5,6 +5,8 @@
 // half as bright; lamps shine in the colours they are painted in (lanterns, fires, windows painted lit); cloth: the same, half as bright. who: who moves in when it is painted, [name, where the feet stand (two
 // shares), true to look right, and the same for where it goes when a house hides that place]. sails: a mill's sails, which turn in the plane of its wall: the middle of the hub, how large they are, and how they
 // stand in the painting; art/cut-<art>.webp is the mill without them, art/sails.webp the sails seen flat from the front.
+// assets/manifest.js adds what is measured in the painting, in shares of the square too. One of them is cut, [x, y, width, height]: most of the
+// square is empty, and the pictures of a piece, all alike, hold only this part of it. Without a cut they hold the whole square.
 window.PIECES = [
   { id: 'house', art: 'house', steps: 3000, chimney: [0.482, 0.146], windows: [[0.35, 0.455, 0.37, 0.457, 0.392, 0.468, 0.392, 0.516, 0.35, 0.51]], door: [0.616, 0.52], way: [0.705, 0.632], who: [['leonie', 0.745, 0.6]] },
   { id: 'maison-2', art: 'maison-2', steps: 4500, on: 'house', chimney: [0.481, 0.148], windows: [[0.35, 0.462, 0.391, 0.477, 0.391, 0.516, 0.35, 0.503], [0.37, 0.36, 0.398, 0.369, 0.398, 0.397, 0.37, 0.39]], lamps: [[0.5315, 0.5245, 0.543, 0.5268, 0.5555, 0.5235, 0.553, 0.5405, 0.543, 0.5425, 0.533, 0.541]], door: [0.621, 0.53], way: [0.715, 0.638], who: [['leonie', 0.75, 0.605], ['ficelle', 0.44, 0.665]] },

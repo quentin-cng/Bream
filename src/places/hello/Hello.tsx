@@ -47,7 +47,11 @@ export function Hello({ room, onAsks }: { room: Room; onAsks(asks: boolean): voi
   const { gentle, goals } = useKeep();
   const { days, status, example } = useHistory();
   const { state } = useIsland();
-  const [before] = useState(state?.seen ?? false); // an island with a drawing of one's own was there when this began
+  // Whether an island with a drawing of one's own was there when this began. Without a save of the app the island says so only when its page is
+  // there, which is after this one: null until then. A drawing that is laid here before that is not taken by an island that has some (layFirst
+  // in the page).
+  const [before, setBefore] = useState(state ? state.seen : null);
+  if (before === null && state) setBefore(state.seen);
   const [choice, setChoice] = useState('puits');
   const install = useInstall(status);
   const today = days[days.length - 1];
@@ -83,7 +87,8 @@ export function Hello({ room, onAsks }: { room: Room; onAsks(asks: boolean): voi
 
   const leave = held === null ? undefined : () => keep.set({ hello: today.date }); // who sees the start once more goes back to the app
 
-  useEffect(() => { if (step === 'health' && !there('health')) next(); }, [step, status, install, linked]);
+  // The pages of the first drawing too: they may have come before the island said that it has one.
+  useEffect(() => { if (['choice', 'health', 'paint'].includes(step) && !there(step)) next(); }, [step, status, install, linked, before]);
   useEffect(() => { onAsks(step !== 'welcome'); }, [step, onAsks]);
   useEffect(() => () => onAsks(false), [onAsks]);
   useLayoutEffect(turned, [step]);

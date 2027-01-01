@@ -27,16 +27,18 @@ export function World({ scene, room, up, evening }: {
   const still = useRef(new Animated.Value(1)).current; // the picture of the last time
   const deep = useRef(new Animated.Value(0)).current; // on a walk the sky goes down to its card
   const near = scene === 'walk' || scene === 'over'; // the island does not hang where its picture does
+  const inside = scene === 'island';
 
   useEffect(() => { const later = setTimeout(() => setMade(true), SOON); return () => clearTimeout(later); }, []);
   useEffect(() => {
     Animated.timing(dusk, { toValue: evening ? 1 : 0, duration: calm ? 0 : 1500, useNativeDriver: true }).start();
   }, [dusk, evening, calm]);
   useEffect(() => {
-    // The living one comes over it exactly: only then it goes, so that the sky is never seen through both.
+    // The living one comes over it exactly: only then it goes, so that the sky is never seen through both. In the game that one is larger:
+    // there the one goes while the other comes.
     const goes = stands && !near;
-    Animated.timing(still, { toValue: stands || near ? 0 : 1, delay: goes ? OVER : 0, duration: goes && !calm ? 150 : 0, useNativeDriver: true }).start();
-  }, [still, stands, near, calm]);
+    Animated.timing(still, { toValue: stands || near ? 0 : 1, delay: goes && !inside ? OVER : 0, duration: goes && !calm ? 150 : 0, useNativeDriver: true }).start();
+  }, [still, stands, near, inside, calm]);
 
   useEffect(() => {
     Animated.timing(deep, { toValue: near ? 1 : 0, duration: calm ? 0 : 700, easing: Easing.inOut(Easing.cubic), useNativeDriver: true }).start();
