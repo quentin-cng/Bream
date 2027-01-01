@@ -17,7 +17,7 @@
   {"tap": "[aria-label=Revenir]"}, {"wait": 2500}, {"picture": "04-home"},
   {"eval": "[kept().isle, kept().pieces.length, kept().isles.home.pieces.length, document.body.innerText.includes('Peindre le moulin')]", "expect": ["japon", 3, 5, false]},
 
-  {"tap": "=Profil"}, {"wait": 500}, {"eval": "document.querySelector('[aria-label^=\"Tes dessins,\"]').scrollIntoView({ block: 'center' }); 1"}, {"sees": ["Tes dessins", "L’île japonaise · 3 sur 10"]}, {"wait": 700}, {"picture": "05-row"},
+  {"tap": "=Profil"}, {"wait": 500}, {"eval": "document.querySelector('[aria-label^=\"Tes dessins,\"]').scrollIntoView({ block: 'center' }); 1"}, {"sees": ["Tes dessins", "L’île japonaise · 3 sur 16"]}, {"wait": 700}, {"picture": "05-row"},
   {"tap": "[aria-label^=\"Tes dessins,\"]"}, {"sees": ["Peints", "À peindre"]}, {"wait": 700}, {"picture": "06-page"},
   {"eval": "document.body.innerText.includes('Le moulin')", "expect": false},
   {"tap": "=Retour"}, {"wait": 700},

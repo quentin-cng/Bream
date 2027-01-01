@@ -41,10 +41,17 @@ const one = (number, place) => [[number, 6], [place, 5], [1, 1]];
 
 test('every piece of the island has its number and its price here, and no number ever moves', () => {
   const frozen = ['house', 'maison-2', 'maison-3', 'prairie', 'grove', 'puits', 'garden', 'pond', 'etal', 'verger', 'fontaine', 'serre', 'chaumiere', 'kiosque',
-    'botte', 'boulangerie', 'cabane', 'moulin', 'montgolfiere', 'phare', 'observatoire'];
+    'botte', 'boulangerie', 'cabane', 'moulin', 'montgolfiere', 'phare', 'observatoire',
+    'boulangerie-2', 'boulangerie-3', 'serre-2', 'serre-3', 'phare-2', 'phare-3', 'botte-2', 'botte-3', 'observatoire-2', 'observatoire-3',
+    'the', 'the-2', 'the-3', 'pont', 'lanternes', 'bain', 'sable', 'carpes', 'limonade', 'limonade-2',
+    'limonade-3', 'gare', 'couleurs', 'forge', 'roulotte', 'cactus', 'chocolat', 'chocolat-2', 'chocolat-3', 'patinoire',
+    'tricot', 'igloo', 'poste', 'sapin', 'navire', 'navire-2', 'navire-3', 'coiffeur', 'filets', 'glacier',
+    'manege', 'ancre', 'verrerie', 'verrerie-2', 'verrerie-3', 'fournee', 'geyser', 'cloche', 'cristaux', 'artifice',
+    'etoiles', 'etoiles-2', 'etoiles-3', 'planetaire', 'lueurs', 'reves', 'lit', 'theatre',
+  ];
   assert.deepEqual(ids.slice(0, frozen.length), frozen, 'the numbers of old cards moved: new pieces go to the end');
   assert.equal(new Set(ids).size, ids.length);
-  assert.ok(ids.length <= 64, 'a number has six bits');
+  assert.ok(ids.length <= 256, 'a number has eight bits at most');
   for (const { id, steps } of window.PIECES) assert.equal(price[id], steps, `${id} of pieces.js is not in PIECES of card.ts, or has another price`);
 });
 
@@ -65,7 +72,7 @@ test('the places of a card are the island’s own, in any island one can build',
 });
 
 test('a card comes back as it was: an empty island, a middle one, a full one', () => {
-  for (const sent of [card({ pieces: [], steps: null, name: '' }), card(), card({ pieces: full(ids.filter((id) => !id.startsWith('maison'))), steps: 0, hello: 3 })]) {
+  for (const sent of [card({ pieces: [], steps: null, name: '' }), card(), card({ pieces: full(ids.slice(0, 21).filter((id) => !id.startsWith('maison'))), steps: 0, hello: 3 })]) {
     const got = unpack(pack(sent));
     assert.deepEqual({ ...got, pieces: got.pieces.map(({ paint, ...at }) => at) }, { ...sent, pieces: sent.pieces.map(({ paint, ...at }) => at) });
   }
@@ -101,7 +108,7 @@ test('the code stays small: at most 160 signs for nineteen places or a painted f
   const name = 'é'.repeat(24);
   const unpainted = ids.slice(0, 19).map((id, i) => piece(id, i, price[id] / 2));
   assert.ok(pack(card({ name, steps: 1234567, pieces: unpainted })).length <= 160, String(pack(card({ name, steps: 1234567, pieces: unpainted })).length));
-  const more = [...ids, 'house', 'pond'].map((id, i) => piece(id, i));
+  const more = [...ids.slice(0, 21), 'house', 'pond'].map((id, i) => piece(id, i));
   const text = pack(card({ name, steps: 1234567, pieces: more }));
   assert.ok(text.length <= 160, String(text.length));
   assert.equal(unpack(text).pieces.length, 23);
@@ -129,8 +136,25 @@ test('what no card can say is left out of it', () => {
 });
 
 test('a piece of a later Bream is left out, the rest is there', () => {
-  const got = unpack(byHand([...head, [3, 5], ...one(4, 0), ...one(63, 1), [7, 6], [2, 5], [0, 1], [32, 6]]));
+  const [known, later] = [4, 255].map((number, place) => [[number, 8], [place, 6], [1, 1]]);
+  const got = unpack(byHand([[0, 4], ...head, [3, 6], ...known, ...later, [7, 8], [2, 6], [0, 1], [32, 6]]).replace('BREAM:C1', 'BREAM:C4'));
   assert.deepEqual(got.pieces, [piece('grove', 0), piece('pond', 2, 1000)]);
+});
+
+test('a drawing after the sixty-fourth has the newest card, and every other card stays as it was', () => {
+  const late = ids.slice(64);
+  assert.ok(late.length > 0);
+  for (const isle of ISLES) {
+    const sent = card({ isle, name: 'Zoé', pieces: [piece('grove', 0), ...late.map((id, i) => piece(id, i + 1, price[id] * (i % 2 ? 1 : 0.5)))] });
+    const text = pack(sent);
+    assert.ok(text.startsWith('BREAM:C4'), `${isle}: ${text.slice(0, 8)}`);
+    assert.deepEqual(unpack(text).pieces, sent.pieces);
+    assert.equal(unpack(text).isle ?? 'home', isle);
+    for (let cut = 8; cut < text.length; cut += 1) assert.ok([null, 'newer'].includes(unpack(text.slice(0, cut))), `cut at ${cut}`);
+  }
+  for (const id of ids.slice(0, 64)) assert.ok(pack(card({ pieces: [piece(id, 0)] })).startsWith('BREAM:C1'), id);
+  const full = Array.from({ length: 41 }, (_, i) => late[i % late.length]).map((id, i) => piece(id, i, price[id] / 2));
+  assert.ok(pack(card({ isle: 'minuit', name: 'é'.repeat(24), steps: 1234567, pieces: full })).length <= 260, 'it still fits the stamp');
 });
 
 test('a place that an older card could not have is left out of it', () => {
@@ -138,7 +162,7 @@ test('a place that an older card could not have is left out of it', () => {
 });
 
 test('a newer card says so', () => {
-  assert.equal(unpack('BREAM:C4ANYTHING'), 'newer');
+  assert.equal(unpack('BREAM:C5ANYTHING'), 'newer');
   assert.equal(unpack('BREAM:C9'), 'newer');
 });
 
@@ -243,7 +267,7 @@ test('an island that a later Bream has is a newer card; the first in the new kin
 
 test('every island has its number here, and none ever moves', () => {
   require('../modules/bream-island/game/isles.js');
-  assert.deepEqual(ISLES.slice(0, 4), ['home', 'japon', 'ouest', 'hiver']);
+  assert.deepEqual(ISLES.slice(0, 7), ['home', 'japon', 'ouest', 'hiver', 'maree', 'braise', 'minuit']);
   assert.deepEqual(window.ISLES.map(({ id }) => id), ISLES);
   assert.ok(ISLES.length <= 16, 'a number has four bits');
 });

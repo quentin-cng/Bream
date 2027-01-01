@@ -3,7 +3,7 @@
   {"first":"@shell.js"},
   {"first":"@app.js"},
   {"until":"greeted === 1"},
-  {"eval":"window.own = () => JSON.parse(JSON.parse(localStorage.getItem('app-saves')).own); window.ids = () => S.pieces.map((p) => p.id).join(); window.six = [['house',2,0],['puits',2,1],['etal',0,2],['verger',1,2]]; JSON.stringify(window.ISLES.map((i) => [i.id, i.opens]))","expect":"[[\"home\",0],[\"japon\",6],[\"ouest\",12],[\"hiver\",18]]"},
+  {"eval":"window.own = () => JSON.parse(JSON.parse(localStorage.getItem('app-saves')).own); window.ids = () => S.pieces.map((p) => p.id).join(); window.six = [['house',2,0],['puits',2,1],['etal',0,2],['verger',1,2]]; JSON.stringify(window.ISLES.map((i) => [i.id, i.opens]))","expect":"[[\"home\",0],[\"japon\",6],[\"ouest\",12],[\"hiver\",18],[\"maree\",24],[\"braise\",30],[\"minuit\",36]]"},
 
   {"note":"Nothing of one's own is painted yet: the other islands are closed, and the page says for how long. What stood there from the beginning does not count."},
   {"eval":"app.status = 'asked'; fromApp({ type: 'health', status: 'asked' }); begin({ ...fresh(), seen: true, linked: true, book: Steps.begin(), walked: 900, order: 7, pieces: [...begun('home').pieces, ...painted(six).map((p, i) => ({ ...p, order: 3 + i }))] }); save(); JSON.stringify([paintedByMe(S), missingFor('japon', S), missingFor('hiver', S), openIsles(S), travel('japon')])","expect":"[4,2,14,1,false]"},
@@ -12,7 +12,7 @@
   {"tap":"#sail"},
   {"wait":1200},
   {"picture":"i02-page"},
-  {"eval":"window.pageSays = () => [...document.querySelectorAll('#isles-foot b, #isles-foot small, #isles-go')].map((one) => one.textContent).join(' | ') + (document.getElementById('isles-go').disabled ? ' (no)' : ''); window.pageShows = () => [...document.querySelectorAll('.hang')].map((one) => Math.round(one.getBoundingClientRect().width / document.getElementById('isles-stage').clientWidth * 100)).join(); JSON.stringify([[...document.querySelectorAll('.isle')].map((b) => b.getAttribute('aria-label')), [...document.querySelectorAll('.hang')].map((b) => b.classList.contains('far')), pageSays(), pageShows()])","expect":"[[\"Ton île\",\"L’île japonaise, encore 2 dessins à peindre\",\"Le Far West, encore 8 dessins à peindre\",\"L’île d’hiver, encore 14 dessins à peindre\"],[false,true,true,true],\"Ton île | Tu es ici · 7 sur 19 | Revenir ici\",\"95,36,27,27\"]"},
+  {"eval":"window.pageSays = () => [...document.querySelectorAll('#isles-foot b, #isles-foot small, #isles-go')].map((one) => one.textContent).join(' | ') + (document.getElementById('isles-go').disabled ? ' (no)' : ''); window.pageShows = () => [...document.querySelectorAll('.hang')].map((one) => Math.round(one.getBoundingClientRect().width / document.getElementById('isles-stage').clientWidth * 100)).slice(0, 4).join(); JSON.stringify([[...document.querySelectorAll('.isle')].map((b) => b.getAttribute('aria-label')), [...document.querySelectorAll('.hang')].map((b) => b.classList.contains('far')), pageSays(), pageShows()])","expect":"[[\"Ton île\",\"L’île japonaise, encore 2 dessins à peindre\",\"Le Far West, encore 8 dessins à peindre\",\"L’île d’hiver, encore 14 dessins à peindre\"],[false,true,true,true],\"Ton île | Tu es ici · 7 sur 19 | Revenir ici\",\"95,36,27,27\"]"},
   {"note":"A finger on the one far away, up at the right, draws it near; what stands on the paper follows. One that is closed cannot be gone to, by the button or by a touch."},
   {"eval":"const at = document.getElementById('isles-stage').getBoundingClientRect(); const far = document.querySelectorAll('.hang')[1].getBoundingClientRect(); const x = Math.min(far.left + far.width / 2, at.right - 20); document.elementFromPoint(x, far.top + far.height / 2).dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 1, clientX: x, clientY: far.top + far.height / 2 })); 1"},
   {"until":"pageShows() === '36,95,36,27'"},
@@ -51,7 +51,7 @@
   {"until":"!crossing"},
   {"wait":600},
   {"picture":"i05-japon"},
-  {"eval":"JSON.stringify([isleOf(S), worn, ids(), S.shelf.length, S.walked, S.order, CARDS.length, own().isle, own().isles.home.pieces.length, own().isles.home.shelf.length, own().walked])","expect":"[\"japon\",\"japon\",\"grove,prairie,pond\",0,900,10,10,\"japon\",9,1,900]"},
+  {"eval":"JSON.stringify([isleOf(S), worn, ids(), S.shelf.length, S.walked, S.order, CARDS.length, own().isle, own().isles.home.pieces.length, own().isles.home.shelf.length, own().walked])","expect":"[\"japon\",\"japon\",\"grove,prairie,pond\",0,900,10,16,\"japon\",9,1,900]"},
 
   {"note":"Steps paint here, once; the serre that was begun at home waits with the paint it had."},
   {"eval":"S.pieces.push({ id: CARDS.find((k) => !owned().some((p) => p.id === k.id)).id, x: 1, y: 2, paint: 0, order: S.order }); S.order += 1; begin(S); save(); app.total = app.today = 250; fromApp({ type: 'awake' }); 1"},
@@ -64,7 +64,7 @@
   {"tap":"#sail"},
   {"wait":1500},
   {"picture":"i06-page-two"},
-  {"eval":"pageSays()","expect":"L’île japonaise | Tu es ici · 3 sur 10 | Revenir ici"},
+  {"eval":"pageSays()","expect":"L’île japonaise | Tu es ici · 3 sur 16 | Revenir ici"},
   {"tap":"[data-to=home]"},
   {"until":"pageShows() === '95,36,27,27'"},
   {"eval":"pageSays()","expect":"Ton île | 9 sur 19 | Y aller"},
@@ -79,7 +79,7 @@
   {"eval":"localStorage.setItem('x', '1'); const { isle, isles, everywhere, ...old } = S; kept.own = null; JSON.stringify([isleOf(old), paintedByMe(old), Object.keys(tidy({ japon: { pieces: 7 }, mars: null, ouest: { pieces: [], shelf: [] } }))])"},
 
   {"note":"To try them: all are open. Pictures that do not come: the clouds open over the island one was on."},
-  {"eval":"fromApp({ type: 'try', what: 'isles', on: true }); JSON.stringify([missingFor('hiver', S), openIsles(S), islandState().everywhere])","expect":"[0,4,true]"},
+  {"eval":"fromApp({ type: 'try', what: 'isles', on: true }); JSON.stringify([missingFor('hiver', S), openIsles(S), islandState().everywhere])","expect":"[0,7,true]"},
   {"eval":"window.PACKED = () => Promise.reject(new Error('no net')); window.warnBefore = console.warn; console.warn = () => {}; travel('hiver')","expect":true},
   {"until":"!crossing"},
   {"wait":300},
@@ -92,5 +92,22 @@
   {"eval":"travel('ouest')","expect":true},
   {"until":"!crossing && isleOf(S) === 'ouest'"},
   {"wait":500},
-  {"picture":"i10-ouest"}
+  {"picture":"i10-ouest"},
+
+  {"note":"And the three that came later, each with its beginning."},
+  {"eval":"travel('maree')","expect":true},
+  {"until":"!crossing && isleOf(S) === 'maree'"},
+  {"wait":500},
+  {"eval":"JSON.stringify([worn, ids(), CARDS.length, S.pieces.every(finished)])","expect":"[\"maree\",\"grove,ancre,pond\",9,true]"},
+  {"picture":"i11-maree"},
+  {"eval":"travel('braise')","expect":true},
+  {"until":"!crossing && isleOf(S) === 'braise'"},
+  {"wait":500},
+  {"eval":"JSON.stringify([worn, ids(), CARDS.length, S.pieces.every(finished)])","expect":"[\"braise\",\"grove,geyser,pond\",9,true]"},
+  {"picture":"i12-braise"},
+  {"eval":"travel('minuit')","expect":true},
+  {"until":"!crossing && isleOf(S) === 'minuit'"},
+  {"wait":500},
+  {"eval":"JSON.stringify([worn, ids(), CARDS.length, S.pieces.every(finished)])","expect":"[\"minuit\",\"grove,lit,pond\",9,true]"},
+  {"picture":"i13-minuit"}
 ]

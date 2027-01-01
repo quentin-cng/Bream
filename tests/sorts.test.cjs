@@ -32,13 +32,22 @@ test('every card has its place in one sort, and in one group at most', () => {
 });
 
 test('nobody is ever stuck: at any number of painted drawings there is an open one that is not painted yet', () => {
-  for (let painted = 0; painted < cards.length - 3; painted += 1) {
+  for (let painted = 0; painted < handOf('home').length - 3; painted += 1) {
     const open = handOf('home').filter((id) => window.opensAfter(id) <= painted);
     const given = window.ISLES[0].starts.length;
     assert.ok(open.length - given > painted, `with ${painted} painted only ${open.length - given} could be`);
   }
   for (const { id, starts } of window.ISLES) for (const [card] of starts) assert.equal(window.opensAfter(card), 0, `${id} begins with ${card}`);
   for (const id of ['prairie', 'puits', 'etal']) assert.equal(window.opensAfter(id), 0, 'the first start offers it');
+});
+
+test('there is always somewhere to walk to: until everything is painted, some open island has an open card', () => {
+  const isles = window.ISLES.map(({ id, opens, starts }) => ({ opens, given: new Set(starts.map(([card]) => card)), hand: handOf(id) }));
+  const all = isles.reduce((sum, { hand, given }) => sum + hand.length - given.size, 0);
+  for (let painted = 0; painted < all; painted += 1) {
+    const could = isles.filter(({ opens }) => opens <= painted).reduce((sum, { hand, given }) => sum + hand.filter((id) => !given.has(id) && window.opensAfter(id) <= painted).length, 0);
+    assert.ok(could > painted, `with ${painted} painted only ${could} could be`);
+  }
 });
 
 test('what opens goes by the drawings painted on all islands; what one has had stays open', () => {

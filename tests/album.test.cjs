@@ -39,7 +39,7 @@ const { spanOf } = require('../src/places/week/weeks.ts');
 
 test('every who of the pieces has a name, every piece words', () => {
   const everyone = new Set(PIECES.flatMap((p) => (p.who ?? []).map(([name]) => name)));
-  assert.equal(everyone.size, 19);
+  assert.equal(everyone.size, 19 + 24, 'nineteen on the first island, four more on each other one');
   for (const who of everyone) assert.ok(nameOf(who), who);
   for (const { id } of PIECES) assert.notEqual(piece(id).the, piece('nothing').the, `${id} has no words`);
 });
