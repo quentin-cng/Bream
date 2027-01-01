@@ -49,10 +49,14 @@ test('every piece of the island has its number and its price here, and no number
 });
 
 test('the places of a card are the island’s own, in any island one can build', () => {
-  const all = Array.from({ length: 31 }, (_, i) => placeOf(i));
-  assert.equal(new Set(all.map(({ x, y }) => `${x},${y}`)).size, 31);
-  // game.js: x, y ≥ 0, side by side at most two apart, x + y at most 12.
-  assert.ok(all.every(({ x, y }) => x >= 0 && y >= 0 && Math.abs(x - y) <= 2 && x + y <= 12));
+  const [broad, rows, places] = ['BROAD', 'ROWS', 'PLACES'].map((name) => Number(new RegExp(`const ${name} = (\\d+);`).exec(fs.readFileSync(require.resolve('../modules/bream-island/game/game.js'), 'utf8'))[1]));
+  const game = [];
+  for (let x = 0; x <= rows; x += 1) for (let y = 0; x + y <= rows; y += 1) if (Math.abs(x - y) <= broad) game.push(`${x},${y}`);
+  assert.equal(game.length, places);
+  const all = Array.from({ length: places }, (_, i) => placeOf(i));
+  assert.deepEqual(all.map(({ x, y }) => `${x},${y}`).sort(), game.sort());
+  // And those that came in the second step, no further than two to the side, are where the cards of then have them.
+  assert.deepEqual(all.slice(19, 31), Array.from({ length: 12 }, (_, i) => (i % 2 ? { x: (i - 1) / 2, y: (i - 1) / 2 + 2 } : { x: i / 2 + 2, y: i / 2 })));
   // The first nineteen are where the cards of the first island have them.
   const first = Array.from({ length: 19 }, (_, i) => ({ x: Math.floor(i / 3) + (i % 3 === 1 ? 1 : 0), y: Math.floor(i / 3) + (i % 3 === 2 ? 1 : 0) }));
   assert.deepEqual(all.slice(0, 19), first);
@@ -105,6 +109,20 @@ test('the code stays small: at most 160 signs for nineteen places or a painted f
   assert.ok(whole(1).length <= 170 && whole(0.5).length <= 200, `${whole(1).length} ${whole(0.5).length}`);
 });
 
+test('an island broader than the older cards can tell has a newer card, all others keep the one their friends can read', () => {
+  const on = (places, share = 1) => places.map((i) => piece(ids[i % ids.length], i, price[ids[i % ids.length]] * share));
+  const all = Array.from({ length: 41 }, (_, i) => i);
+  const text = pack(card({ name: 'é'.repeat(24), steps: 1234567, pieces: on(all, 0.5) }));
+  assert.ok(text.startsWith('BREAM:C3') && text.length <= 240, `${text.length}`);
+  assert.deepEqual(unpack(text).pieces, on(all, 0.5));
+  assert.equal(unpack(pack(card({ pieces: on([0, 40]) }))).isle, undefined);
+  const away = unpack(pack(card({ isle: 'ouest', pieces: on([0, 31, 40]) })));
+  assert.deepEqual([away.isle, away.pieces], ['ouest', on([0, 31, 40])]);
+  assert.ok(pack(card({ pieces: on(all.slice(0, 31)) })).startsWith('BREAM:C1'));
+  assert.ok(pack(card({ isle: 'japon', pieces: on(all.slice(0, 31)) })).startsWith('BREAM:C2'));
+  for (let cut = 8; cut < text.length; cut += 1) assert.equal(unpack(text.slice(0, cut)), null, `cut at ${cut}`);
+});
+
 test('what no card can say is left out of it', () => {
   const sent = card({ pieces: [piece('grove', 0), { id: 'licorne', x: 1, y: 0, paint: 1 }, { id: 'pond', x: 5, y: 1, paint: 1 }, { id: 'pond', x: 0, y: 0, paint: 2000 }, { id: 'puits', x: 0.5, y: 0, paint: 1 }] });
   assert.deepEqual(unpack(pack(sent)).pieces, [piece('grove', 0)]);
@@ -115,8 +133,12 @@ test('a piece of a later Bream is left out, the rest is there', () => {
   assert.deepEqual(got.pieces, [piece('grove', 0), piece('pond', 2, 1000)]);
 });
 
+test('a place that an older card could not have is left out of it', () => {
+  assert.deepEqual(unpack(byHand([...head, [2, 5], ...one(4, 0), ...one(7, 31)])).pieces, [piece('grove', 0)]);
+});
+
 test('a newer card says so', () => {
-  assert.equal(unpack('BREAM:C3ANYTHING'), 'newer');
+  assert.equal(unpack('BREAM:C4ANYTHING'), 'newer');
   assert.equal(unpack('BREAM:C9'), 'newer');
 });
 

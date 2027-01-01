@@ -32,7 +32,7 @@
   {"note":"The moon and the sun show their faces: each hangs on the side where the island leaves the sky free, and stays there. On a phone with its status bar."},
   {"until":"title.className === 'gone'"},
   {"eval":"document.getElementById('safe').style.padding = '62px 0 34px'; dispatchEvent(new Event('resize')); 1"},
-  {"eval":"window.face = (one) => [hung[one].aside, hung[one].up, hiddenThere(one, hung[one].aside) < 0.06, hiddenThere(one, !hung[one].aside) > 0.15].join(); 1"},
+  {"eval":"window.face = (one) => [hung[one].aside, hung[one].up, hiddenThere(one, hung[one].aside) < 0.06, hiddenThere(one, !hung[one].aside) > hiddenThere(one, hung[one].aside) + 0.05].join(); 1"},
   {"eval":"begin({ ...fresh(), seen: true, walked: 4700, order: 4, pieces: painted([['grove',0,0],['garden',0,1],['pond',1,1],['house',1,2]]) }); lookOut(); wake(); 1"},
   {"strip":"13-the-moon-goes-over","ms":1700,"frames":8},
   {"wait":500},

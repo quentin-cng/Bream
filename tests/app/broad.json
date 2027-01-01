@@ -1,5 +1,5 @@
 [
-  {"note": "The full island of 31 places behind the app’s screens, what was put away among the drawings, and all of it on a postcard that can be read again. Needs broad.js."},
+  {"note": "The full island of 41 places behind the app’s screens, what was put away among the drawings, and all of it on a postcard that can be read again. Needs broad.js."},
   {"first": "@../island/noon.js"},
   {"first": "@broad.js"},
   {"first": "@friends.js"},
@@ -7,7 +7,7 @@
   {"until": "pictured()"},
   {"wait": 1500},
   {"picture": "01-home"},
-  {"eval": "JSON.stringify([keep().island.pieces.length, keep().island.shelf.map((one) => one.id), keep().island.places])", "expect": "[31,[\"phare\",\"maison-3\"],0]"},
+  {"eval": "JSON.stringify([keep().island.pieces.length, keep().island.shelf.map((one) => one.id), keep().island.places])", "expect": "[41,[\"phare\",\"maison-3\"],0]"},
   {"tap": "=Amis"},
   {"wait": 700},
   {"tap": "=Montrer mon île"},
