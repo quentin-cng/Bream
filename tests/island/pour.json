@@ -22,7 +22,7 @@
   {"wait":200},
   {"eval":"app.total = app.today = 5433; fromApp({ type: 'awake' }); 1"},
   {"wait":5600},
-  {"eval":"JSON.stringify([pour, +S.pieces[3].paint.toFixed(6), S.bank, Math.round(tally)])","expect":"[null,5433,0,5433]"},
+  {"eval":"JSON.stringify([pour, +S.pieces[3].paint.toFixed(6), S.bank, today().phone + today().finger])","expect":"[null,5433,0,5433]"},
   {"note":"Not a part of a step is lost on the way, however often it pours."},
   {"eval":"app.total = app.today = 5440; fromApp({ type: 'awake' }); 1"},
   {"wait":2900},

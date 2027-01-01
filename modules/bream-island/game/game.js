@@ -73,7 +73,7 @@ function painted(list) {
   return pieces;
 }
 
-// pieces: { id, x, y, paint: steps it has had, order, who }. shelf: the same, put away: their cards bring them back as they were. bank: steps that no drawing has had yet. walked: all that the finger has walked.
+// pieces: { id, x, y, paint: steps it has had, order, day: when it was laid, for film.js, who }. shelf: the same, put away: their cards bring them back as they were. bank: steps that no drawing has had yet. walked: all that the finger has walked.
 // isle: which island this is, isles: one's others, by id, each { pieces, shelf }; everywhere: all are open, to try them (voyage.js). order: the
 // next drawing's number, on whichever island: no two have the same but those that were there from the beginning, 0 to 2.
 // seen: a drawing has been placed. day: the steps of this day, { key, phone, finger }. linked: Apple Health may be read; book: which of its steps
@@ -120,7 +120,7 @@ function load() {
 let S = load();
 
 function save(island = S, slot = shown) {
-  if (slot === 'visit') return;
+  if (slot === 'visit' || slot === 'film') return;
   kept[slot] = island;
   Phone.save(slot, JSON.stringify(island, (key, value) => (key.startsWith('_') ? undefined : value)));
   if (slot === 'own') tellIsland();
@@ -144,26 +144,43 @@ const pieceAt = (cell, list = S.pieces) => list.find((p) => same(p, cell));
 const worldOf = ({ x, y }) => ({ x: ((x - y) * W) / 2, y: ((x + y) * W) / 4 });
 const byDepth = (a, b) => a.x + a.y - (b.x + b.y) || a.x - b.x; // whole places and points between them
 
-function inOnePart(cells) {
-  const seen = [cells[0]];
-  for (let i = 0; i < seen.length; i++) {
-    for (const next of around(seen[i])) if (pieceAt(next, cells) && !pieceAt(next, seen)) seen.push(pieceAt(next, cells));
+// In how many parts these cells lie: what touches side by side is one.
+function partsOf(cells) {
+  const seen = [];
+  let parts = 0;
+  for (const cell of cells) {
+    if (seen.includes(cell)) continue;
+    parts += 1;
+    for (let i = seen.push(cell) - 1; i < seen.length; i += 1) {
+      for (const next of around(seen[i])) { const one = pieceAt(next, cells); if (one && !seen.includes(one)) seen.push(one); }
+    }
   }
-  return seen.length === cells.length;
+  return parts;
 }
+// The island stays in one part. One that has come apart (a version that was only tried out let it) comes no further apart, and can be joined again.
+const staysWhole = (cells) => partsOf(cells) <= partsOf(S.pieces);
 
 // Free places that touch a piece and would leave the island in one part.
 function freePlaces(others) {
   const found = [];
+  const whole = staysWhole(others); // then one more beside them changes nothing
   for (const piece of others) {
-    for (const cell of around(piece)) {
-      if (!pieceAt(cell, S.pieces) && !pieceAt(cell, found) && inOnePart([...others, cell])) found.push(cell);
-    }
+    for (const cell of around(piece)) if (!pieceAt(cell, S.pieces) && !pieceAt(cell, found) && (whole || staysWhole([...others, cell]))) found.push(cell);
   }
   return found;
 }
 
 const drawings = () => S.pieces.filter((p) => !finished(p)).sort((a, b) => a.order - b.order);
+// What these still take, all together.
+const owing = () => drawings().reduce((sum, p) => sum + KIND[p.id].steps - p.paint, 0);
+
+// One at a time: while a drawing waits for steps that nobody has walked yet, no other is begun on that island. The card of one that was painted
+// before it was put away may still bring it back.
+const waits = () => owing() > S.bank + 0.5;
+function mustWait(id) {
+  const back = storedFor(id).at(-1);
+  return !(back && finished(back)) && waits();
+}
 
 // ---------------------------------------------------------------- screen and camera
 
@@ -256,7 +273,17 @@ function closeUp(piece, z = clamp(fit(S.pieces, false).z * 1.35, cam.z, 1.5)) {
 }
 
 // Someone who lives here, close by: the feet a little below the middle, so that there is air for what is said.
-function closeTo({ piece, name }) {
+function closeTo(one) {
+  const to = closeOn(one);
+  const kind = mayGrow();
+  if (!kind) return to;
+  // The button that makes the drawing larger is under it, not over it.
+  const [, by, , bh] = KIND[one.piece.id].box;
+  const edge = (v) => to.y + (worldOf(one.piece).y + (v - MID) * SIDE) * to.z;
+  const over = edge(by + bh) + 6 - growButton(kind).y;
+  return { ...to, y: to.y - clamp(over, 0, Math.max(0, edge(by) - safe.top - 10)) };
+}
+function closeOn({ piece, name }) {
   const wide = fit(S.pieces, false).z;
   if (!name) return closeUp(piece, clamp(wide * 1.75, 1.2, 1.8));
   const z = clamp(wide * 1.9, 1.3, 2);
@@ -285,20 +312,21 @@ const landZoom = () => (alone ? Math.max(targetZoom(), gameZoom()) : targetZoom(
 const skyFor = (z) => ease(clamp((1 - z) / 0.06));
 const smallSky = () => (roam ? roam.sky : glide?.sky !== undefined ? lerp(glide.sky, skyFor(glide.to.z), ease(clamp((now() - glide.at) / glide.ms))) : skyFor(cam.z));
 
-// The sun hangs on the left and the moon on the right. Where the island, a counter or a button would hide some of it, it goes over to
+// The sun hangs on the left and the moon on the right. Where the island, the paper with the steps or a button would hide some of it, it goes over to
 // the other side.
 const hung = { sun: { aside: false, goes: false, up: 1 }, moon: { aside: false, goes: false, up: 1 } };
 let hangAgain = true; // the island does not lie as it did when they were hung
-let hungBeside = 0; // how far the counters reached then: they grow with their numbers
+let hungBeside = 0; // how far that paper reached then: it grows with its number
 const pillsEnd = () => { if (!figures) return 0; const { x, w } = sparePill(); return x + w; };
 const airNow = (t) => {
   const [sun, moon] = [hung.sun, hung.moon].map(({ aside, up }) => ({ aside, up: Math.min(greeted, up, whole) }));
   return { t, dusk, drift: drift.clouds, small: smallSky(), sun, moon };
 };
 
-// Under the counters, the three dots or, in the app, the button with the moon.
+// Under the steps that wait, the three dots or, in the app, the button with the moon.
 function underPaper(x, y) {
-  if (figures && [counterPill(), sparePill()].some((p) => x > p.x && x < p.x + p.w && y > p.y && y < p.y + p.h)) return true;
+  const p = sparePill();
+  if (figures && x > p.x && x < p.x + p.w && y > p.y && y < p.y + p.h) return true;
   return (Phone.shell ? [30, 84, 138] : [30]).some((down) => Math.hypot(x - (width - 32), y - safe.top - down) < 20);
 }
 
@@ -360,7 +388,7 @@ function moveLand(dt) {
   for (const [key, place] of reach) {
     const goal = wanted.has(key) ? 1 : 0;
     if (place.k === goal) continue;
-    if (!goal && place.k === 1) place.from = near(place) || goals[0];
+    if (!goal && place.k === 1) Object.assign(place, { from: near(place) || place, shrinks: !near(place) }); // beside nothing it goes where it lies
     // On a soft spring: a little past its place, then back. On the way home it is gone when it is in.
     for (let i = 0; i < 2; i += 1) {
       place.speed += ((goal - place.k) * 225 - place.speed * 21.6) * (dt / 2);
@@ -388,7 +416,7 @@ function growLand() {
 }
 
 function drawLand(rough, zoom = rough ? targetZoom() : landZoom()) {
-  const cells = [...reach.values()].map(({ x, y, from, k }) => ({ x: lerp(from.x, x, k), y: lerp(from.y, y, k) }));
+  const cells = [...reach.values()].map(({ x, y, from, k, shrinks }) => ({ x: lerp(from.x, x, k), y: lerp(from.y, y, k), ...(shrinks && { grown: k }) }));
   const form = rough ? Land.shape(cells) : landOf(cells);
   const { left, right, back, tip } = form.outer;
   const x = left * U - 3;
@@ -834,7 +862,6 @@ let stamps = []; // painted just now: { piece, at, fresh: who moved in }
 let puffs = []; // dust: { x, y, at, small: from under somebody small }
 let pour = null; // steps of the bank on their way into the drawings: { rate: steps a second }
 let pourFrom = 0; // they wait for a new drawing to have landed
-let tally = 0; // what the counter shows; it climbs with the painting
 let savedAt = 0;
 
 // A drawing is painted: everybody stops, the camera comes close, and goes back when it has been admired. { piece, at }
@@ -902,19 +929,15 @@ function walkOn(t, dt) {
     S.walked += steps;
     S.bank += steps;
     today().finger += steps;
-    tally += steps;
     if (t - savedAt > 1000) { savedAt = t; save(); }
   }
   const waiting = drawings();
   if (walking || S.bank < 1 || t < pourFrom || !waiting.length || crossing || drag || flights.length || landing || party || greeted < 1) pour = null;
   else if (!pour && !glide && !meeting && !roam) {
-    const all = Math.min(S.bank, waiting.reduce((sum, p) => sum + KIND[p.id].steps - p.paint, 0));
+    const all = Math.min(S.bank, owing());
     pour = { rate: all / clamp(all / 1500, 2, 4.5) };
   }
   const rate = fingers ? Math.max(PACE, S.bank * 3) : pour ? pour.rate * (quiet.matches || alone ? 1 : walk) : 0;
-  const before = S.bank;
-  const says = today().phone + today().finger;
-  const owed = says - tally;
   if (rate) {
     const take = Math.min(S.bank, rate * dt);
     S.bank += paint(take, t) - take;
@@ -924,9 +947,7 @@ function walkOn(t, dt) {
       S.bank = Math.round(S.bank);
       save();
     }
-    if (before > 0) tally += (owed * take) / before; // two pictures in the same moment: nothing was walked in between
-  } else if (owed < 0 || S.bank < 1 || !waiting.length) tally += owed * (1 - Math.exp(-dt * 7));
-  if (Math.abs(owed) < 1) tally = says;
+  }
   // First the boots come down on the clouds, then it walks; after a little rest it floats again. Not while something is carried: the view may
   // not move under the finger.
   const strides = fingers || Boolean(pour) || strolls();
@@ -1092,8 +1113,12 @@ function legs() {
   return [-1, 1].map((side, i) => {
     // The hip sits deep in the rock over its whole width, so the leg comes out from behind it.
     // Both stand a little to the left, clear of the button that makes them walk.
-    const px = middle - 0.08 + side * Math.min(0.5, (right - left) * 0.18);
-    const hip = toScreen({ x: px * U, y: (Math.min(...[-0.16, -0.08, 0, 0.08, 0.16].map((d) => form.under(px + d))) - 0.3) * U });
+    // Where the island has come apart there may be only sky: then under the nearest rock.
+    const rockAt = (x) => Math.min(...[-0.16, -0.08, 0, 0.08, 0.16].map((d) => form.under(x + d)));
+    const wanted = middle - 0.08 + side * Math.min(0.5, (right - left) * 0.18);
+    let px = wanted;
+    for (let far = 0.1; rockAt(px) < -1e8 && far < right - left; far += 0.1) px = [wanted + side * far, wanted - side * far].find((x) => rockAt(x) > -1e8) ?? wanted;
+    const hip = toScreen({ x: px * U, y: (rockAt(px) - 0.3) * U });
     const phase = (stride + i * 0.5) % 1;
     const swing = phase < 0.5 ? 0 : (phase - 0.5) * 2;
     // Walking to the left: the foot on the ground slides back to the right, the other swings forward.
@@ -1288,7 +1313,7 @@ function meet(piece, name) {
   const first = dusk > 0.5 ? 0 : Number(Clock.day().slice(-2)); // not the same one every morning
   const says = name && talks() ? list[(first + (spoken[name] = (spoken[name] ?? -1) + 1)) % list.length] : '';
   const near = meeting && !meeting.left && meeting.piece === piece && meeting.name === name;
-  meeting = { piece, name, says, at: now(), ms: says ? 3000 + 45 * says.length : 4000, near };
+  meeting = { piece, name, says, at: now(), ms: Math.max(says ? 3000 + 45 * says.length : 4000, upgradeOf(piece.id) && shown === 'own' ? 6500 : 0), near };
   hush();
   if (says && !S.hints.meet) { S.hints.meet = 1; save(); }
   if (!near && !(stand > 0)) frameIsland(framed, false, 700);
@@ -1543,7 +1568,7 @@ let dusk = 0; // 0 day, 1 evening. The game opens by day, like the launch pictur
 let dark = false; // it is dark outside too, and a drawing of one's own stands there: the first start is by day
 let chosen = null; // evening or not, as the menu or the button with the moon says, until night or day comes outside
 let lastLook = ''; // which day it was there, and whether it was dark
-const isEvening = () => chosen ?? dark;
+const isEvening = () => (film ? filmDark() : chosen ?? dark); // in the film of the island days and nights go by
 // It falls when it is dark outside, but not before a drawing of one's own has been placed: the app's first pages and pictures are by day.
 const hasEvenings = (pieces) => pieces.some((p) => p.order >= 3);
 // What one has, put away or not.
@@ -1554,7 +1579,7 @@ function lookOut() {
   const look = `${Clock.day()} ${Clock.dark()}`;
   if (lastLook && look !== lastLook) chosen = null;
   lastLook = look;
-  if (!party) dark = shown === 'visit' ? Clock.dark() : darkOn(allOwned(S));
+  if (!party && !film) dark = shown === 'visit' ? Clock.dark() : darkOn(allOwned(S));
 }
 
 function drawEvening(t) {
@@ -1769,6 +1794,7 @@ function drawWater(pond, t) {
 
 // Another island comes on the screen; each keeps its own save.
 function showIsland(which) {
+  endFilm();
   save();
   const was = shown;
   shown = which;
@@ -1788,7 +1814,6 @@ function begin(state) {
   outings = [];
   nextOuting = OUT.first;
   hand = { scroll: 0, speed: 0, back: null };
-  tally = today().phone + today().finger;
   lookOut();
   if (!ground) return; // the pictures are still coming: start() makes the land
   const other = wear(isleOf(S));
@@ -1815,6 +1840,7 @@ function visit(card, title) {
   }
   if (!pieces.length) return;
   for (const piece of pieces) if (finished(piece)) moveIn(piece, pieces, []);
+  endFilm();
   letGo();
   save();
   Menu.close();
@@ -1915,19 +1941,21 @@ function drawGame(t) {
   for (const piece of inOrder(S.pieces)) drawSmoke(piece, t);
   if (weather) Weather.shine(ctx, weather);
   if (whole < 1) { // what lies over the island comes when all the rest is there; the hand rises with it
-    if (whole > 0 && shown !== 'visit') drawHand(t, 1 - ease(whole));
+    if (whole > 0 && shown !== 'visit' && shown !== 'film') drawHand(t, 1 - ease(whole));
     drawStamps(t); // but what has just been painted is seen on the island alone too
     return;
   }
   if (shown === 'visit') { drawTag(); drawMeeting(t); return; } // nothing to take, to walk or to count
+  if (film) { drawFilm(); return; }
   drawLabel(t);
-  drawHand(t);
+  drawHand(t, 1 - ease(clamp((t - filmGone) / 450)));
   drawWalk(t);
   drawStamps(t);
   drawCounter();
   drawCarried(t);
-  drawSaid(t);
   drawMeeting(t);
+  drawGrow();
+  drawSaid(t);
 }
 
 // Where something is on its way home: k is how much of the way it has gone.
@@ -2019,7 +2047,7 @@ function aim() {
     at.x = lerp(at.x, c.x, 0.32);
     at.y = lerp(at.y, c.y - 14 * z, 0.32);
     drag.turn = clamp((c.x - at.x) / 400, -0.08, 0.08);
-  } else { // never out of the picture, nor under the step counter
+  } else { // never out of the picture, nor under the steps that wait
     at.x = clamp(at.x, 0.3 * W * z, width - 0.3 * W * z);
     at.y = Math.max(at.y, safe.top + 100 + (MID - KIND[drag.id].box[1]) * SIDE * z);
   }
@@ -2065,7 +2093,7 @@ function takePiece(piece, finger) {
   flights = flights.filter((flight) => flight !== flying);
   piece._held = 0;
   drag = {
-    kind: 'piece', id: piece.id, piece, finger, at: now(), moved: false, upgrades: [], stores: others.length > 0 && inOnePart(others),
+    kind: 'piece', id: piece.id, piece, finger, at: now(), moved: false, upgrades: [], stores: others.length > 0 && staysWhole(others),
     start: { ...finger }, hold: { x: (at.x - finger.x) / cam.z, y: (at.y - finger.y) / cam.z },
     places: [...free, ...others.map((p) => ({ x: p.x, y: p.y }))],
     from,
@@ -2106,7 +2134,7 @@ function drop(speed = { x: 0, y: 0 }) {
     } else {
       if (piece) piece.id = upgradeOf(piece.id).id;
       else S.pieces.push((piece = { id: d.id, x: target.x, y: target.y }));
-      Object.assign(piece, { paint: 0, order: S.order++ });
+      Object.assign(piece, begunNow());
     }
     place(piece, target, from, t);
     pourFrom = t + 350;
@@ -2123,6 +2151,28 @@ function drop(speed = { x: 0, y: 0 }) {
     S.hints.moved = 1;
   }
   frameIsland();
+  save();
+}
+
+const begunNow = () => ({ paint: 0, order: S.order++, day: Clock.day() });
+
+// The button under a drawing (paper.js): it is made larger where it stands.
+function growIt() {
+  const kind = mayGrow();
+  if (!kind) return;
+  const { piece } = meeting;
+  if (waits()) {
+    Phone.feel('selection');
+    meeting.ms = Math.max(meeting.ms, now() - meeting.at + 3000);
+    say('Un dessin à la fois', 2400, () => { const { x, y, w } = growButton(kind); return { x: x + w / 2, y: y - 2 }; });
+    return;
+  }
+  const t = now();
+  const at = toScreen(worldOf(piece));
+  leaveFolk();
+  Object.assign(piece, { id: kind.id, ...begunNow() });
+  place(piece, piece, { x: at.x, y: at.y - 46 * cam.z }, t);
+  pourFrom = t + 900;
   save();
 }
 
@@ -2158,7 +2208,7 @@ function layFirst(id) {
   const near = (cell) => around(cell).filter((one) => pieceAt(one)).length;
   const cell = mineOwn || freePlaces(S.pieces).sort((a, b) => near(b) - near(a))[0];
   if (!cell) return;
-  const piece = mineOwn || { x: cell.x, y: cell.y, paint: 0, order: S.order++ };
+  const piece = mineOwn || { x: cell.x, y: cell.y, ...begunNow() };
   dry(piece);
   piece.id = id;
   if (!mineOwn) S.pieces.push(piece);
@@ -2262,6 +2312,7 @@ function down(e) {
   canvas.setPointerCapture(e.pointerId);
   wake();
   if (p.y < handTop()) stopView();
+  if (film) return;
   if (shown === 'visit') { // a finger can only greet who lives there
     const who = folkUnder(p.x, p.y);
     const greeted = who?.piece || pieceUnder(p.x, p.y);
@@ -2269,6 +2320,7 @@ function down(e) {
     else if (p.y < handTop()) touch.mode = 'sky';
     return;
   }
+  if (growAt(p)) { touch.mode = 'grow'; return; }
   const b = walkButton();
   if (walkShows() && Math.hypot(p.x - b.x, p.y - b.y) <= b.r + 6) {
     touch.mode = 'walk';
@@ -2347,7 +2399,7 @@ function move(e) {
     if (p.y < handTop() - 24) touch.mode = 'take';
   }
   if (touch.mode === 'take') {
-    if (lockOf(CARDS[touch.card].id)) { touch.mode = 'none'; tellLock(touch.card); } else {
+    if (refused(touch.card)) touch.mode = 'none'; else {
       touch.mode = 'carry';
       takeCard(CARDS[touch.card].id, p, cardRect(touch.card));
     }
@@ -2376,6 +2428,7 @@ function up(e) {
     if (drag) drop(speedOf(touch));
     else if (touch.mode === 'card') tapCard(touch.card);
     else if (touch.mode === 'tab' && tabAt(touch) === touch.tab) pickTab(touch.tab);
+    else if (touch.mode === 'grow' && growAt(touch)) growIt();
     else if (touch.mode === 'sky') touchSky(touch);
     else if (touch.mode === 'hold' && !touch.stops) {
       const out = outingOf(touch.meets, touch.who);
@@ -2419,7 +2472,7 @@ let drawn = 0;
 let busyLast = true;
 
 // The game alone has its paint and its air to be heard; at the edge of a screen of the app it paints in silence.
-const sounds = () => { const here = !alone && !Phone.away && arrived; Sound.scene({ paint: here && !party && !Voyage.open && (Boolean(pour) || walking) && drawings().length > 0, air: here ? (isEvening() ? 'night' : 'day') : null }); };
+const sounds = () => { const here = !alone && !Phone.away && arrived; Sound.scene({ paint: here && !party && !Voyage.open && (Boolean(pour) || walking) && drawings().length > 0, air: here ? ((film ? film.final : isEvening()) ? 'night' : 'day') : null }); };
 
 function wake() {
   calm = false;
@@ -2430,6 +2483,7 @@ function wake() {
 // meanwhile waits in Health. What was under way is put where it was going.
 function leave() {
   hearFirst();
+  endFilm();
   letGo();
   Voyage.close();
   endCrossing();
@@ -2443,6 +2497,7 @@ function leave() {
   Menu.close();
   save();
   if (ground) lighten(gameZoom()); // covered it may stay for hours
+  nearby.clear(); // the browser may forget them meanwhile
   Phone.away = true;
   sounds();
   cancelAnimationFrame(asked);
@@ -2461,14 +2516,6 @@ function enter() {
   lookOut();
   Menu.besides(false);
   if (was && ground) { frameIsland(framed, false, 900); greet(); }
-  // Before the cards one asks what a second drawing would do to the one that is being painted.
-  if (was && !S.hints.next && drawings().length && freePlaces(S.pieces).length) {
-    S.hints.next = 1;
-    const right = () => (byFinger() ? walkButton().x - walkButton().r - 6 : width - 12); // the button that walks stays in sight
-    const text = 'Pose le suivant, il attend son tour';
-    say(bubbleWide(text) <= right() - 12 ? text : 'Pose déjà le suivant', 3800, () => ({ x: (12 + right()) / 2, y: handTop() - 6 }), 1700);
-    save();
-  }
   if (!said && !meeting && tellGroups(2300)) save();
   Voyage.calls();
   wake();
@@ -2479,6 +2526,7 @@ function showAlone({ top, bottom, near, walks, low, again: asked }) {
   if (!(bottom - top > 40)) return;
   walks = Boolean(walks) && !quiet.matches && bottom - top > 170; // without room for legs, or for whoever wants it still: close by the drawing
   const jump = hearFirst() || Phone.away || !arrived;
+  endFilm();
   letGo();
   Voyage.close();
   endCrossing();
@@ -2511,6 +2559,7 @@ function update(t, dt) {
     }
   }
   const travels = moveCrossing(dt);
+  const films = moveFilm(t, dt);
   const roaming = moveRoam(t, dt);
   if (party && t - party.at > PARTY.stay) endParty();
   if (meeting && t - meeting.at > meeting.ms - 240) leaveFolk();
@@ -2529,15 +2578,14 @@ function update(t, dt) {
     dusk = alone && !whole && !isSeen ? evening : clamp(dusk + Math.sign(evening - dusk) * (dt / 1.5)); // the app opens at the hour it is
     Menu.dress('dusk', dusk.toFixed(3));
   }
-  if (arrived && toldEvening !== evening) { if (toldEvening !== null) tellIsland(); toldEvening = evening; Menu.lit(evening); }
+  if (arrived && !film && toldEvening !== evening) { if (toldEvening !== null) tellIsland(); toldEvening = evening; Menu.lit(evening); }
   const greets = title.classList.contains('gone') ? 1 : 0;
   greeted = Math.min(greets, greeted + dt / 0.9);
-  const counts = greets && figures && (S.linked || S.walked > 0) ? 1 : 0;
-  counted = clamp(counted + (counts ? dt : -dt) / 0.25);
-  const spares = counts || (greets && figures && spare() > 0) ? 1 : 0; // beside the counter it stays, with nothing in it too
+  const spares = greets && figures && (S.linked || S.walked > 0 || spare() > 0) ? 1 : 0; // who has walked sees it with nothing in it too
   if (spares) spareText = count(spare());
   spared = clamp(spared + (spares ? dt : -dt) / 0.25);
   moveHand(t, dt);
+  moveGrow(dt);
   if (landing && t - landing.at > 220) landing = null;
   flights = flights.filter((flight) => !home(flight, t));
   if (spots && t - spots.gone > 200) {
@@ -2570,9 +2618,9 @@ function update(t, dt) {
   if (drag) aim();
   if (papers.form && t - papers.used > 4000) newPapers();
   return Boolean(
-    travels || glide || roaming || drag || flights.length || spots || landing || landMoving || flowing || coming || going || hanging || held || (stand > 0 && (!strolls() || stand < 1)) || stamps.length || puffs.length || party || pour
-    || (replay && !replay.done) || walking || (walk > 0 && !strolls()) || whole !== all || dusk !== evening || counted !== counts || spared !== spares || greeted !== greets || handMoves() || shows || said || meeting
-    || today().phone + today().finger !== tally || (label && t - label.at < 200) || t - wet.at < 1900,
+    travels || films || t - filmGone < 500 || glide || roaming || drag || flights.length || spots || landing || landMoving || flowing || coming || going || hanging || held || (stand > 0 && (!strolls() || stand < 1)) || stamps.length || puffs.length || party || pour
+    || (replay && !replay.done) || walking || (walk > 0 && !strolls()) || whole !== all || dusk !== evening || spared !== spares || greeted !== greets || handMoves() || (offer && offer.k < 1) || shows || said || meeting
+    || (label && t - label.at < 200) || t - wet.at < 1900,
   );
 }
 
@@ -2594,7 +2642,7 @@ function frame(at) {
   let busy = true;
   try {
     if (t - seenAt > 2000) { seenAt = t; if (pale()) makePictures(); }
-    if (alone && !busyLast) readyCard();
+    if ((alone || greeted === 1) && !busyLast && !readyCard()) readyNear();
     if (crossOver()) last = now(); // it takes a while to make the other land
     busy = update(t, dt);
     if (!busy) { sharpen(); coarsen(); }
@@ -2619,6 +2667,7 @@ const landCopies = [];
 
 // All that this page draws once and keeps.
 function makePictures() {
+  nearby.clear();
   witness[1].fillRect(0, 0, 300, 300);
   owned().forEach(dry);
   for (const [id, face] of Object.entries(cardFaces)) { free(face.canvas); delete cardFaces[id]; }
@@ -2727,7 +2776,6 @@ function arrive() {
 
 function start() {
   lookOut();
-  tally = today().phone + today().finger;
   last = now();
   wear(isleOf(S));
   makePictures();

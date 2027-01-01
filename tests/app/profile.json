@@ -110,7 +110,7 @@
   {"tap":[201,852]},
   {"until":"document.querySelector('iframe').contentWindow.eval('greeted === 1')"},
   {"wait":600},
-  {"eval":"document.querySelector('iframe').contentWindow.eval('[figures, counted, spared].join()')","expect":"false,0,0"},
+  {"eval":"document.querySelector('iframe').contentWindow.eval('[figures, spared].join()')","expect":"false,0"},
   {"picture":"04-gentle-island"},
   {"eval":"document.querySelector('iframe').contentWindow.document.querySelector('#leave, [aria-label=\"Revenir\"]').click() || 1"},
   {"wait":900},

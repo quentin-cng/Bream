@@ -53,7 +53,7 @@
   {"note":"Without the numbers there are none here either, nor on the page of the islands."},
   {"eval":"fromApp({ type: 'enter', numbers: false }); window.written = []; const write = CanvasRenderingContext2D.prototype.fillText; CanvasRenderingContext2D.prototype.fillText = function (text, ...more) { written.push(String(text)); return write.call(this, text, ...more); }; 1"},
   {"wait":1200},
-  {"eval":"written.length = 0; tellLock(1); 1"},
+  {"eval":"written.length = 0; refused(1); 1"},
   {"wait":500},
   {"eval":"said.text","expect":"Peins encore un peu pour l’ouvrir"},
   {"eval":"document.getElementById('sail').click(); 1"},

@@ -98,7 +98,7 @@ function wear(isle) {
 
 // ---------------------------------------------------------------- the way there
 
-// { isle, swap, name, k: how far the clouds have closed, 0 to 1, over: the other island is there, and they open }
+// { isle, swap, name, k: how far the clouds have closed, 0 to 1, over: the other island is there, and they open, film: it is the film of this one }
 let crossing = null;
 const CLOSE = 0.6; // seconds, as in index.html
 const OPEN = 0.8;
@@ -164,7 +164,7 @@ function ashore() {
 function endCrossing() {
   const one = crossing;
   ashore();
-  if (one && !one.over && ready[one.isle]) one.swap();
+  if (one && !one.over && !one.film && ready[one.isle]) one.swap();
 }
 
 // Between two pictures. True when the island is another one now.
@@ -209,7 +209,7 @@ function travel(to) {
 // the picture, one for each island: where it stands says how near each of them is. Only transform and opacity change, which the browser does without drawing
 // anything anew, and the game behind stands still as long as the page covers it.
 const Voyage = (() => {
-  const [page, sail, shut, list, stage, foot, go, dots, skies] = ['isles', 'sail', 'shut', 'isles-list', 'isles-stage', 'isles-foot', 'isles-go', 'isles-dots', 'isles-skies'].map((id) => document.getElementById(id));
+  const [page, sail, shut, list, stage, foot, go, grows, dots, skies] = ['isles', 'sail', 'shut', 'isles-list', 'isles-stage', 'isles-foot', 'isles-go', 'isles-film', 'isles-dots', 'isles-skies'].map((id) => document.getElementById(id));
   const slot = (isle) => `sight${isle[0].toUpperCase()}${isle.slice(1)}`; // the phone takes letters only
   const sights = {}; // how each island looked when it was last seen: a picture as text
   const slides = {}; // by island: { button, hang: it and its clouds, holds: its picture, tint, air, dot, shown: what hangs there }
@@ -282,6 +282,7 @@ const Voyage = (() => {
     foot.querySelector('small').textContent = left ? drawingsLeft(left) : !all[picked] ? 'À découvrir' : [picked === at && 'Tu es ici', figures && `${done} sur ${of}`].filter(Boolean).join(' · ') || 'À toi';
     foot.querySelector('div').style.opacity = left || all[picked] ? 1 : 0;
     foot.querySelector('div i').style.transform = `scaleX(${left ? 1 - left / ISLE[picked].opens : done / of})`;
+    grows.hidden = picked !== at || !canFilm(); // film.js
     go.textContent = left ? 'Encore fermée' : picked === at ? 'Revenir ici' : all[picked] ? 'Y aller' : 'Découvrir';
     go.disabled = left > 0;
     go.classList.toggle('first', !left && picked !== at);
@@ -305,7 +306,7 @@ const Voyage = (() => {
       dot.style.transform = `scale(${(1 - 0.35 * off).toFixed(3)})`;
       dot.style.opacity = (1 - 0.5 * off).toFixed(3);
     });
-    skies.firstElementChild.style.transform = `translate3d(${(-at * 2.2).toFixed(3)}%, 0, 0)`;
+    skies.firstElementChild.style.transform = `translate3d(${((-at / (window.ISLES.length - 1)) * 8).toFixed(3)}%, 0, 0)`; // it is 9 % broader than the screen: at the last island it still reaches the edge
     const near = window.ISLES[clamp(Math.round(at), 0, window.ISLES.length - 1)].id;
     if (near !== picked) pick(near);
   }
@@ -403,6 +404,7 @@ const Voyage = (() => {
   sail.addEventListener('click', () => { Phone.feel('selection'); show(true); });
   shut.addEventListener('click', () => { if (crossing) return; Phone.feel('light'); show(false); });
   go.addEventListener('click', choose);
+  grows.addEventListener('click', () => { if (watchFilm()) { Phone.feel('light'); keep(); } }); // the page stays until the clouds have closed over it
 
   return {
     look,

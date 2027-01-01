@@ -109,5 +109,12 @@
   {"until":"!crossing && isleOf(S) === 'minuit'"},
   {"wait":500},
   {"eval":"JSON.stringify([worn, ids(), CARDS.length, S.pieces.every(finished)])","expect":"[\"minuit\",\"grove,lit,pond\",9,true]"},
-  {"picture":"i13-minuit"}
+  {"picture":"i13-minuit"},
+  {"note":"On the page of the islands the painted sky goes along, and reaches both edges of the screen at the first island as at the last, on a phone and on a broad screen."},
+  {"eval":"document.getElementById('sail').click(); window.skyEnds = async () => { const out = []; for (const at of [0, window.ISLES.length - 1]) { document.getElementById('isles-list').scrollLeft = at * 1e4; await new Promise((done) => setTimeout(done, 400)); const [sky, page] = ['#isles-skies > i', '#isles'].map((one) => document.querySelector(one).getBoundingClientRect()); out.push(sky.left <= page.left && sky.right >= page.right); } return out.join(); }; new Promise((done) => setTimeout(done, 700)).then(skyEnds)","expect":"true,true"},
+  {"picture":"i14-last"},
+  {"size":[960,600]},
+  {"wait":500},
+  {"eval":"skyEnds()","expect":"true,true"},
+  {"picture":"i15-broad"}
 ]

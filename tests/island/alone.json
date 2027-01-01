@@ -71,14 +71,13 @@
   {"wait":1200},
   {"eval":"JSON.stringify([S.pieces.length, drag, flights.length, whole, clear(8, 8), Phone.away, title.className])","expect":"[6,null,0,0,0,false,\"gone\"]"},
 
-  {"note":"Entered a second time: no title. A drawing is on its way: what the next one does is said, once."},
+  {"note":"Entered a second time: no title. A drawing is on its way, and nothing is said of it."},
   {"eval":"fromApp({ type: 'enter' }); 1"},
   {"wait":500},
   {"eval":"title.className","expect":"gone"},
-  {"until":"said && now() > said.at + 400"},
-  {"eval":"JSON.stringify([said.text, S.hints.next, drawings().length])","expect":"[\"Pose le suivant, il attend son tour\",1,1]"},
+  {"wait":1700},
+  {"eval":"JSON.stringify([said, drawings().length])","expect":"[null,1]"},
   {"picture":"next"},
-  {"eval":"fromApp({ type: 'show', top: 118, bottom: 414 }); fromApp({ type: 'enter' }); JSON.stringify([said ? said.ms < 3000 : null])","expect":"[true]"},
 
   {"note":"The evening falls on the island only, down to its lowest stone."},
   {"eval":"outside(22); fromApp({ type: 'show', top: 96, bottom: 500, near: true }); 1"},

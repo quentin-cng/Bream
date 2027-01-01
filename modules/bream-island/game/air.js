@@ -23,7 +23,7 @@ globalThis.Air = (() => {
   const CLOUDS = [[0.1, 0.27, 76, 1], [0.62, 0.34, 96, 0.7], [0.3, 0.55, 120, 1.35], [0.85, 0.76, 88, 0.9]];
 
   // Both have a face. One goes down while the other comes up. Where they hang and how large they are; then the same over an island that
-  // fills the picture: on the left under the counter, on the right beside the three dots. The large moon hangs clear of the buttons at the edge. x: from the side of the screen, y: from the top, in points.
+  // fills the picture: on the left under the steps that wait, on the right beside the three dots. The large moon hangs clear of the buttons at the edge. x: from the side of the screen, y: from the top, in points.
   const SUN = [{ x: 56, y: 104, wide: 104 }, { x: 36, y: 92, wide: 64 }, { x: 95, y: 30, wide: 58 }];
   const MOON = [{ x: 104, y: 112, wide: 88 }, { x: 40, y: 96, wide: 58 }, { x: 93, y: 31, wide: 52 }];
   // The sun on the left, the moon on the right; aside: on the other side.
