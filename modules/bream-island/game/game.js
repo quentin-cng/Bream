@@ -265,6 +265,10 @@ function frameIsland(extra = [], jump = false, ms = 600) {
 }
 
 const targetZoom = () => (glide ? glide.to.z : roam ? roam.sharp : cam.z);
+// How large the whole island is in the game. Alone behind a screen of the app it hangs smaller, but from there one comes into the game: its land
+// and its ways are made for that, so that they are sharp on the way.
+const gameZoom = () => fit(S.pieces, false, null).z;
+const landZoom = () => (alone ? Math.max(targetZoom(), gameZoom()) : targetZoom());
 // The sun and the moon become smaller as the island comes near them. The sky stays as it is while a finger moves the island.
 const skyFor = (z) => ease(clamp((1 - z) / 0.06));
 const smallSky = () => (roam ? roam.sky : glide?.sky !== undefined ? lerp(glide.sky, skyFor(glide.to.z), ease(clamp((now() - glide.at) / glide.ms))) : skyFor(cam.z));
@@ -371,14 +375,14 @@ function growLand() {
   slowLand = now() - from > 9;
 }
 
-function drawLand(rough) {
+function drawLand(rough, zoom = rough ? targetZoom() : landZoom()) {
   const cells = [...reach.values()].map(({ x, y, from, k }) => ({ x: lerp(from.x, x, k), y: lerp(from.y, y, k) }));
   const form = rough ? Land.shape(cells) : landOf(cells);
   const { left, right, back, tip } = form.outer;
   const x = left * U - 3;
   const y = back * U - 3;
   const [w, h] = [(right - left) * U + 6, (tip - back) * U + 12];
-  const res = Math.min(targetZoom() * dpr * (rough ? 0.6 : 1), 4000 / Math.max(w, h));
+  const res = Math.min(zoom * dpr * (rough ? 0.6 : 1), 4000 / Math.max(w, h));
   const [c, g] = (landSheets[rough] ||= make(1, 1));
   const [cw, ch] = [Math.ceil(w * res), Math.ceil(h * res)];
   // Growing the picture is slow, so the rough one is made with room to spare.
@@ -403,15 +407,32 @@ function putLane(g, { x, y, item, scale, flip }, unit, ox, oy, grown = 1) {
   Land.put(g, item, ox + x * unit, oy + (y / 2) * unit, unit * scale * grown, { flip });
 }
 
-// The view came nearer, and rests: the land is made as fine as it is seen.
+// How fine the two sheets are, in pixels for a point of the world.
+const fineness = () => [ground, laneSheet].map(({ canvas: c, w }) => c.width / w);
+
+// The view came nearer, and rests: the land is made as fine as it is seen. For whoever wants less motion it comes without a way there.
 function sharpen() {
-  const wanted = Math.min(targetZoom() * dpr, 4000 / Math.max(ground.w, ground.h));
-  if (!landMoving && ground.canvas.width / ground.w < wanted * 0.98) { drawLand(false); keepLanes(); }
+  const wanted = Math.min(landZoom() * dpr, 4000 / Math.max(ground.w, ground.h));
+  if (!landMoving && Math.min(...fineness()) < wanted * 0.98) { drawLand(false); keepLanes(); }
 }
 
-function keepLanes() {
+// The whole island is back, and nothing moves: what was made for the view from near is made as coarse as the game shows it.
+function coarsen() {
+  if (!touch && !roam) lighten(Math.max(cam.z, gameZoom()));
+}
+
+// The large sheets are let go, the rough one of the land that moves too. The ways are looked at as well, for theirs stays large where only the
+// land was made anew; and the falls' would become smaller only when most of them is empty.
+function lighten(zoom) {
+  if (Math.max(...fineness()) < zoom * dpr * 1.02) return;
+  drawLand(false, zoom);
+  keepLanes(zoom);
+  free(landSheets[true]?.[0], ...Object.keys(scratch).filter((name) => name.startsWith('fall')).map((name) => scratch[name][0]));
+}
+
+function keepLanes(zoom = landZoom()) {
   const { x, y, w, h } = ground;
-  const res = Math.min(targetZoom() * dpr, 4000 / Math.max(w, h));
+  const res = Math.min(zoom * dpr, 4000 / Math.max(w, h));
   const [c, g] = (landSheets.lanes ||= make(1, 1));
   c.width = Math.ceil(w * res);
   c.height = Math.ceil(h * res);
@@ -2377,6 +2398,7 @@ function leave() {
   outings = []; // the picture that the app shows now has everybody at home
   Menu.close();
   save();
+  if (ground) lighten(gameZoom()); // covered it may stay for hours
   Phone.away = true;
   sounds();
   cancelAnimationFrame(asked);
@@ -2425,7 +2447,7 @@ function showAlone({ top, bottom, near, walks, low, again: asked }) {
   lookOut();
   Menu.besides(true);
   if (asked) runReplay(asked); else forgetReplay();
-  if (ground) frameIsland([], jump, 800);
+  if (ground) { frameIsland([], jump, 800); if (jump) sharpen(); }
   if (arrived && !close) sendPictures(2000, () => alone && !alone.near && !strolls());
   wake();
 }
@@ -2518,6 +2540,7 @@ function frame(at) {
     if (t - seenAt > 2000) { seenAt = t; if (pale()) makePictures(); }
     if (alone && !busyLast) readyCard();
     busy = update(t, dt);
+    if (!busy) { sharpen(); coarsen(); }
     draw(t);
     busyLast = busy;
     drawn += 1;
