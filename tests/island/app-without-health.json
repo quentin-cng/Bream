@@ -4,6 +4,7 @@
   {"first":"@app.js"},
   {"until":"greeted === 1"},
   {"wait":100},
+  {"eval":"hand.scroll += cardRect(CARDS.findIndex((k) => k.id === 'prairie')).x - 102; 1"},
   {"drag":[[143,800],[170,650],[296,409]],"ms":600,"stop":200},
   {"wait":1100},
   {"note":"No Health on this device: the finger is all there is, and nobody is asked."},

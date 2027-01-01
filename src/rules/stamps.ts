@@ -6,6 +6,7 @@ import '../../modules/bream-island/game/pieces.js';
 import { stepsByDay } from './count';
 import { daysBetween, mondayOf } from './day';
 import { goalOn, type Goal } from './goal';
+import { allDrawings } from './isles';
 
 const { PIECES } = globalThis as unknown as { PIECES: { id: string; steps: number; on?: string }[] };
 const KIND = new Map(PIECES.map((piece) => [piece.id, piece]));
@@ -123,7 +124,8 @@ export function stampsOf({ days, today, goals, rest, island, walks, sent, receiv
   const now = seasonOf(today);
 
   // A place with colour: a painted drawing, or one that is being made larger and was painted before. One that was put away keeps its colours.
-  const painted = [...(island?.pieces ?? []), ...(island?.shelf ?? [])].filter(({ id, paint }) => {
+  // Those of all islands count.
+  const painted = (island ? allDrawings(island) : []).filter(({ id, paint }) => {
     const kind = KIND.get(id);
     return kind !== undefined && (kind.on !== undefined || paint > kind.steps - 0.5);
   }).length;

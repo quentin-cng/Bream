@@ -35,6 +35,7 @@ export function DrawingSheet({ id, toCome }: { id: string; toCome?: boolean }) {
       {who.length > 0 && <T centre>{done ? w.lives(who) : w.comes(who)}</T>}
       {done?.since ? <T soft centre>{w.since(done.since, today)}</T> : null}
       {ahead && under(id) ? <T soft centre>{w.onHouse}</T> : null}
+      {ahead && ahead.after > 0 ? <T soft centre>{gentle ? w.afterGentle : w.afterWhy(ahead.after)}</T> : null}
       {left !== undefined && (
         <View style={styles.cost}>
           {now?.finishes ? <T soft centre>{w.soonWhy}</T> : (

@@ -60,7 +60,7 @@
     paint.fillRect(100, 300, 400, 200);
     return canvas.toDataURL('image/jpeg', 0.9);
   };
-  window.newer = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAK4AAACuCAAAAACKZ2kyAAABQ0lEQVR42u3bQQ6EIAwFUO9/6ZntJJNgaVWKeawRn5sG+vH4bDUOXFxcXFxcXFxcXFxcXFzcDblHePzO/3+2siYuLm5P7klZGXLra+Li4nbmRorXuGDV18TFxd2Rm5uPi4v7bm5km4KLi/smbmVO07MaLi7uooZppHg16u/i4uLeELJGXtYoE8bFxU1xx6HpuPTED0WRaBYXF7cbN9f4mP3Uy9oiuLi4j3Djx6F4qcq1VHBxcTtw41uQSNmqFEdcXNxu3PFRZ7b1mdvW4OLi9uTOBqjxYjcd0+Li4i7l5kLWWcQtDVNcXNybufXilbuigYuL259b+QFscSaMi4u7lHvymsLPIbi4uLtzJ65l35cJ4+LiPsLNzYlfzrggSsHFxX2Qm2uYRlqouagVFxd3LbfnwMXFxcXFxcXFxcXFxcXFbTy+OtYBxuqinbIAAAAASUVORK5CYII='; // the code « BREAM:C2LATER »
+  window.newer = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAMYAAADGCAAAAACs8KCBAAABnElEQVR42u3bQRKCMAwFUO5/aT2AY+anBbTldeWgUN4mkzTxeG2xDgwMDAwMDAwMDAwMDAwMDAyMTRlHvD7v+vac5Eq+FwYGBkZ9W/el62eO7YWBgYFRB8T8N3UQH9sLAwMDY57x7Ur9fAwMDIz7A27jJTAwMDBuKWLn08G/qMUxMDAWZOSH9fOf/6K/gYGBsRSjPe5Q8rrh9WczIxgYGEsx8oA4lg7mwR0DAwNjLIBeV9zWYxwYGBgYyW1jTcq8eXnTqSEGBsamjEaiFg9kdBNTDAwMjPkXOqtkxcDAwBg7bksO+pO/JnbL5pNPDTEwMLZmJCGyDsTd5PIH/Q0MDIxlGUlx2wUk1y8ctcfAwHgMY6YcHRvgwMDAwJhZ3RI0OYw7oYjFwMDYmjEfHPOksNtywMDAwEhu6zYM8qA82FTAwMB4PCMvULvJX95suKS/gYGB8XhGfiRX//K01BADAwMjTgrrXfJvMTAwMMYO92eGLS4fYMXAwNiUMVZwdoctuqEZAwMDY8WFgYGBgYGBgYGBgYGBgYGBgbH4egOAbubrzjqPOAAAAABJRU5ErkJggg=='; // the code « BREAM:C2LATER »
   // The picture that was sent, alone over everything, to be looked at; without it, away again.
   window.full = (data) => {
     document.getElementById('full')?.remove();

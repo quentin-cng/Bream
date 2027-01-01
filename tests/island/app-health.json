@@ -7,6 +7,7 @@
   {"eval":"JSON.stringify([app.said.map((m) => m.type).filter((type) => type === 'ready' || type === 'there'), getComputedStyle(title).animationName])","expect":"[[\"ready\",\"there\"],\"none\"]"},
   {"note":"Nothing is asked before a drawing of one’s own waits for steps."},
   {"eval":"(() => { const a = document.getElementById('ask'); return a.hidden ? 'no paper' : [...a.querySelectorAll('span, small, button')].map((e) => e.textContent).filter(Boolean).join(' / '); })() + ' ' + walkShows()","expect":"no paper false"},
+  {"eval":"hand.scroll += cardRect(CARDS.findIndex((k) => k.id === 'prairie')).x - 102; 1"},
   {"drag":[[143,800],[170,650],[296,409]],"ms":600,"stop":200},
   {"wait":1300},
   {"eval":"(() => { const a = document.getElementById('ask'); return a.hidden ? 'no paper' : [...a.querySelectorAll('span, small, button')].map((e) => e.textContent).filter(Boolean).join(' / '); })()","expect":"Tes vrais pas peignent ton dessin. / Relier Apple Santé / Essayer avec le doigt"},

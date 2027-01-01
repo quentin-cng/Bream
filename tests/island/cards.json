@@ -27,6 +27,7 @@
   {"wait":900},
   {"eval":"JSON.stringify([S.pieces.length, S.pieces[3]?.id, S.seen, demo(now())])","expect":"[4,\"house\",true,null]"},
   {"note":"The second one can: it goes back into its card, and the free places show themselves once more."},
+  {"eval":"hand.scroll += cardRect(CARDS.findIndex((k) => k.id === 'prairie')).x - 102; 1"},
   {"drag":[[143,800],[150,600],[60,40]],"ms":500,"stop":200},
   {"eval":"JSON.stringify([S.pieces.length, spots !== null && spots.missed < Infinity])","expect":"[4,true]"},
   {"picture":"72-missed"},

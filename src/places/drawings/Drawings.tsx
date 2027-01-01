@@ -7,7 +7,6 @@ import { words } from '../../words';
 import { All } from './All';
 import { PICTURES } from './pictures';
 import { DrawingSheet } from './Sheet';
-import { CARDS } from './shelf';
 import { nameOfPiece, useShelf } from './use';
 
 const w = words.drawings;
@@ -18,7 +17,7 @@ export function Drawings() {
   if (!shelf) return null;
   return (
     <>
-      <Heading more={w.count(shelf.painted.length, CARDS.length)} onMore={() => shell.open(<All />)}>{w.title}</Heading>
+      <Heading more={w.count(shelf.painted.length, shelf.of, shelf.isle)} onMore={() => shell.open(<All />)}>{w.title}</Heading>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.row} contentContainerStyle={styles.cards}>
         {shelf.painted.map(({ id }) => (
           <Press key={id} accessibilityLabel={nameOfPiece(id)} onPress={() => shell.sheet(<DrawingSheet id={id} />)} style={styles.card}>

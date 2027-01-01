@@ -26,7 +26,7 @@ const MADE = 480 / 600; // the shape of the paintings
 let asked: unknown[] = [];
 let found: Stamp[] = [];
 function worked(days: Parameters<typeof stampsOf>[0]['days'], today: string, goals: Save['goals'], rest: number, island: Save['island'], walks: Walk[], cards: Save['cards'], sent?: string) {
-  const now = [days, today, goals, rest, island?.pieces, walks, cards, sent];
+  const now = [days, today, goals, rest, island?.pieces, island?.isles, walks, cards, sent];
   if (now.some((one, i) => one !== asked[i])) {
     asked = now;
     found = stampsOf({

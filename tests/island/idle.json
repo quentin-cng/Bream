@@ -6,7 +6,7 @@
   {"eval":"window.pictures = () => new Promise((go) => { const a = bream.drawn; setTimeout(() => go((bream.drawn - a) / 6), 6000); }); 1"},
   {"eval":"pictures().then((n) => (n > 26 && n < 33 ? 'half' : n))","expect":"half"},
   {"eval":"bream.state.walked = 1"},
-  {"drag":[[354,702],[354,702]],"ms":1500,"stop":0},
+  {"drag":[[354,666],[354,666]],"ms":1500,"stop":0},
   {"wait":6000},
   {"eval":"JSON.stringify([walking, stand, walk, landMoving, glide, stamps.length, puffs.length, bream.state.walked > 500])","expect":"[false,0,0,false,null,0,0,true]"},
   {"eval":"pictures().then((n) => (n > 26 && n < 33 ? 'half' : n))","expect":"half"}

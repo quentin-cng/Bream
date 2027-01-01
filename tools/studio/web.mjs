@@ -86,6 +86,18 @@ for (const [file, size] of pictures.sort((a, b) => b[1] - a[1])) {
   where[path.parse(file).name] = packs.indexOf(pack) + 1;
   if (!island.includes(`assets/${file}`) && ![...scripts.values()].some((text) => text.includes(`game/assets/${file}`))) fs.rmSync(path.join(game, 'assets', file));
 }
+// Each other island has a script of its own: it comes when one goes there.
+const isles = fs.readdirSync(path.join(game, 'assets'), { withFileTypes: true }).filter((entry) => entry.isDirectory()).map(({ name }) => name);
+for (const isle of isles) {
+  const held = {};
+  for (const file of fs.readdirSync(path.join(game, 'assets', isle)).filter((one) => one.endsWith('.webp'))) {
+    const name = `${isle}/${path.parse(file).name}`;
+    held[name] = data(path.join(game, 'assets', isle, file));
+    where[name] = isle;
+  }
+  fs.rmSync(path.join(game, 'assets', isle), { recursive: true });
+  fs.writeFileSync(path.join(game, `assets/pack-${isle}.js`), `Object.assign(window.PACK ??= {}, ${JSON.stringify(held)});\n`);
+}
 packs.forEach(({ pictures: held }, i) => fs.writeFileSync(path.join(game, `assets/pack-${i + 1}.js`), `Object.assign(window.PACK ??= {}, ${JSON.stringify(held)});\n`));
 const last = '<script src="game.js"></script>';
 if (!island.includes(last)) fail('game/index.html is not as expected: its script game.js is missing');

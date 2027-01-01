@@ -19,11 +19,15 @@ function tellIsland() {
 }
 
 function islandState() {
-  const { pieces, shelf, bank, walked, seen, linked, finger, book } = mine();
+  const { pieces, shelf, bank, walked, seen, linked, finger, book, isles, everywhere } = mine();
+  const told = (one) => ({
+    pieces: one.pieces.map(({ id, x, y, paint, order }) => ({ id, x, y, paint, order })),
+    shelf: one.shelf.map(({ id, paint, order }) => ({ id, paint, order })),
+  });
   return {
-    pieces: pieces.map(({ id, x, y, paint, order }) => ({ id, x, y, paint, order })),
-    shelf: shelf.map(({ id, paint, order }) => ({ id, paint, order })),
-    bank, walked, seen, linked: Boolean(linked), finger: Boolean(finger), evening: chosen ?? darkOn(owned(mine())), big: shown === 'big',
+    ...told({ pieces, shelf }),
+    isle: isleOf(mine()), isles: Object.fromEntries(Object.entries(isles || {}).map(([id, one]) => [id, told(one)])), everywhere: Boolean(everywhere),
+    bank, walked, seen, linked: Boolean(linked), finger: Boolean(finger), evening: chosen ?? darkOn(allOwned(mine())), big: shown === 'big',
     book, who: pieces.flatMap((p) => p.who || []), places: PLACES - pieces.length,
   };
 }
@@ -164,9 +168,9 @@ async function sendPictures(wait = 0, wanted = () => true) {
   const turn = ++turns;
   const still = () => turn === turns && wanted();
   await breathe(wait);
-  const evening = chosen ?? darkOn(owned(mine()));
+  const evening = chosen ?? darkOn(allOwned(mine()));
   await sendPicture(evening, still);
-  if (!hasEvenings(owned(mine()))) return;
+  if (!hasEvenings(allOwned(mine()))) return;
   await breathe(LATER);
   await sendPicture(!evening, still);
 }
@@ -175,7 +179,9 @@ async function sendPictures(wait = 0, wanted = () => true) {
 async function sendPicture(evening, wanted) {
   if (!wanted()) return;
   const pieces = [...mine().pieces];
-  const what = JSON.stringify([pieces.map(({ id, x, y, paint }) => [id, x, y, paint]), evening && [stage, width, height]]); // the light of the evening goes by where it hangs
+  const isle = isleOf(mine());
+  if (worn !== isle) return; // a friend's island is there, with other pictures
+  const what = JSON.stringify([isle, pieces.map(({ id, x, y, paint }) => [id, x, y, paint]), evening && [stage, width, height]]); // the light of the evening goes by where it hangs
   if (sent.get(evening) === what) return;
   const sheets = [];
   try {
@@ -188,6 +194,7 @@ async function sendPicture(evening, wanted) {
     await breathe();
     if (!wanted()) return;
     const { cut, lies } = cutOut(view, pieces, sheets);
+    if (!evening) Voyage.saw(isle, cut);
     await breathe();
     if (!wanted()) return;
     const uri = await asText(await new Promise((done) => cut.toBlob(done, 'image/png')));

@@ -8,7 +8,7 @@
   {"drag":[[53,800],[60,640],[296,409]],"ms":500,"stop":100},
   {"wait":900},
   {"eval":"new Promise((go) => { addEventListener('message', (e) => go(e.data), { once: true }); frames[0].postMessage(\"S.pieces.length\", '*'); setTimeout(() => go('no answer'), 3000); })","expect":"4"},
-  {"drag":[[354,702],[354,702]],"ms":900,"stop":0,"picture":"31-walks-in-a-frame"},
+  {"drag":[[354,666],[354,666]],"ms":900,"stop":0,"picture":"31-walks-in-a-frame"},
   {"eval":"new Promise((go) => { addEventListener('message', (e) => go(e.data), { once: true }); frames[0].postMessage(\"S.walked > 300\", '*'); setTimeout(() => go('no answer'), 3000); })","expect":"true"},
   {"wait":2500},
   {"eval":"new Promise((go) => { addEventListener('message', (e) => go(e.data), { once: true }); frames[0].postMessage(\"drawn > 60\", '*'); setTimeout(() => go('no answer'), 3000); })","expect":"true"}

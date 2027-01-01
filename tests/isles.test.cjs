@@ -1,0 +1,73 @@
+// The islands of the archipelago as they are written down: modules/bream-island/game/isles.js and their pictures.
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const test = require('node:test');
+const ts = require('typescript');
+
+require.extensions['.ts'] = (module, filename) => {
+  const source = fs.readFileSync(filename, 'utf8');
+  const compiled = ts.transpileModule(source, {
+    compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 },
+    fileName: filename,
+  });
+  module._compile(compiled.outputText, filename);
+};
+globalThis.window = globalThis;
+
+const game = path.join(__dirname, '../modules/bream-island/game');
+require(path.join(game, 'pieces.js'));
+require(path.join(game, 'isles.js'));
+require(path.join(game, 'assets/isles.js'));
+const { allDrawings, handOf, nameOfIsle } = require('../src/rules/isles.ts');
+const { shelfOf } = require('../src/places/drawings/shelf.ts');
+
+const KIND = new Map(window.PIECES.map((piece) => [piece.id, piece]));
+
+test('each island has a name, a hand of known cards, a beginning in one part, and opens after the one before', () => {
+  let opens = -1;
+  for (const { id, name, opens: at, starts, hand } of window.ISLES) {
+    assert.match(id, /^[a-z]+$/, 'it names a folder and a slot of the save: letters alone');
+    assert.ok(name && at > opens, id);
+    opens = at;
+    for (const card of hand ?? []) assert.ok(KIND.has(card) && !KIND.get(card).on, `${id}: ${card}`);
+    const places = new Set(starts.map(([, x, y]) => `${x},${y}`));
+    assert.equal(starts.length, 3, 'the numbers 0 to 2 are those of the beginning');
+    assert.equal(places.size, 3);
+    for (const [card, x, y] of starts) {
+      assert.ok(handOf(id).includes(card), `${id} begins with ${card}, which has no card there`);
+      assert.ok([[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => places.has(`${x + dx},${y + dy}`)), `${id}: ${card} stands alone`);
+    }
+  }
+});
+
+test('one can open every island with what the islands before it have to paint', () => {
+  let cards = 0;
+  for (const { id, opens, starts } of window.ISLES) {
+    assert.ok(opens <= cards, `${id} asks for ${opens}, and there are ${cards}`);
+    cards += handOf(id).length - starts.length;
+  }
+});
+
+test('the list of the pictures is that of the folders, and each stands in for one there is', () => {
+  const assets = path.join(game, 'assets');
+  const folders = fs.readdirSync(assets, { withFileTypes: true }).filter((entry) => entry.isDirectory()).map(({ name }) => name).sort();
+  assert.deepEqual(Object.keys(window.ISLE_ART).sort(), folders, 'run: node tools/studio/isles.mjs');
+  for (const isle of folders) {
+    assert.ok(window.ISLES.some(({ id }) => id === isle), `${isle} is no island`);
+    const there = fs.readdirSync(path.join(assets, isle)).filter((file) => file.endsWith('.webp')).map((file) => path.parse(file).name).sort();
+    assert.deepEqual([...window.ISLE_ART[isle]].sort(), there, 'run: node tools/studio/isles.mjs');
+    for (const name of there) assert.ok(fs.existsSync(path.join(assets, `${name}.webp`)) || window.PIECES.some((piece) => piece.isle === isle && name.startsWith(piece.id)), `${isle}/${name}`);
+  }
+  for (const { id } of window.ISLES) assert.ok(fs.existsSync(path.join(assets, `isle-${id}.webp`)), `no look of ${id}: node tools/studio/isles.mjs --looks`);
+});
+
+test('the app counts the drawings of the island one is on among the cards it has', () => {
+  const at = (id, order) => ({ id, x: 0, y: order, paint: KIND.get(id).steps, order });
+  const { painted, toCome, of } = shelfOf({ isle: 'japon', who: [], pieces: [at('grove', 0), at('prairie', 1), at('pond', 2), at('house', 9)] }, null, {});
+  assert.deepEqual([painted.length, of], [4, 10]);
+  assert.ok(toCome.some(({ id }) => id === 'maison-2') && !toCome.some(({ id }) => id === 'moulin'));
+  assert.deepEqual(toCome.filter(({ id }) => id !== 'maison-2').length, 6);
+  assert.deepEqual([nameOfIsle('japon'), nameOfIsle('home'), nameOfIsle(undefined), nameOfIsle('mars')], ['L’île japonaise', null, null, null]);
+  assert.equal(allDrawings({ pieces: [at('grove', 0)], isles: { ouest: { pieces: [at('grove', 0), at('botte', 5)] } } }).length, 2);
+});

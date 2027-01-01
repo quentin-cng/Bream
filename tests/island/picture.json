@@ -19,7 +19,7 @@
   {"wait":1500},
   {"eval":"window.kept0 = stand0(); 1"},
   {"until":"heard('picture').length === 3"},
-  {"eval":"JSON.stringify([heard('picture').slice(1).map((m) => m.evening), stand0() === kept0, made.filter((c) => c.width >= 600).map((c) => c.width + 'x' + c.height)])","expect":"[[false,true],true,[]]"},
+  {"eval":"JSON.stringify([heard('picture').slice(1).map((m) => m.evening), stand0() === kept0, made.filter((c) => c.width >= 600 && !Object.values(wetImages).includes(c)).map((c) => c.width + 'x' + c.height)])","expect":"[[false,true],true,[]]"},
   {"eval":"look(heard('picture')[1]).then((seen) => { window.day = seen; return JSON.stringify([seen.size, seen.w, seen.corners, seen.middle, seen.clear > 0.2, seen.solid > 0.4, seen.air.every((v) => v >= 10 && v <= 18) || seen.air]); })","expect":"[true,720,[0,0,0,0],255,true,true,true]"},
   {"eval":"fits(heard('picture')[1]).then((f) => (f.aside <= 0.5 && f.off < 0.06 && Math.abs(f.light - 1) < 0.02) || JSON.stringify(f))","expect":true},
   {"eval":"show(heard('picture')[1])","expect":true},

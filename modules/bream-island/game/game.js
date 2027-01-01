@@ -18,7 +18,7 @@ const FONT = window.LETTERS.family;
 
 const KINDS = window.PIECES.filter((p) => window.ASSETS.pieces[p.id]).map((p) => ({ ...p, ...window.ASSETS.pieces[p.id] }));
 const KIND = Object.fromEntries(KINDS.map((k) => [k.id, k]));
-const CARDS = KINDS.filter((k) => !k.on);
+let CARDS = []; // the hand of the island on the screen: voyage.js
 const upgradeOf = (id) => KINDS.find((k) => k.on === id);
 const rootOf = (id) => (KIND[id].on ? rootOf(KIND[id].on) : id);
 
@@ -69,12 +69,13 @@ function painted(list) {
 }
 
 // pieces: { id, x, y, paint: steps it has had, order, who }. shelf: the same, put away: their cards bring them back as they were. bank: steps that no drawing has had yet. walked: all that the finger has walked.
+// isle: which island this is, isles: one's others, by id, each { pieces, shelf }; everywhere: all are open, to try them (voyage.js). order: the
+// next drawing's number, on whichever island: no two have the same but those that were there from the beginning, 0 to 2.
 // seen: a drawing has been placed. day: the steps of this day, { key, phone, finger }. linked: Apple Health may be read; book: which of its steps
 // have been counted (steps.js). finger: in the app too the button walks. hints: what has been said often enough; laid: the app has laid the first
 // drawing, and no card has been carried yet.
 const fresh = (old) => ({
-  pieces: painted([['grove', 0, 0], ['garden', 0, 1], ['pond', 1, 1]]),
-  shelf: [], order: 3, bank: 0, walked: 0, seen: false, day: null, hints: {},
+  ...begun('home'), isle: 'home', isles: {}, order: 3, bank: 0, walked: 0, seen: false, day: null, hints: {},
   // Whoever starts again keeps the link, and this day counts once more.
   linked: Boolean(old?.linked), book: old?.linked ? Steps.begin() : null, finger: Boolean(old?.finger),
 });
@@ -91,6 +92,9 @@ const finished = (p) => p.paint > KIND[p.id].steps - 0.5;
 const kept = {}; // both islands, while the page is open: it may not be allowed to store anything, or the storage may be full
 
 const sound = (s) => s?.pieces?.length > 0 && s.pieces.every((p) => KIND[p.id] && Number.isInteger(p.x) && Number.isInteger(p.y) && p.paint >= 0) && s.bank >= 0;
+// The other islands: one that is not whole begins anew when one comes there again.
+const tidy = (isles) => Object.fromEntries(Object.entries(isles && typeof isles === 'object' ? isles : {}).filter(([, one]) => sound({ ...one, bank: 0 }) && Array.isArray(one.shelf))
+  .map(([id, one]) => [id, { pieces: one.pieces, shelf: one.shelf.filter((p) => KIND[p?.id] && p.paint >= 0) }]));
 function load() {
   if (kept[shown]) return kept[shown];
   const anew = shown === 'big' ? grown() : fresh();
@@ -99,6 +103,7 @@ function load() {
       const s = { ...anew, ...JSON.parse(text) };
       if (!sound(s)) continue;
       s.shelf = (Array.isArray(s.shelf) ? s.shelf : []).filter((p) => KIND[p?.id] && p.paint >= 0);
+      s.isles = tidy(s.isles);
       for (const piece of s.pieces) if (!piece.who && finished(piece)) moveIn(piece, s.pieces, s.shelf);
       if (s.linked && !Steps.sound(s.book)) s.book = Steps.begin();
       return s;
@@ -175,7 +180,9 @@ let whole = alone ? 0 : 1; // how much of the game is there around it, 0 to 1: i
 const toScreen = (w) => ({ x: w.x * cam.z + cam.x + lean.x, y: w.y * cam.z + cam.y + lean.y });
 const toWorld = (x, y) => ({ x: (x - cam.x - lean.x) / cam.z, y: (y - cam.y - lean.y) / cam.z });
 
-const handTop = () => height - safe.bottom - 124;
+const cardsTop = () => height - safe.bottom - 124;
+const TABS = 36; // what the sorts take above the cards (paper.js)
+const handTop = () => cardsTop() - (sorts().length > 1 ? TABS : 0);
 
 // The land these pieces need, all the way out; the last one is kept.
 let settled = { key: '', form: null };
@@ -283,7 +290,7 @@ const airNow = (t) => {
 // Under the counters, the three dots or, in the app, the button with the moon.
 function underPaper(x, y) {
   if (figures && [counterPill(), sparePill()].some((p) => x > p.x && x < p.x + p.w && y > p.y && y < p.y + p.h)) return true;
-  return (Phone.shell ? [30, 84] : [30]).some((down) => Math.hypot(x - (width - 32), y - safe.top - down) < 20);
+  return (Phone.shell ? [30, 84, 138] : [30]).some((down) => Math.hypot(x - (width - 32), y - safe.top - down) < 20);
 }
 
 // How much of it is behind the island or a paper, or in the smoke of a chimney, on that side, 0 to 1.
@@ -823,7 +830,9 @@ function endParty(cut = false) {
   party = null;
   frameIsland(framed, false, cut ? 350 : PARTY.far);
   lookOut();
+  Voyage.look();
   if (cut || alone || shown === 'big') return;
+  if (tellGroups(1900)) { save(); return; }
   // Who has seen this much may learn one thing more.
   const { hints } = S;
   const own = S.pieces.filter((p) => p.order >= 3 && finished(p)).length;
@@ -871,7 +880,7 @@ function walkOn(t, dt) {
     if (t - savedAt > 1000) { savedAt = t; save(); }
   }
   const waiting = drawings();
-  if (walking || S.bank < 1 || t < pourFrom || !waiting.length || drag || flights.length || landing || party || greeted < 1) pour = null;
+  if (walking || S.bank < 1 || t < pourFrom || !waiting.length || crossing || drag || flights.length || landing || party || greeted < 1) pour = null;
   else if (!pour && !glide && !meeting && !roam) {
     const all = Math.min(S.bank, waiting.reduce((sum, p) => sum + KIND[p.id].steps - p.paint, 0));
     pour = { rate: all / clamp(all / 1500, 2, 4.5) };
@@ -965,7 +974,7 @@ function buildBank() {
   lipCanvas = lip;
 }
 
-const bankTop = () => handTop() - 68;
+const bankTop = () => cardsTop() - 68;
 
 // Small boots (a phone held sideways) stand on lower clouds.
 const sink = () => clamp((W * cam.z * 0.32) / 60, 0.4, 1);
@@ -1512,12 +1521,13 @@ const isEvening = () => chosen ?? dark;
 const hasEvenings = (pieces) => pieces.some((p) => p.order >= 3);
 // What one has, put away or not.
 const owned = ({ pieces, shelf } = S) => [...pieces, ...shelf];
+const allOwned = (state) => islesOf(state).flatMap(([, isle]) => owned(isle)); // on all islands
 const darkOn = (pieces) => Clock.dark() && hasEvenings(pieces);
 function lookOut() {
   const look = `${Clock.day()} ${Clock.dark()}`;
   if (lastLook && look !== lastLook) chosen = null;
   lastLook = look;
-  if (!party) dark = shown === 'visit' ? Clock.dark() : darkOn(owned());
+  if (!party) dark = shown === 'visit' ? Clock.dark() : darkOn(allOwned(S));
 }
 
 function drawEvening(t) {
@@ -1733,8 +1743,11 @@ function drawWater(pond, t) {
 // Another island comes on the screen; each keeps its own save.
 function showIsland(which) {
   save();
+  const was = shown;
   shown = which;
-  begin(load());
+  const state = load();
+  shown = was;
+  cross(isleOf(state), () => { shown = which; begin(state); Menu.write(); tellIsland(); });
 }
 
 function begin(state) {
@@ -1751,8 +1764,14 @@ function begin(state) {
   tally = today().phone + today().finger;
   lookOut();
   if (!ground) return; // the pictures are still coming: start() makes the land
+  const other = wear(isleOf(S));
+  glide = other ? null : glide;
+  if (other) makePictures(); // the ground too
   frameIsland([], true);
-  buildGround();
+  if (!other) buildGround();
+  Menu.visits(shown !== 'own');
+  if (shown === 'own') S.hints.groups ??= openGroups(S); // what was open before is no news
+  Voyage.look();
 }
 
 // A friend's island, from a card that somebody sent: to walk around, not to touch.
@@ -1760,28 +1779,31 @@ let tag = ''; // whose it is, on a paper at the top
 
 function visit(card, title) {
   const pieces = [];
+  const isle = ISLE[card?.isle] ? card.isle : 'home';
   // The card comes from somebody else: only what this game knows, and can stand there.
   for (const one of Array.isArray(card?.pieces) ? card.pieces : []) {
     const { id, x, y, paint } = one ?? {};
-    if (!Object.hasOwn(KIND, id) || !Number.isInteger(x) || !Number.isInteger(y) || !valid(x, y) || pieceAt({ x, y }, pieces)) continue;
+    if (!Object.hasOwn(KIND, id) || (KIND[id].isle ?? isle) !== isle || !Number.isInteger(x) || !Number.isInteger(y) || !valid(x, y) || pieceAt({ x, y }, pieces)) continue;
     pieces.push({ id, x, y, paint: clamp(paint, 0, KIND[id].steps) || 0, order: pieces.length });
   }
   if (!pieces.length) return;
   for (const piece of pieces) if (finished(piece)) moveIn(piece, pieces, []);
   letGo();
   save();
-  shown = 'visit';
-  tag = [...String(title ?? '')].slice(0, 60).join('');
   Menu.close();
-  Menu.tend(); // the paper over the cards goes with them
-  begin({ ...fresh(), seen: true, order: pieces.length, pieces });
+  cross(isle, () => {
+    shown = 'visit';
+    tag = [...String(title ?? '')].slice(0, 60).join('');
+    Menu.tend(); // the paper over the cards goes with them
+    begin({ ...fresh(), isle, seen: true, order: pieces.length, pieces });
+  });
 }
 
 function goBack() {
+  ashore(); // the friend's island had not come yet
   if (shown !== 'visit') return;
   letGo();
-  shown = 'own';
-  begin(load());
+  cross(isleOf(kept.own), () => { shown = 'own'; begin(load()); });
 }
 
 // Clear of the button at its side, smaller for a long name, and cut where even that does not do.
@@ -1811,6 +1833,11 @@ function fadeAll() {
 }
 
 function draw(t) {
+  drawGame(t);
+  drawCrossing();
+}
+
+function drawGame(t) {
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   if (whole < 1) ctx.clearRect(0, 0, width, height);
   if (whole > 0) {
@@ -2193,6 +2220,7 @@ function down(e) {
   e.preventDefault();
   if (Phone.away || alone) return;
   title.classList.add('gone');
+  if (crossing) return;
   if (touch) {
     if (!e.isPrimary) { addFinger(e); return; }
     letGo(); // the first finger down again, though nobody said that it was lifted
@@ -2220,6 +2248,8 @@ function down(e) {
     Phone.feel('light');
     return;
   }
+  const tab = tabAt(p);
+  if (tab) { leaveFolk(); Object.assign(touch, { mode: 'tab', tab }); return; }
   const card = CARDS.findIndex((_, n) => { const r = cardRect(n); return p.x >= r.x - 4 && p.x <= r.x + r.w + 4 && p.y >= r.y - 4 && p.y <= r.y + r.h + 4; }); // the gaps count too
   if (card >= 0) {
     leaveFolk();
@@ -2283,12 +2313,15 @@ function move(e) {
     touch.from = p.x;
   }
   if (touch.mode === 'scroll') {
+    if (said?.card) hush();
     hand.scroll = pulled(touch.scroll + touch.from - p.x);
     if (p.y < handTop() - 24) touch.mode = 'take';
   }
   if (touch.mode === 'take') {
-    touch.mode = 'carry';
-    takeCard(CARDS[touch.card].id, p, cardRect(touch.card));
+    if (lockOf(CARDS[touch.card].id)) { touch.mode = 'none'; tellLock(touch.card); } else {
+      touch.mode = 'carry';
+      takeCard(CARDS[touch.card].id, p, cardRect(touch.card));
+    }
   }
   if (touch.mode === 'carry' && drag) { drag.finger = p; aim(); }
   if (touch.mode === 'roam') roamOn();
@@ -2313,6 +2346,7 @@ function up(e) {
   if (e.type !== 'pointercancel') {
     if (drag) drop(speedOf(touch));
     else if (touch.mode === 'card') tapCard(touch.card);
+    else if (touch.mode === 'tab' && tabAt(touch) === touch.tab) pickTab(touch.tab);
     else if (touch.mode === 'sky') touchSky(touch);
     else if (touch.mode === 'hold' && !touch.stops) {
       const out = outingOf(touch.meets, touch.who);
@@ -2368,6 +2402,8 @@ function wake() {
 function leave() {
   hearFirst();
   letGo();
+  Voyage.close();
+  endCrossing();
   flights = [];
   landing = null;
   forgetReplay();
@@ -2403,6 +2439,8 @@ function enter() {
     say(bubbleWide(text) <= right() - 12 ? text : 'Pose déjà le suivant', 3800, () => ({ x: (12 + right()) / 2, y: handTop() - 6 }), 1700);
     save();
   }
+  if (!said && !meeting && tellGroups(2300)) save();
+  Voyage.calls();
   wake();
 }
 
@@ -2412,6 +2450,8 @@ function showAlone({ top, bottom, near, walks, low, again: asked }) {
   walks = Boolean(walks) && !quiet.matches && bottom - top > 170; // without room for legs, or for whoever wants it still: close by the drawing
   const jump = hearFirst() || Phone.away || !arrived;
   letGo();
+  Voyage.close();
+  endCrossing();
   if (party && !alone) endParty(true);
   Menu.close();
   hush();
@@ -2440,6 +2480,7 @@ function update(t, dt) {
       if (!party) sharpen();
     }
   }
+  const travels = moveCrossing(dt);
   const roaming = moveRoam(t, dt);
   if (party && t - party.at > PARTY.stay) endParty();
   if (meeting && t - meeting.at > meeting.ms - 240) leaveFolk();
@@ -2499,7 +2540,7 @@ function update(t, dt) {
   if (drag) aim();
   if (papers.form && t - papers.used > 4000) newPapers();
   return Boolean(
-    glide || roaming || drag || flights.length || spots || landing || landMoving || flowing || coming || going || hanging || held || (stand > 0 && (!strolls() || stand < 1)) || stamps.length || puffs.length || party || pour
+    travels || glide || roaming || drag || flights.length || spots || landing || landMoving || flowing || coming || going || hanging || held || (stand > 0 && (!strolls() || stand < 1)) || stamps.length || puffs.length || party || pour
     || (replay && !replay.done) || walking || (walk > 0 && !strolls()) || whole !== all || dusk !== evening || counted !== counts || spared !== spares || greeted !== greets || handMoves() || shows || said || meeting
     || today().phone + today().finger !== tally || (label && t - label.at < 200) || t - wet.at < 1900,
   );
@@ -2517,6 +2558,7 @@ function frame(at) {
   try {
     if (t - seenAt > 2000) { seenAt = t; if (pale()) makePictures(); }
     if (alone && !busyLast) readyCard();
+    if (crossOver()) last = now(); // it takes a while to make the other land
     busy = update(t, dt);
     draw(t);
     busyLast = busy;
@@ -2642,6 +2684,7 @@ function start() {
   lookOut();
   tally = today().phone + today().finger;
   last = now();
+  wear(isleOf(S));
   makePictures();
   arrive();
   window.addEventListener('resize', resize);
@@ -2676,33 +2719,38 @@ function start() {
 }
 
 const wanted = ['icon-steps', 'place-ink', 'fall', ...window.ASSETS.air, window.ASSETS.land.lawn.name, ...window.ASSETS.land.parts.map((part) => part.name),
-  ...window.ASSETS.sprites, ...Object.keys(window.ASSETS.people), ...KINDS.flatMap((k) => [k.art, `${k.art}-ink`, ...(k.sails ? [`${k.art}-body`, 'sails'] : []), ...(k.lit ? [`${k.art}-lit`] : [])])];
+  ...window.ASSETS.sprites, ...Object.keys(window.ASSETS.people), ...window.ISLES.map(({ id }) => `isle-${id}`), ...KINDS.filter((k) => !k.isle).flatMap((k) => [k.art, `${k.art}-ink`, ...(k.sails ? [`${k.art}-body`, 'sails'] : []), ...(k.lit ? [`${k.art}-lit`] : [])])];
 
 // A picture that does not come is asked for again, twice by itself, then whenever the page is touched.
 const again = document.getElementById('again');
 const absent = new Set();
 again.addEventListener('click', () => { again.hidden = true; for (const ask of absent) ask(); absent.clear(); });
-const picture = (name) => new Promise((done) => {
+const fetchPicture = (name) => new Promise((done, failed) => {
+  const image = new Image();
+  image.onload = () => done(image);
+  image.onerror = failed;
+  // In the build for a browser the pictures come in a few scripts: tools/studio/web.mjs.
+  if (window.PACKED) window.PACKED(name).then((source) => { image.src = source; }, failed);
+  else image.src = `assets/${name}.webp`;
+});
+const picture = (name, into = IMG, file = name) => new Promise((done) => {
   let tries = 0;
-  const ask = () => {
-    const image = new Image();
-    image.onload = () => { IMG[name] = image; done(); };
-    image.onerror = () => {
-      tries += 1;
-      if (tries % 3) { setTimeout(ask, 700 * tries); return; }
-      absent.add(ask);
-      again.hidden = false;
-      there();
-    };
-    // In the build for a browser the pictures come in a few scripts: tools/studio/web.mjs.
-    if (window.PACKED) window.PACKED(name).then((source) => { image.src = source; }, image.onerror);
-    else image.src = `assets/${name}.webp`;
-  };
+  const ask = () => fetchPicture(file).then((image) => { into[name] = image; done(); }, () => {
+    tries += 1;
+    if (tries % 3) { setTimeout(ask, 700 * tries); return; }
+    absent.add(ask);
+    again.hidden = false;
+    there();
+  });
   ask();
 });
+// The island one is on may be another than the first: its pictures come with the rest.
+const began = isleOf(S);
+const beganWith = began === 'home' ? [] : window.ISLE_ART[began] || [];
+if (began !== 'home') ready[began] = {};
 let loadedNow = 0;
-const oneMore = () => { loadedNow += 1; document.getElementById('bar').style.setProperty('--come', loadedNow / (wanted.length + 1)); };
-Promise.all([window.LETTERS.ready.then(oneMore), ...wanted.map((name) => picture(name).then(oneMore))]).then(start).catch((error) => { // the island cannot be made: a touch opens the page anew
+const oneMore = () => { loadedNow += 1; document.getElementById('bar').style.setProperty('--come', loadedNow / (wanted.length + beganWith.length + 1)); };
+Promise.all([window.LETTERS.ready.then(oneMore), ...wanted.map((name) => picture(name).then(oneMore)), ...beganWith.map((name) => picture(name, ready[began], `${began}/${name}`).then(oneMore))]).then(start).catch((error) => { // the island cannot be made: a touch opens the page anew
   console.error(error);
   again.addEventListener('click', Phone.restart);
   again.hidden = false;

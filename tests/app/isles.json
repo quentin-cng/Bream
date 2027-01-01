@@ -1,0 +1,28 @@
+[
+  {"note": "The archipelago from the app: all islands opened in Profil, over to the Japanese one, and what the other screens then say. Camille’s windmill stays where it was."},
+  {"first": "@../island/noon.js"},
+  {"first": "@windmill.js"},
+  {"first": "window.page = (js) => document.querySelector('iframe').contentWindow.eval(js); window.kept = () => JSON.parse(localStorage.getItem('bream-app-keep')).island;"},
+  {"sees": [" Camille", "Peindre le moulin"]}, {"wait": 900},
+  {"tap": "=Profil"}, {"sees": ["Tes dessins", "4 sur 19"]}, {"wait": 500},
+  {"eval": "document.querySelector('[aria-label=\"Tout est ouvert\"]').scrollIntoView({ block: 'center' }); 1"}, {"wait": 500},
+  {"picture": "01-switch"},
+  {"tap": "[aria-label=\"Tout est ouvert\"]"}, {"wait": 900},
+  {"eval": "kept().everywhere", "expect": true},
+
+  {"tap": "=Accueil"}, {"wait": 700},
+  {"tap": "[aria-label=\"Entrer sur ton île\"]"}, {"wait": 2500},
+  {"tap": "#sail"}, {"sees": ["Tes îles", "Le Far West"]}, {"wait": 700}, {"picture": "02-isles"},
+  {"tap": "[data-isle=japon]"}, {"until": "page('!crossing && isleOf(S)') === 'japon'"}, {"wait": 900}, {"picture": "03-japon"},
+  {"tap": "[aria-label=Revenir]"}, {"wait": 2500}, {"picture": "04-home"},
+  {"eval": "[kept().isle, kept().pieces.length, kept().isles.home.pieces.length, document.body.innerText.includes('Peindre le moulin')]", "expect": ["japon", 3, 5, false]},
+
+  {"tap": "=Profil"}, {"wait": 500}, {"eval": "document.querySelector('[aria-label^=\"Tes dessins,\"]').scrollIntoView({ block: 'center' }); 1"}, {"sees": ["Tes dessins", "L’île japonaise · 3 sur 10"]}, {"wait": 700}, {"picture": "05-row"},
+  {"tap": "[aria-label^=\"Tes dessins,\"]"}, {"sees": ["Peints", "À peindre"]}, {"wait": 700}, {"picture": "06-page"},
+  {"eval": "document.body.innerText.includes('Le moulin')", "expect": false},
+  {"tap": "=Retour"}, {"wait": 700},
+
+  {"tap": "=Amis"}, {"sees": ["Montrer mon île"]}, {"wait": 900},
+  {"tap": "=Montrer mon île"}, {"sees": ["Ton île en image", "Envoyer"]}, {"wait": 1200}, {"picture": "07-card"},
+  {"eval": "JSON.parse(localStorage.getItem('bream-app-keep')).postcard.mine[0].startsWith('BREAM:C2')", "expect": true}
+]

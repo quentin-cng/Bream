@@ -1,10 +1,11 @@
 // What the stamp of a postcard says (docs/design/2026-12-26-app/PLAN.md, section 13): BREAM:C1, then in base45 a few bytes with the day,
 // the steps if they are told, one of four greetings, the name, and every piece by its number, its place and how far it is painted. All of it
-// is in the small alphabet of QR codes. A card comes from anybody: whatever is not exactly such a text is no card.
+// is in the small alphabet of QR codes. The card of another island than the first is a BREAM:C2, which begins with the number of that island and is the
+// same after it; a Bream from before the archipelago says of it that it is a newer one. A card comes from anybody: whatever is not exactly such a text is no card.
 import { addDays, daysBetween, mondayOf } from './day';
 
 type CardPiece = { id: string; x: number; y: number; paint: number };
-export type Postcard = { day: string; steps: number | null; hello: number; name: string; pieces: CardPiece[] };
+export type Postcard = { isle?: string; day: string; steps: number | null; hello: number; name: string; pieces: CardPiece[] };
 
 // The number of a piece is its line here, and its price is what « painted » is measured by. The list only ever grows: a new piece gets a new
 // line at the end, and none is ever moved or taken out, or old cards would show something else (a test holds it against pieces.js).
@@ -13,6 +14,9 @@ export const PIECES: [id: string, steps: number][] = [
   ['pond', 2000], ['etal', 2500], ['verger', 2500], ['fontaine', 3000], ['serre', 3500], ['chaumiere', 4000], ['kiosque', 4000],
   ['botte', 4500], ['boulangerie', 5000], ['cabane', 5500], ['moulin', 6000], ['montgolfiere', 6500], ['phare', 7500], ['observatoire', 8000],
 ];
+
+// The islands by their number: as with the pieces, new ones go to the end (a test holds it against isles.js).
+export const ISLES = ['home', 'japon', 'ouest', 'hiver'];
 
 const HELLOS = 4;
 export const LETTERS = 24; // of a name
@@ -129,6 +133,8 @@ function bytesOf(text: string): number[] | null {
 /** The text of the code. A piece that this list does not know, or that stands where no card can say, is left out. */
 export function pack(card: Postcard): string {
   const { put, bytes } = writer();
+  const isle = Math.max(0, ISLES.indexOf(card.isle ?? 'home'));
+  if (isle) put(isle, 4);
   put(Math.min(0xffff, Math.max(0, daysBetween(FIRST, card.day))), 16);
   put(card.steps === null ? 0 : 1, 1);
   put(card.hello >= 0 && card.hello < HELLOS ? Math.floor(card.hello) : 0, 2);
@@ -153,18 +159,21 @@ export function pack(card: Postcard): string {
     put(painted ? 1 : 0, 1);
     if (!painted) put(Math.min(63, Math.floor(share * 64) || 0), 6);
   }
-  return `${HEAD}1${base45(bytes)}`;
+  return `${HEAD}${isle ? 2 : 1}${base45(bytes)}`;
 }
 
 /** The card a code carries. 'newer': one that a later Bream wrote. null: no card, or a broken one. */
 export function unpack(text: unknown): Postcard | 'newer' | null {
   if (typeof text !== 'string' || text.length > 400 || !text.startsWith(HEAD)) return null;
   const version = text[HEAD.length];
-  if (version >= '2' && version <= '9') return 'newer';
-  const bytes = version === '1' ? bytesOf(text.slice(HEAD.length + 1)) : null;
+  if (version >= '3' && version <= '9') return 'newer';
+  const bytes = version === '1' || version === '2' ? bytesOf(text.slice(HEAD.length + 1)) : null;
   if (!bytes) return null;
   try {
     const bits = reader(bytes);
+    const number = version === '2' ? bits.take(4) : 0;
+    if (number >= ISLES.length) return 'newer';
+    if (version === '2' && !number) return null; // the first island has the older kind of card
     const day = addDays(FIRST, bits.take(16));
     const told = bits.take(1) === 1;
     const hello = bits.take(2);
@@ -184,7 +193,7 @@ export function unpack(text: unknown): Postcard | 'newer' | null {
       taken.add(place);
       if (known && place < PLACES) pieces.push({ id: known[0], ...placeOf(place), paint: Math.floor(share * known[1]) });
     }
-    return bits.done() ? { day, steps, hello, name, pieces } : null;
+    return bits.done() ? { ...(number && { isle: ISLES[number] }), day, steps, hello, name, pieces } : null;
   } catch {
     return null;
   }

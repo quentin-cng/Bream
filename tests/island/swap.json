@@ -10,6 +10,7 @@
   {"wait":900},
   {"eval":"JSON.stringify(window.held)","expect":"[\"piece\",\"garden\",null]"},
   {"eval":"JSON.stringify(bream.state.pieces.map(p => [p.id, p.x, p.y]))","expect":"[[\"grove\",0,0],[\"garden\",0,1],[\"pond\",1,1]]"},
+  {"eval":"hand.scroll += cardRect(CARDS.findIndex((k) => k.id === 'prairie')).x - 102; 1"},
   {"drag":[[143,800],[150,600],[60,40]],"ms":500,"stop":300,"picture":"08d-held-high"},
   {"wait":900},
   {"eval":"JSON.stringify(window.held)","expect":"[\"card\",\"prairie\",null]"},

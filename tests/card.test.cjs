@@ -15,7 +15,7 @@ require.extensions['.ts'] = (module, filename) => {
 globalThis.window = globalThis; // pieces.js is a script of the island's page
 
 require('../modules/bream-island/game/pieces.js');
-const { cardName, LETTERS, pack, PIECES, placeOf, unpack } = require('../src/rules/card.ts');
+const { cardName, ISLES, LETTERS, pack, PIECES, placeOf, unpack } = require('../src/rules/card.ts');
 
 const price = Object.fromEntries(PIECES);
 const piece = (id, i, paint = price[id]) => ({ id, ...placeOf(i), paint });
@@ -116,7 +116,7 @@ test('a piece of a later Bream is left out, the rest is there', () => {
 });
 
 test('a newer card says so', () => {
-  assert.equal(unpack('BREAM:C2ANYTHING'), 'newer');
+  assert.equal(unpack('BREAM:C3ANYTHING'), 'newer');
   assert.equal(unpack('BREAM:C9'), 'newer');
 });
 
@@ -197,4 +197,31 @@ test('one’s own card is known again', () => {
   for (let i = 0; i < 100; i += 1) many = withOwn(many, String(i));
   assert.equal(many.length, 40);
   assert.equal(many[0], '99');
+});
+
+test('the card of another island says which; that of the first is what it always was', () => {
+  for (const isle of ISLES.slice(1)) {
+    const text = pack(card({ isle }));
+    assert.ok(text.startsWith('BREAM:C2'), 'a Bream of before the archipelago says that it is newer');
+    assert.deepEqual(unpack(text), { ...card(), isle, pieces: unpack(pack(card())).pieces });
+  }
+  assert.equal(pack(card({ isle: 'home' })), pack(card()));
+  assert.ok(pack(card()).startsWith('BREAM:C1'));
+  assert.equal('isle' in unpack(pack(card())), false);
+  assert.equal(pack(card({ isle: 'mars' })), pack(card()), 'an island that is not in the list');
+});
+
+test('an island that a later Bream has is a newer card; the first in the new kind is none', () => {
+  const of = (isle) => byHand([[isle, 4], ...head, [0, 5]]).replace('BREAM:C1', 'BREAM:C2');
+  assert.equal(unpack(of(1)).isle, 'japon');
+  assert.equal(unpack(of(15)), 'newer');
+  assert.equal(unpack(of(0)), null);
+  assert.equal(unpack('BREAM:C2'), null);
+});
+
+test('every island has its number here, and none ever moves', () => {
+  require('../modules/bream-island/game/isles.js');
+  assert.deepEqual(ISLES.slice(0, 4), ['home', 'japon', 'ouest', 'hiver']);
+  assert.deepEqual(window.ISLES.map(({ id }) => id), ISLES);
+  assert.ok(ISLES.length <= 16, 'a number has four bits');
 });

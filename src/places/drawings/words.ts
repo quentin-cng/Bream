@@ -10,10 +10,14 @@ const all = (names: string[]) => {
 
 export const wordsDrawings = {
   title: 'Tes dessins',
-  count: (n: number, of: number) => `${n} sur ${of}`,
+  count: (n: number, of: number, isle: string | null) => `${isle ? `${isle}\u00a0· ` : ''}${n} sur ${of}`,
   now: 'En ce moment',
   painted: 'Peints',
   toCome: 'À peindre',
+  later: 'Plus tard',
+  after: (n: number) => `encore ${n}${_}dessin${n > 1 ? 's' : ''}`,
+  afterWhy: (n: number) => `S’ouvre quand tu auras peint encore ${n}${_}dessin${n > 1 ? 's' : ''}.`,
+  afterGentle: 'S’ouvre quand tu auras peint encore un peu.',
   still: (n: number) => `encore ${steps(n)}${_}pas`,
   soon: 'se termine',
   soonWhy: 'Tes pas suffisent. Entre sur l’île pour voir ton dessin se peindre.',
