@@ -8,6 +8,7 @@ import android.content.pm.ApplicationInfo
 import android.graphics.Color
 import android.os.Build
 import android.os.SystemClock
+import android.util.Base64
 import android.util.Log
 import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
@@ -34,6 +35,8 @@ import expo.modules.kotlin.views.ExpoView
 import org.json.JSONObject
 import java.io.ByteArrayInputStream
 import java.io.File
+import java.io.FileOutputStream
+import java.io.IOException
 
 // An address of its own, which no one can own on the net: the page is an ordinary one with an origin.
 private const val HOST = "appassets.androidplatform.net"
@@ -59,6 +62,7 @@ class BreamIslandView(context: Context, appContext: AppContext) : ExpoView(conte
   private var web: WebView? = null
   private var script: ScriptHandler? = null
   private val saves = IslandSaves(File(context.filesDir, "islands"))
+  private val video = File(context.cacheDir, "bream-film/film.mp4") // the last film that was made for sending
   private var ready = false // the page has said that it listens
   private val waiting = mutableListOf<String>()
   private var there = false // the page has drawn the island
@@ -256,8 +260,21 @@ class BreamIslandView(context: Context, appContext: AppContext) : ExpoView(conte
         if (slot != null && island != null) saves.keep(island, slot)
       }
       "haptic" -> knock(message.optString("kind"))
+      "film" -> collect(message)
       "openHealth" -> openHealth()
       else -> onMessage(mapOf("data" to text))
+    }
+  }
+
+  /** The film comes in parts, and is no message for the app before it is whole: then it hears where it lies. */
+  private fun collect(message: JSONObject) {
+    try {
+      val first = message.optBoolean("first")
+      if (first) video.parentFile?.mkdirs()
+      FileOutputStream(video, !first).use { it.write(Base64.decode(message.getString("part"), Base64.DEFAULT)) }
+      if (message.optBoolean("last")) onMessage(mapOf("data" to JSONObject(mapOf("type" to "film", "file" to video.path)).toString()))
+    } catch (error: IOException) {
+      Log.e("Bream", "Bream could not keep the film", error)
     }
   }
 

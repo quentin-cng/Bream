@@ -1,0 +1,18 @@
+[
+  {"note": "« La voir grandir » sent from the app: the phone’s sheet gets one film, and the island is there again. Where the browser lets no sheet open so long after the touch, it is saved."},
+  {"first": "@../island/noon.js"},
+  {"first": "@windmill.js"},
+  {"first": "window.page = (js) => document.querySelector('iframe').contentWindow.eval(js); navigator.canShare = () => true; navigator.share = async ({ files }) => { if (window.__shut) throw new DOMException('too late', 'NotAllowedError'); window.__sent = await Promise.all(files.map(async (f) => [f.name, f.type, f.size > 300000, new TextDecoder().decode((await f.arrayBuffer()).slice(4, 12))])); }; const follow = HTMLAnchorElement.prototype.click; HTMLAnchorElement.prototype.click = function () { if (this.download) window.__saved = this.download; else follow.call(this); };"},
+  {"sees": [" Camille", "Peindre le moulin"]}, {"wait": 900},
+  {"tap": "[aria-label=\"Entrer sur ton île\"]"}, {"wait": 2500},
+  {"tap": "#sail"}, {"sees": ["Tes îles", "La voir grandir"]}, {"wait": 700},
+  {"tap": "#isles-film"}, {"until": "page('film?.seen') === 4"}, {"sees": ["Partager"]},
+  {"tap": "#send"}, {"until": "window.__sent", "ms": 40000},
+  {"eval": "JSON.stringify(__sent)", "expect": "[[\"mon-ile-bream.mp4\",\"video/mp4\",true,\"ftypisom\"]]"},
+  {"until": "page('!film && !reel && shown') === 'own'"}, {"wait": 900}, {"picture": "01-after"},
+  {"eval": "window.__shut = true; 1"},
+  {"tap": "#sail"}, {"sees": ["Tes îles", "La voir grandir"]}, {"wait": 700},
+  {"tap": "#isles-film"}, {"until": "page('film?.seen') === 4"},
+  {"tap": "#send"}, {"until": "window.__saved", "ms": 40000},
+  {"eval": "__saved", "expect": "mon-ile-bream.mp4"}
+]

@@ -36,7 +36,10 @@ const lerp = (a, b, t) => a + (b - a) * t;
 const ease = (t) => t * t * (3 - 2 * t);
 const back = (t) => 1 + 2.7 * (t - 1) ** 3 + 1.7 * (t - 1) ** 2;
 const count = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0');
-const now = () => performance.now();
+// The clock of all that moves. While the film is drawn for sending (video.js) it goes by pictures; afterwards it goes on from there.
+let still = null;
+let ahead = 0;
+const now = () => still ?? performance.now() + ahead;
 // How far something still is from where it belongs, s seconds after it was `off` away and `speed` fast: it comes home without swinging past.
 const spring = (off, speed, s, pull = 14) => (off + (speed + pull * off) * s) * Math.exp(-pull * s);
 const quiet = window.matchMedia('(prefers-reduced-motion: reduce)'); // then nothing hops, sways or zooms
@@ -239,7 +242,7 @@ function fit(cells, up = stands, on = alone) {
   const [x0, x1, y0, y1] = boundsOf(cells);
   const top = on ? on.top : up ? safe.top + 62 : Math.max(safe.top + 66, Math.min(96, height * 0.114));
   const legged = up && (!on || on.walks);
-  const bottom = on ? (legged ? footing() - legRoom() : on.bottom) : Math.min(up ? footing() - LEGS : bankTop() + 16, handTop() - Menu.room());
+  const bottom = on ? (legged ? footing() - legRoom() : on.bottom) : reel ? height - REEL.foot : Math.min(up ? footing() - LEGS : bankTop() + 16, handTop() - Menu.room());
   const z = clamp(Math.min((width - (on ? 48 : 14)) / (x1 - x0), (bottom - top) / (y1 - y0)), 0.25, 1.45);
   return { z, x: width / 2 - ((x0 + x1) / 2) * z, y: top + (bottom - top - (y1 - y0) * z) * (legged ? 1 : on ? 0.5 : 0.46) - y0 * z };
 }
@@ -2626,7 +2629,7 @@ function update(t, dt) {
 
 function frame(at) {
   asked = 0;
-  if (Phone.away) return;
+  if (Phone.away || reel) return;
   if (Voyage.covers) { // the page with the islands lies over all: nothing moves but the clouds that come over it
     if (!crossing) return;
     const dt = Math.min(0.05, (now() - last) / 1000);
@@ -2703,15 +2706,19 @@ function measure() {
 }
 
 function resize() {
-  dpr = Math.min(window.devicePixelRatio || 1, 3);
-  width = canvas.clientWidth;
-  height = canvas.clientHeight;
-  const { top, bottom, size } = measure();
+  if (reel?.on) return; // it has a measure of its own, whatever the phone does meanwhile
+  if (reel) reel.on = true;
+  dpr = reel ? reel.dpr : Math.min(window.devicePixelRatio || 1, 3);
+  width = reel ? REEL.width : canvas.clientWidth;
+  height = reel ? REEL.height : canvas.clientHeight;
+  const { top, bottom, size } = reel ? { top: REEL.top, bottom: 0, size: 1 } : measure();
   safe = { top, bottom };
   large = size;
-  Menu.dress('top', `${top}px`);
-  Menu.dress('bottom', `${bottom}px`);
-  Menu.dress('large', size);
+  if (!reel) { // the buttons stay where the phone has room for them
+    Menu.dress('top', `${top}px`);
+    Menu.dress('bottom', `${bottom}px`);
+    Menu.dress('large', size);
+  }
   canvas.width = Math.round(width * dpr);
   canvas.height = Math.round(height * dpr);
   Air.prepare({ width, height, top: safe.top, dpr, images: IMG, make });

@@ -9,6 +9,7 @@ private struct SharedFile: Record {
   @Field var name: String = ""
   @Field var base64: String?
   @Field var text: String?
+  @Field var file: String? // where it lies already; it is taken from there
 }
 
 private struct Reminder: Record {
@@ -93,10 +94,14 @@ public final class BreamPhoneModule: Module {
         try? FileManager.default.removeItem(at: folder) // left over when the app was ended under an open sheet
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         urls = try files.map { file in
+          let url = folder.appendingPathComponent(file.name)
+          if let made = file.file {
+            try FileManager.default.moveItem(at: URL(fileURLWithPath: made), to: url)
+            return url
+          }
           guard let data = file.base64.map({ Data(base64Encoded: $0) }) ?? file.text.map({ Data($0.utf8) }) else {
             throw Exception(name: "BreamShare", description: "\(file.name) has no content")
           }
-          let url = folder.appendingPathComponent(file.name)
           try data.write(to: url)
           return url
         }

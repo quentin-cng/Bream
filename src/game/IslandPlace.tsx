@@ -4,6 +4,7 @@ import { StyleSheet } from 'react-native';
 import { history } from '../health/history';
 import { openHealth } from '../health/open';
 import { keep, useKeep } from '../keep';
+import { phone } from '../phone';
 import { hearRead } from '../places/friends/read';
 import { brought } from '../rules/brought';
 import type { Room } from '../shell/room';
@@ -78,6 +79,7 @@ export function IslandPlace({ scene, room, onStands }: { scene: Scene; room: Roo
     if (message.type === 'there') onStands(true);
     if (message.type === 'back') { shell.leave(); return; }
     if (message.type === 'openHealth') { openHealth(); return; } // on Android the view does it itself
+    if (message.type === 'film') { await phone.share([{ name: 'mon-ile-bream.mp4', type: 'video/mp4', file: message.file as string | Blob }]); return; }
     // The first thing a page asks, one that was loaded anew too: it does not know yet what is to be seen of it.
     if (message.type === 'health') { onStands(false); tellSounds(); place(); }
     const answer = await answerIsland(message as never, source, history.learn);
