@@ -37,8 +37,14 @@ internal fun chooser(context: Context, files: List<SharedFile>): Intent {
   folder.deleteRecursively() // what was sent before has been read by now
   folder.mkdirs()
   val uris = ArrayList<Uri>(files.map { file ->
-    val bytes = file.base64?.let { Base64.decode(it, Base64.DEFAULT) } ?: requireNotNull(file.text) { "${file.name} has no content" }.toByteArray()
-    val written = File(folder, File(file.name).name).apply { writeBytes(bytes) }
+    val written = File(folder, File(file.name).name)
+    val made = file.file?.let(::File)
+    if (made == null) {
+      written.writeBytes(file.base64?.let { Base64.decode(it, Base64.DEFAULT) } ?: requireNotNull(file.text) { "${file.name} has no content" }.toByteArray())
+    } else if (!made.renameTo(written)) {
+      made.copyTo(written)
+      made.delete()
+    }
     FileProvider.getUriForFile(context, "${context.packageName}.bream.share", written)
   })
   val send = Intent(if (uris.size == 1) Intent.ACTION_SEND else Intent.ACTION_SEND_MULTIPLE).apply {

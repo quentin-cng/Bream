@@ -78,6 +78,14 @@
   #title.gone ~ #sail { opacity: 1; visibility: visible; }
   .film #title.gone ~ :is(#light, #sail) { opacity: 0; visibility: hidden; }
   .alone #title.gone ~ #sail, .visit #title.gone ~ #sail, .sailing #title.gone ~ #sail, .sailing #title.gone ~ #light { opacity: 0; visibility: hidden; }
+  /* The film of the island as a video: the button stands where the cards are otherwise, and while it is drawn one sees it on a sheet of its own. */
+  #send { position: absolute; left: 50%; bottom: calc(var(--bottom) + 34px); display: flex; align-items: center; justify-content: center; gap: 8px; width: max-content; min-width: 168px; padding: 8px 22px; border-radius: 24px; transform: translateX(-50%); opacity: 0; visibility: hidden; transition: opacity .25s, visibility .25s, translate .08s, box-shadow .08s; }
+  .film #title.gone ~ #send { opacity: 1; visibility: visible; }
+  #send svg { flex: none; width: 1.25em; height: 1.25em; fill: #fff9ec; stroke: var(--ink); stroke-width: 2.2; stroke-linejoin: round; }
+  #send:disabled { background: #f9e6b5; translate: 0 3px; box-shadow: 0 .5px var(--ink); }
+  #send:disabled svg { display: none; }
+  .reel { background: var(--sky) center / cover; }
+  .reel canvas { inset: calc(var(--top) + 66px) 0 calc(var(--bottom) + 108px); width: min(100% - 53px, (100dvh - var(--top) - var(--bottom) - 179px) * .5625); height: auto; aspect-ratio: 9 / 16; margin: auto; border: 2.5px solid var(--ink); border-radius: 24px; box-shadow: 0 3.5px var(--ink); }
   #sail:active { translate: 0 3px; box-shadow: 0 .5px var(--ink); }
   #sail::before { content: ''; position: absolute; inset: -4px -9px -9px; }
   #sail svg { position: absolute; inset: 0; width: 26px; height: 26px; margin: auto; fill: #f0815a; stroke: var(--ink); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
@@ -247,6 +255,7 @@
   <button id="dots" class="paper" aria-label="Menu" aria-controls="menu" aria-expanded="false"><i></i><i></i><i></i></button>
   <button id="light" class="paper"></button>
   <button id="sail" class="paper" aria-label="Tes îles"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="rock" d="M3.4 13.2Q6 19 11.6 21.4Q18 19.4 20.6 13.2Z"/><path class="lawn" d="M2.8 12.6Q5.4 9.2 9 10.2Q12 7.8 15 10.1Q19.2 9.3 21.2 12.6Q12 16.2 2.8 12.6Z"/><path d="M12 9V3.2L16.4 5L12 6.6"/></svg></button>
+  <button id="send" class="key first" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.6 4.2 21 11.4l-7.4 7.2v-4.3c-4.6-.1-7.9 1.3-10.4 4.6.5-6.1 4.1-9.8 10.4-10.3z"/></svg><span>Partager</span></button>
   <section id="menu" class="paper" aria-label="Menu" inert>
     <button id="health" class="row">Apple Santé <b>Relier</b></button>
     <h2>Pour essayer</h2>
@@ -294,6 +303,7 @@
 <script src="portrait.js"></script>
 <script src="voyage.js"></script>
 <script src="film.js"></script>
+<script src="video.js"></script>
 <script src="game.js"></script>
 <script src="read.js"></script>
 </body>

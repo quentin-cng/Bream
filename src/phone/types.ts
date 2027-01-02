@@ -1,7 +1,13 @@
 // What the phone itself can do for the app (docs/design/2026-12-26-app/PLAN.md, section 11).
 import type { Reminder } from '../rules/reminders';
 
-export type SharedFile = { name: string; type: 'image/png' | 'text/csv' | 'application/json' | 'application/gpx+xml'; base64?: string; text?: string };
+export type SharedFile = {
+  name: string;
+  type: 'image/png' | 'text/csv' | 'application/json' | 'application/gpx+xml' | 'video/mp4';
+  base64?: string;
+  text?: string;
+  file?: string | Blob; // one that is there already: on a phone where it lies, from where it is taken; in a browser the file itself
+};
 
 export type May = 'new' | 'yes' | 'no';
 

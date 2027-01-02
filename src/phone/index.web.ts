@@ -6,8 +6,8 @@ export type { May, Phone, SharedFile } from './types';
 
 const MOST = 1600; // pixels of the long side of a picture
 
-const fileOf = ({ name, type, base64, text }: SharedFile) =>
-  new File([base64 === undefined ? text ?? '' : Uint8Array.from(atob(base64), (c) => c.charCodeAt(0))], name, { type });
+const fileOf = ({ name, type, base64, text, file }: SharedFile) =>
+  new File([file ?? (base64 === undefined ? text ?? '' : Uint8Array.from(atob(base64), (c) => c.charCodeAt(0)))], name, { type });
 
 const sheet = (files: File[]) => typeof navigator !== 'undefined' && !!navigator.canShare?.({ files });
 

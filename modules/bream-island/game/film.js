@@ -2,6 +2,7 @@
 // nights go by. Nothing was photographed for it: the drawings know in which order they came, so it is there for an island that is old already.
 // What was moved stands where it stands now, and what was taken away is not seen.
 //   watchFilm()       the clouds close, and it begins behind them
+//   startFilm()       the same without clouds
 //   endFilm(soft)     one's own island is there again, as it was; whatever else comes on the screen calls this first. soft: the view glides there
 //   moveFilm(t, dt)   true while it goes on
 //   drawFilm(t)       the paper above it: how many drawings by now, the day, and how far it is
@@ -48,21 +49,24 @@ function watchFilm() {
   letGo();
   hush();
   save();
-  cross(isleOf(S), () => {
-    const { starts, steps, long } = filmOf(S.pieces);
-    const final = isEvening();
-    shown = 'film';
-    // It begins by day, and the last light is the one that is there outside of it.
-    const turns = Math.round((long - FILM.last) / FILM.light);
-    const light = (long - FILM.last) / (turns % 2 === Number(final) ? turns : turns + 1);
-    film = { steps, light, next: 0, due: 0, began: false, ends: long, paints: [], final, seen: starts.length, day: '', done: 0 };
-    begin({ ...fresh(), isle: isleOf(kept.own), seen: true, order: 1e6, pieces: starts });
-    Menu.films(true);
-    dusk = isEvening() ? 1 : 0;
-    Menu.dress('dusk', dusk);
-  }, 'Au commencement');
+  cross(isleOf(S), startFilm, 'Au commencement');
   crossing.film = true; // whoever leaves before the clouds have closed does not find it begun
   return true;
+}
+
+// From its first picture, also when it runs already.
+function startFilm() {
+  const { starts, steps, long } = filmOf(kept.own.pieces);
+  const final = film ? film.final : isEvening();
+  shown = 'film';
+  // It begins by day, and the last light is the one that is there outside of it.
+  const turns = Math.round((long - FILM.last) / FILM.light);
+  const light = (long - FILM.last) / (turns % 2 === Number(final) ? turns : turns + 1);
+  film = { steps, light, next: 0, due: 0, began: false, ends: long, paints: [], final, seen: starts.length, day: '', done: 0 };
+  begin({ ...fresh(), isle: isleOf(kept.own), seen: true, order: 1e6, pieces: starts });
+  Menu.films(true);
+  dusk = isEvening() ? 1 : 0;
+  Menu.dress('dusk', dusk);
 }
 
 function endFilm(soft = false) {
@@ -106,7 +110,7 @@ function moveFilm(t, dt) {
       const at = toScreen(worldOf(piece));
       if (!quiet.matches) landing = { piece, from: { x: at.x, y: at.y - 74 * cam.z }, at: t };
       puffs.push({ x: worldOf(piece).x, y: worldOf(piece).y, at: t + 130 });
-      setTimeout(() => { if (film) Sound.play('laid'); }, 130);
+      if (!reel) setTimeout(() => { if (film) Sound.play('laid'); }, 130);
     }
     if (day) film.day = day;
     film.paints = film.paints.filter((one) => one.piece !== piece);
@@ -135,7 +139,7 @@ function moveFilm(t, dt) {
   glide = null;
   cam = { z: lerp(cam.z, to.z, k), x: lerp(cam.x, to.x, k), y: lerp(cam.y, to.y, k) };
   film.done = lerp(film.done, film.next / film.steps.length, 1 - Math.exp(-dt * 6));
-  if (t > film.ends) endFilm(true);
+  if (t > film.ends) { if (reel) reel.over = true; else endFilm(true); }
   return true;
 }
 
@@ -147,7 +151,7 @@ function dayWords(day) {
 
 function drawFilm() {
   const size = 18 * large;
-  const text = ISLE[isleOf(S)].name;
+  const text = reel && isleOf(S) === 'home' ? 'Mon île' : ISLE[isleOf(S)].name; // somebody else reads the one that is sent
   const under = [figures && `${film.seen} dessin${film.seen > 1 ? 's' : ''}`, film.day && dayWords(film.day)].filter(Boolean).join(' · ');
   const w = Math.min(width - 148, Math.max(textWidth(text, size), roomFor('88 dessins · 28 sept.', size * SMALL)) + 36);
   const h = Math.round(size * (1 + SMALL) + 27);

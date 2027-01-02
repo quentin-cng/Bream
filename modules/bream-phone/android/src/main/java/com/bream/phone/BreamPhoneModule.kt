@@ -28,6 +28,7 @@ class SharedFile : Record {
   @Field var type: String = ""
   @Field var base64: String? = null
   @Field var text: String? = null
+  @Field var file: String? = null // where it lies already; it is taken from there
 }
 
 class Reminder : Record {

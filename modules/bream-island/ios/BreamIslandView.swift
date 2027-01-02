@@ -135,8 +135,33 @@ public final class BreamIslandView: ExpoView {
       if let slot = message["slot"] as? String, let island = message["island"] as? String { saves.keep(island, in: slot) }
     case "haptic":
       if let kind = message["kind"] as? String { haptics.play(kind) }
+    case "film":
+      collect(message)
     default:
       onMessage(["data": text])
+    }
+  }
+}
+
+extension BreamIslandView {
+  /// The film comes in parts, and is no message for the app before it is whole: then it hears where it lies.
+  private func collect(_ message: [String: Any]) {
+    guard let part = (message["part"] as? String).flatMap({ Data(base64Encoded: $0) }) else { return }
+    let film = FileManager.default.temporaryDirectory.appendingPathComponent("bream-film.mp4")
+    do {
+      if message["first"] as? Bool == true {
+        try part.write(to: film)
+      } else {
+        let end = try FileHandle(forWritingTo: film)
+        defer { try? end.close() }
+        try end.seekToEnd()
+        try end.write(contentsOf: part)
+      }
+      if message["last"] as? Bool == true {
+        onMessage(["data": String(decoding: try JSONSerialization.data(withJSONObject: ["type": "film", "file": film.path]), as: UTF8.self)])
+      }
+    } catch {
+      NSLog("Bream could not keep the film: %@", error.localizedDescription)
     }
   }
 }
